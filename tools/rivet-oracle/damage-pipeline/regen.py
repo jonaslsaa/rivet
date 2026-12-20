@@ -11,9 +11,9 @@ import tempfile
 import zipfile
 
 
-ROOT = Path(__file__).resolve().parent
-ORACLE = ROOT.parent
-SOURCE = ROOT / "DamagePipelineProbe.java"
+ORACLE = Path(__file__).resolve().parents[1]
+SOURCE = ORACLE / "src/java/DamagePipelineProbe.java"
+FIXTURES = ORACLE / "fixtures/damage-pipeline"
 PAPER = "0a99345"
 RUN = ORACLE / "work/run"
 RUNTIME = Path(os.environ.get("RIVET_PAPER_RUNTIME_JAR", RUN / "versions/26.2/paper-26.2.jar"))
@@ -48,7 +48,7 @@ def boot(work, classpath, plugin):
     return output.read_bytes()
 
 
-def generate(work):
+def generate(work, *, repeat):
     with zipfile.ZipFile(RUNTIME) as jar:
         manifest = jar.read("META-INF/MANIFEST.MF").decode().splitlines()
     if f"Git-Commit: {PAPER}" not in manifest or not any(
@@ -67,17 +67,21 @@ def generate(work):
     plugin = work / "probe.jar"
     subprocess.run([jdk("jar"), "cf", plugin, "-C", classes, "."], check=True)
     output = boot(work / "one", classpath, plugin)
-    if boot(work / "two", classpath, plugin) != output:
+    if repeat and boot(work / "two", classpath, plugin) != output:
         raise SystemExit("Paper damage probe differs between boots")
     return output
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--output-dir", type=Path,
+                      help="Produce one run in a scratch directory for rivet-oracle's two-run check")
     args = parser.parse_args()
+    destination = args.output_dir or FIXTURES
     with tempfile.TemporaryDirectory() as scratch:
-        output = generate(Path(scratch))
+        output = generate(Path(scratch), repeat=args.output_dir is None)
     manifest = {
         "paper": f"26.2@{PAPER}",
         "source": SOURCE.name,
@@ -86,13 +90,16 @@ def main():
         "rows": len(output.splitlines()),
     }
     files = {"hurt.jsonl": output, "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode()}
+    if not args.check:
+        destination.mkdir(parents=True, exist_ok=True)
     for name, data in files.items():
         if args.check:
-            if (ROOT / name).read_bytes() != data:
+            if (destination / name).read_bytes() != data:
                 raise SystemExit(f"Stale damage probe {name}")
         else:
-            (ROOT / name).write_bytes(data)
-    print(f"Paper {PAPER}: {manifest['rows']} damage cases identical on both boots")
+            (destination / name).write_bytes(data)
+    if args.output_dir is None:
+        print(f"Paper {PAPER}: {manifest['rows']} damage cases identical on both boots")
 
 
 if __name__ == "__main__":

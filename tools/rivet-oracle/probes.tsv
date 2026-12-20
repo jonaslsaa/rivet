@@ -32,6 +32,7 @@ tools/rivet-oracle/scripts/run_chunk_block_batch_probe.sh	stdout	-	-	tools/rivet
 tools/rivet-oracle/scripts/run_chunk_level_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/chunk-level/chunk-level-goldens.json,tools/rivet-oracle/fixtures/chunk-level/manifest.json	-
 tools/rivet-oracle/scripts/run_chunk_post_process_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/chunk-post-process.jsonl	-
 tools/rivet-oracle/scripts/run_composed_noise_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/composed-noise/composed-noise.json	-
+tools/rivet-oracle/scripts/run_damage_pipeline_probe.sh	dir	{dir} tools/rivet-oracle/damage-pipeline	-	tools/rivet-oracle/fixtures/damage-pipeline/hurt.jsonl,tools/rivet-oracle/fixtures/damage-pipeline/manifest.json	-
 tools/rivet-oracle/scripts/run_data_worldgen_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/data-worldgen/terrain-provider-goldens.json,tools/rivet-oracle/fixtures/data-worldgen/noise-data-goldens.json,tools/rivet-oracle/fixtures/data-worldgen/manifest.json	-
 tools/rivet-oracle/scripts/run_dataconverter_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/dataconverter/dataconverter-foundation.json,tools/rivet-oracle/fixtures/dataconverter/manifest.json	-
 tools/rivet-oracle/scripts/run_directory_lock_probe.sh	none	-	-	-	drives `cargo test -p rivet-server directory_lock` against a live JVM lock holder; it asserts in Rust and commits no fixture

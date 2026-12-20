@@ -11,11 +11,12 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
-const ROWS: &str = include_str!("../../../../../../tools/rivet-oracle/damage-pipeline/hurt.jsonl");
+const ROWS: &str =
+    include_str!("../../../../../../tools/rivet-oracle/fixtures/damage-pipeline/hurt.jsonl");
 const MANIFEST: &str =
-    include_str!("../../../../../../tools/rivet-oracle/damage-pipeline/manifest.json");
+    include_str!("../../../../../../tools/rivet-oracle/fixtures/damage-pipeline/manifest.json");
 const PROBE: &str =
-    include_str!("../../../../../../tools/rivet-oracle/damage-pipeline/DamagePipelineProbe.java");
+    include_str!("../../../../../../tools/rivet-oracle/src/java/DamagePipelineProbe.java");
 
 #[derive(Debug, Deserialize, Eq, Hash, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
