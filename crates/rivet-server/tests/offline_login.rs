@@ -67,7 +67,10 @@ mod network_capture;
 
 /// Start a server on an ephemeral port; returns the bound address and the serve task.
 async fn start_server(config: ServerConfig) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
-    let server = Server::new(config);
+    serve(Server::new(config)).await
+}
+
+async fn serve(server: Server) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
     let listener = server.bind().await.expect("bind");
     let addr = listener.local_addr().expect("local_addr");
     let handle = tokio::spawn(async move {
@@ -1099,17 +1102,31 @@ async fn play_frame_crosses_to_tick_thread_tickable() {
 async fn play_flood_over_inbound_budget_closes_with_eof() {
     // The compressed-frame memory-amplification bound at the TCP level: a
     // hostile client flooding play-state frames whose decompressed size exceeds
-    // the inbound drain byte budget (16 MiB) is disconnected with EOF. A long
-    // tick interval keeps the tick thread from draining mid-flood, so the
-    // byte budget trips deterministically in `forward_play`.
-    let mut config = config_with_threshold(256);
-    config.tick_interval = Duration::from_secs(60);
-    let (addr, server_task) = start_server(config).await;
+    // the inbound drain byte budget (16 MiB) is disconnected with EOF.
+    // Login needs a tick for PlayerList and the session UUID. Stop the tick
+    // thread only after login, before forwarding any play frames, so the
+    // drain cannot race the test. Dropping resume also releases it on panic.
+    let (pause, requested) = std::sync::mpsc::channel();
+    let (resume, resumed) = std::sync::mpsc::channel::<()>();
+    let (paused, barrier) = tokio::sync::oneshot::channel();
+    let mut paused = Some(paused);
+    let server = Server::new(config_with_threshold(256)).with_tickable(move |_| {
+        if requested.try_recv().is_ok() {
+            let _ = paused.take().unwrap().send(());
+            let _ = resumed.recv();
+        }
+    });
+    let (addr, server_task) = serve(server).await;
     let mut client = TcpStream::connect(addr).await.expect("connect");
 
     login_and_assert_response(&mut client, 256).await;
     consume_config_sync_opening(&mut client).await;
     complete_sync_and_consume_finish(&mut client).await;
+    pause.send(()).expect("pause tick thread");
+    tokio::time::timeout(Duration::from_secs(5), barrier)
+        .await
+        .expect("tick did not pause")
+        .expect("server stopped");
     client
         .write_all(&finish_configuration_reply_frame())
         .await
@@ -1132,6 +1149,7 @@ async fn play_flood_over_inbound_budget_closes_with_eof() {
         .expect("write compressed flood");
 
     expect_eof(&mut client).await;
+    drop(resume);
     server_task.abort();
 }
 
