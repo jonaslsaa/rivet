@@ -31,7 +31,7 @@ use std::fs;
 use std::sync::OnceLock;
 
 use rivet_registry::block_state::BlockState;
-use rivet_registry::core::BlockPos;
+use rivet_registry::world::phys::Vec3;
 use rivet_util::random::LegacyRandomSource;
 use rivet_world::block::drops::{
     BlockDropContext, BlockDropStack, BlockLootTable, ToolKind, ToolStack, ToolTier,
@@ -131,9 +131,9 @@ pub fn loot_roll(request: &Map<String, Value>) -> Outcome {
     let Ok(parsed) = BlockLootTable::from_value(document) else {
         return Outcome::Rejected;
     };
-    let context = BlockDropContext::new(
+    let context = BlockDropContext::at_origin(
         BlockState::of(block),
-        BlockPos::new(0, 64, 0),
+        Vec3::new(0.5, 64.0, 0.5),
         ToolStack::tool(ToolTier::Diamond, ToolKind::Pickaxe),
     )
     .with_luck(luck as f32);

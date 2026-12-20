@@ -9,8 +9,11 @@
 //! - `net.minecraft.world.level.block.DropExperienceBlock` / `RedStoneOreBlock` / `SpawnerBlock`
 //! - `net.minecraft.world.item.enchantment.EnchantmentHelper#processBlockExperience`
 //! - `net.minecraft.world.level.storage.loot.LootTable` and block loot conditions/functions
-//!   (`survives_explosion`, `block_state_property`, `match_tool`, `any_of`, `all_of`, `inverted`,
+//!   (`survives_explosion`, `block_state_property`, `entity_properties`, `location_check`,
+//!   `match_tool`, `any_of`, `all_of`, `inverted`,
 //!   `table_bonus`, `random_chance`, `set_count`, `apply_bonus`, `limit_count`, `explosion_decay`).
+
+mod predicates;
 
 use std::collections::BTreeMap;
 
@@ -18,14 +21,19 @@ use indexmap::IndexMap;
 use rivet_registry::block_state::BlockState;
 use rivet_registry::block_state_property::PropertyValue;
 use rivet_registry::core::{BlockPos, GameType};
+use rivet_registry::generated::blocks::BlockId;
+use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use rivet_registry::state_definition::StateDefinition;
+use rivet_registry::world::phys::Vec3;
 use rivet_util::mth;
 use rivet_util::random::RandomSource;
 use serde_json::Value;
 use thiserror::Error;
 
+use crate::entity::{EntityType, entity_types};
 pub use crate::loot::NumberProvider;
 use crate::loot::java_round_f32;
+pub use predicates::{EntityProperties, LocationCheck, StatePropertiesPredicate};
 
 /// Tool material tiers matching Paper `net.minecraft.world.item.ToolMaterial`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -555,10 +563,16 @@ impl BlockDropStack {
 }
 
 /// Loot evaluation context matching Paper `LootContextParamSets.BLOCK`.
-#[derive(Clone, PartialEq, Debug)]
-pub struct BlockDropContext {
+#[derive(Clone)]
+pub struct BlockDropContext<'level> {
     pub block_state: BlockState,
-    pub pos: BlockPos,
+    /// The required ORIGIN parameter, normally the center of the broken block.
+    pub origin: Vec3,
+    /// Optional THIS_ENTITY. Block loot only needs its type and presence.
+    pub this_entity: Option<EntityType>,
+    /// Tick-thread level read. None means unloaded or out of bounds. The level
+    /// may already have replaced the original BLOCK_STATE, even at ORIGIN.
+    pub get_block_state_if_loaded: &'level dyn Fn(BlockPos) -> Option<BlockState>,
     pub tool: ToolStack,
     /// `LootContextParams.EXPLOSION_RADIUS`: `None` for player block breaking,
     /// `Some(radius)` for explosion-caused block drops.
@@ -572,11 +586,17 @@ pub struct BlockDropContext {
     pub dynamic_drops: BTreeMap<String, Vec<BlockDropStack>>,
 }
 
-impl BlockDropContext {
+impl<'level> BlockDropContext<'level> {
     pub fn new(block_state: BlockState, pos: BlockPos, tool: ToolStack) -> Self {
+        Self::at_origin(block_state, Vec3::at_center_of(&pos), tool)
+    }
+
+    pub fn at_origin(block_state: BlockState, origin: Vec3, tool: ToolStack) -> Self {
         Self {
             block_state,
-            pos,
+            origin,
+            this_entity: None,
+            get_block_state_if_loaded: &|_| None,
             tool,
             explosion_radius: None,
             luck: 0.0,
@@ -612,13 +632,15 @@ impl BlockDropContext {
 }
 
 /// Server-authoritative block-break context mirroring `ServerPlayerGameMode.destroyBlock`.
-#[derive(Clone, PartialEq, Debug)]
-pub struct BlockBreakContext {
+#[derive(Clone)]
+pub struct BlockBreakContext<'level> {
     pub game_mode: GameType,
     /// Paper `Player.getAbilities().instabuild` (`Player.preventsBlockDrops()`).
     pub instabuild: bool,
     pub block_state: BlockState,
     pub pos: BlockPos,
+    /// Read the post-removal level without causing a chunk load.
+    pub get_block_state_if_loaded: &'level dyn Fn(BlockPos) -> Option<BlockState>,
     pub tool: ToolStack,
     /// Paper `GameRules.BLOCK_DROPS` (default `true`).
     pub block_drops_rule: bool,
@@ -634,7 +656,7 @@ pub struct BlockBreakContext {
     pub luck: f32,
 }
 
-impl BlockBreakContext {
+impl BlockBreakContext<'_> {
     /// Construct a standard player block-break context for the given game mode.
     pub fn for_player(
         game_mode: GameType,
@@ -647,6 +669,7 @@ impl BlockBreakContext {
             instabuild: game_mode.is_creative(),
             block_state,
             pos,
+            get_block_state_if_loaded: &|_| None,
             tool,
             block_drops_rule: true,
             event_drop_items: true,
@@ -713,15 +736,12 @@ pub fn resolve_block_break_with_table<R: RandomSource>(
         };
     }
 
-    let drop_ctx = BlockDropContext {
-        block_state: ctx.block_state,
-        pos: ctx.pos,
-        tool: ctx.tool.clone(),
-        explosion_radius: ctx.explosion_radius,
-        luck: ctx.luck,
-        block_entity_components: BTreeMap::new(),
-        dynamic_drops: BTreeMap::new(),
-    };
+    let mut drop_ctx = BlockDropContext::new(ctx.block_state, ctx.pos, ctx.tool.clone());
+    let player = ENTITY_TYPE_BY_NAME["minecraft:player"];
+    drop_ctx.this_entity = Some(entity_types()[usize::from(player)]);
+    drop_ctx.get_block_state_if_loaded = ctx.get_block_state_if_loaded;
+    drop_ctx.explosion_radius = ctx.explosion_radius;
+    drop_ctx.luck = ctx.luck;
 
     let mut items = if ctx.event_drop_items && ctx.block_drops_rule {
         match override_table {
@@ -1363,9 +1383,11 @@ pub enum LootEntry {
 #[derive(Clone, PartialEq, Debug)]
 pub enum LootCondition {
     SurvivesExplosion,
+    EntityProperties(EntityProperties),
+    LocationCheck(Box<LocationCheck>),
     BlockStateProperty {
-        block: String,
-        properties: IndexMap<String, String>,
+        block: BlockId,
+        properties: StatePropertiesPredicate,
     },
     MatchTool {
         items: Option<Vec<String>>,
@@ -1678,13 +1700,10 @@ fn eval_condition<R: RandomSource>(
 ) -> bool {
     match cond {
         LootCondition::SurvivesExplosion => survives_explosion(random, ctx.explosion_radius),
+        LootCondition::EntityProperties(predicate) => predicate.test(ctx),
+        LootCondition::LocationCheck(predicate) => predicate.test(ctx),
         LootCondition::BlockStateProperty { block, properties } => {
-            if !block_name_matches(ctx.block_state.block().name(), block) {
-                return false;
-            }
-            properties
-                .iter()
-                .all(|(k, v)| block_state_property_equals(ctx.block_state, k, v))
+            ctx.block_state.block() == *block && properties.matches(ctx.block_state)
         }
         LootCondition::MatchTool {
             items,
@@ -1989,26 +2008,20 @@ fn parse_condition(value: &Value) -> Result<LootCondition, LootTableError> {
 
     match strip_minecraft_ns(kind) {
         "survives_explosion" => Ok(LootCondition::SurvivesExplosion),
+        "entity_properties" => EntityProperties::parse(obj).map(LootCondition::EntityProperties),
+        "location_check" => Ok(LootCondition::LocationCheck(Box::new(
+            LocationCheck::parse(obj)?,
+        ))),
         "block_state_property" => {
             let block = obj
                 .get("block")
                 .and_then(Value::as_str)
+                .and_then(|id| BlockId::from_name(&normalize_id(id)))
                 .ok_or_else(|| {
-                    LootTableError::Schema("block_state_property missing 'block'".into())
-                })?
-                .to_string();
-            let mut properties = IndexMap::new();
-            if let Some(props) = obj.get("properties").and_then(Value::as_object) {
-                for (k, v) in props {
-                    let s = match v {
-                        Value::String(s) => s.clone(),
-                        Value::Bool(b) => b.to_string(),
-                        Value::Number(n) => n.to_string(),
-                        _ => continue,
-                    };
-                    properties.insert(k.clone(), s);
-                }
-            }
+                    LootTableError::Schema("block_state_property requires a known block".into())
+                })?;
+            let properties = StatePropertiesPredicate::parse(obj.get("properties"))?;
+            properties.check_state(block)?;
             Ok(LootCondition::BlockStateProperty { block, properties })
         }
         "match_tool" => parse_match_tool(obj.get("predicate")),
@@ -2416,14 +2429,8 @@ fn block_state_property_equals(state: BlockState, prop_name: &str, expected: &st
     let Some(prop) = def.get_property(prop_name) else {
         return false;
     };
-    let Some(val) = state.get_value(prop) else {
-        return false;
-    };
-    match val {
-        PropertyValue::Bool(b) => (b && expected == "true") || (!b && expected == "false"),
-        PropertyValue::Int(i) => expected.parse::<i32>().ok() == Some(i),
-        PropertyValue::Enum(s) => s == expected,
-    }
+    prop.get_value(expected)
+        .is_some_and(|v| state.get_value(prop) == Some(v))
 }
 
 fn block_state_int_property(state: BlockState, prop_name: &str) -> Option<i32> {
@@ -2438,7 +2445,6 @@ fn block_state_int_property(state: BlockState, prop_name: &str) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_registry::generated::blocks::BlockId;
     use rivet_util::random::SingleThreadedRandomSource;
 
     fn state_of(name: &str) -> BlockState {
@@ -3393,24 +3399,35 @@ mod tests {
 
     #[test]
     fn unsupported_loot_condition_returns_schema_error() {
-        let json = r#"{
-          "pools": [
-            {
-              "rolls": 1,
-              "conditions": [
-                { "condition": "minecraft:location_check" }
-              ],
-              "entries": [
-                { "type": "minecraft:item", "name": "minecraft:stone" }
-              ]
-            }
-          ]
-        }"#;
-        let err = BlockLootTable::from_json(json).expect_err("unsupported condition must error");
-        assert!(
-            matches!(err, LootTableError::Schema(ref msg) if msg.contains("location_check")),
-            "unexpected error: {err:?}"
-        );
+        use serde_json::json;
+
+        // location_check itself is supported, including an omitted predicate.
+        // Unknown conditions and unhandled predicates must still fail closed.
+        for (condition, field) in [
+            (
+                json!({"condition": "minecraft:unknown_condition"}),
+                "unknown_condition",
+            ),
+            (
+                json!({"condition": "minecraft:location_check", "predicate": {"unknown_location": {}}}),
+                "unknown_location",
+            ),
+            (
+                json!({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"unknown_entity": {}}}),
+                "unknown_entity",
+            ),
+        ] {
+            let document = json!({"pools": [{
+                "rolls": 1, "conditions": [condition],
+                "entries": [{"type": "minecraft:item", "name": "minecraft:stone"}]
+            }]});
+            let err = BlockLootTable::from_value(&document)
+                .expect_err("unsupported condition must error");
+            assert!(
+                matches!(err, LootTableError::Schema(ref msg) if msg.contains(field)),
+                "unexpected error: {err:?}"
+            );
+        }
     }
 
     #[test]
