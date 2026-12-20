@@ -59,6 +59,8 @@ printf '[package]\nname = "rivet-codegen"\nversion = "0.1.0"\nedition = "2024"\n
 cp "$PWD/scripts/gate.sh" "$SANDBOX/scripts/gate.sh"
 cp "$PWD/scripts/with-build-lock.sh" "$SANDBOX/scripts/with-build-lock.sh"
 cp "$PWD/scripts/cargo-target-dir.sh" "$SANDBOX/scripts/cargo-target-dir.sh"
+# The minimal workspace has neither the ledgers nor the Paper sources.
+printf 'exit 0\n' > "$SANDBOX/scripts/ledger_check.sh"
 chmod +x "$SANDBOX/scripts/gate.sh" "$SANDBOX/scripts/with-build-lock.sh" "$SANDBOX/scripts/cargo-target-dir.sh"
 
 # The full gate runs `python3 scripts/test_analyze_graph.py` (the manifest
