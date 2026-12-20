@@ -33,6 +33,14 @@ where
     fn is_light_correct(&self) -> bool;
     fn get_block_light_at(&self, x: i32, y: i32, z: i32) -> i32;
     fn get_sky_light_at(&self, x: i32, y: i32, z: i32) -> Option<i32>;
+    /// StarLightInterface.getRawBrightness(pos, 0) over the published nibbles.
+    fn raw_brightness(&self, pos: &BlockPos) -> Option<i32> {
+        let sky = self.get_sky_light_at(pos.get_x(), pos.get_y(), pos.get_z())?;
+        if sky == 15 {
+            return Some(15);
+        }
+        Some(sky.max(self.get_block_light_at(pos.get_x(), pos.get_y(), pos.get_z())))
+    }
     fn get_block_entity_nbt(&self, pos: &BlockPos) -> Option<&CompoundTag>;
     fn get_block_entity(&self, pos: &BlockPos) -> Option<&NativeBlockEntity>;
     fn has_unkeyed_starts(&self) -> bool;

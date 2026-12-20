@@ -73,6 +73,8 @@ pub mod world_identity;
 pub mod world_runtime_settings;
 
 #[cfg(test)]
+mod region_survival_fixture;
+#[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tree_placement_fixture;
