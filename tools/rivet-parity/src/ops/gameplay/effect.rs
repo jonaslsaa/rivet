@@ -76,3 +76,30 @@ pub fn effect(request: &Map<String, Value>) -> Outcome {
     result.insert("modifiers".into(), Value::Array(modifiers));
     Outcome::Accepted(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ops::{check, compare, load_fixtures, op_source, ops_dir};
+    use rivet_harness_common::closure::Status;
+
+    /// The whole sweep, including the widened float amounts from #817, must
+    /// compare bit-for-bit at every amplifier.
+    #[test]
+    fn all_effect_modifiers_match_paper_without_exclusions() {
+        let exclusions = compare::load_exclusions(&ops_dir().join("exclusions.tsv")).unwrap();
+        assert!(!exclusions.iter().any(|e| e.op == "effect"));
+        let fixture = load_fixtures(&ops_dir(), &op_source())
+            .unwrap()
+            .into_iter()
+            .find(|f| f.op == "effect")
+            .unwrap();
+        let rows = check(&[fixture], &[], None);
+        let [row] = rows.as_slice() else {
+            panic!("expected the effect row")
+        };
+        assert_eq!(row.status, Status::Pass, "{:?}", row.first);
+        assert_eq!(row.closure.declared, 520);
+        assert_eq!(row.closure.matched, row.closure.declared, "{}", row.closure);
+        assert!(row.negative.as_ref().is_some_and(|v| v.passed()));
+    }
+}

@@ -264,31 +264,33 @@ impl MobEffectDef {
     }
 }
 
+// MobEffects passes float literals to the double parameter of addAttributeModifier.
+// Widen before AttributeTemplate.create multiplies by the amplifier.
 const SPEED_MODIFIERS: &[AttributeTemplate] = &[AttributeTemplate {
     attribute: "minecraft:movement_speed",
     modifier_id: "minecraft:effect.speed",
-    amount: 0.2,
+    amount: 0.2_f32 as f64,
     operation: Operation::AddMultipliedTotal,
 }];
 
 const SLOWNESS_MODIFIERS: &[AttributeTemplate] = &[AttributeTemplate {
     attribute: "minecraft:movement_speed",
     modifier_id: "minecraft:effect.slowness",
-    amount: -0.15,
+    amount: -0.15_f32 as f64,
     operation: Operation::AddMultipliedTotal,
 }];
 
 const HASTE_MODIFIERS: &[AttributeTemplate] = &[AttributeTemplate {
     attribute: "minecraft:attack_speed",
     modifier_id: "minecraft:effect.haste",
-    amount: 0.1,
+    amount: 0.1_f32 as f64,
     operation: Operation::AddMultipliedTotal,
 }];
 
 const MINING_FATIGUE_MODIFIERS: &[AttributeTemplate] = &[AttributeTemplate {
     attribute: "minecraft:attack_speed",
     modifier_id: "minecraft:effect.mining_fatigue",
-    amount: -0.1,
+    amount: -0.1_f32 as f64,
     operation: Operation::AddMultipliedTotal,
 }];
 

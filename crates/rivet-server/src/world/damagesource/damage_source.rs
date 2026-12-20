@@ -2,6 +2,11 @@
 
 use std::fmt;
 
+use rivet_util::random::RandomSource;
+use rivet_world::enchantment::{
+    EnchantableItemStack, EnchantmentEvalContext, EnchantmentRegistry, helper,
+};
+
 use super::damage_type::{DamageScaling, DamageTagSet, DamageType, DamageTypeKey, DamageTypeTag};
 
 /// Arena/ID-based entity snapshot carried by a [`DamageSource`].
@@ -19,6 +24,9 @@ pub struct DamageEntityRef {
     pub tame_owner_player: Option<Box<DamageEntityRef>>,
     /// Custom display name of the entity's main-hand item (`DataComponents.CUSTOM_NAME`), if any.
     pub main_hand_custom_name: Option<String>,
+    /// `Entity.getWeaponItem()` snapshot. Living entities return a non-null
+    /// stack even with an empty hand (`Some(0.0)`). A null weapon skips clamping.
+    pub weapon_armor_effectiveness_delta: Option<f32>,
     /// Entity world position `[x, y, z]` used as fallback for `DamageSource::source_position`.
     pub position: Option<[f64; 3]>,
 }
@@ -33,6 +41,7 @@ impl DamageEntityRef {
             is_creative_player: false,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_armor_effectiveness_delta: Some(0.0),
             position: None,
         }
     }
@@ -46,6 +55,7 @@ impl DamageEntityRef {
             is_creative_player: instabuild,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_armor_effectiveness_delta: Some(0.0),
             position: None,
         }
     }
@@ -59,12 +69,32 @@ impl DamageEntityRef {
             is_creative_player: false,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_armor_effectiveness_delta: None,
             position: None,
         }
     }
 
     pub fn with_main_hand_custom_name(mut self, name: impl Into<String>) -> Self {
         self.main_hand_custom_name = Some(name.into());
+        self
+    }
+
+    /// Capture the weapon returned by this entity, including an arrow's fired-from item.
+    pub fn with_weapon_item(
+        mut self,
+        weapon: &EnchantableItemStack,
+        random: &mut impl RandomSource,
+    ) -> Self {
+        // Vanilla 26.2 has one ARMOR_EFFECTIVENESS effect (Breach), an unconditional
+        // AddValue. Evaluating at zero captures its exact delta without retaining
+        // an item stack in every damage source and combat entry.
+        self.weapon_armor_effectiveness_delta = Some(helper::modify_armor_effectiveness(
+            weapon,
+            0.0,
+            &EnchantmentEvalContext::default(),
+            random,
+            EnchantmentRegistry::vanilla(),
+        ));
         self
     }
 
@@ -188,6 +218,13 @@ impl DamageSource {
 
     pub fn direct_entity(&self) -> Option<&DamageEntityRef> {
         self.direct_entity.as_ref()
+    }
+
+    /// `DamageSource.getWeaponItem()` delegates to the direct entity, even for projectiles.
+    pub fn weapon_armor_effectiveness_delta(&self) -> Option<f32> {
+        self.direct_entity
+            .as_ref()?
+            .weapon_armor_effectiveness_delta
     }
 
     pub fn causing_entity(&self) -> Option<&DamageEntityRef> {

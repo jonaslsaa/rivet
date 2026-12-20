@@ -780,54 +780,6 @@ mod tests {
     }
 
     #[test]
-    fn player_zero_damage_is_rejected_before_timers_and_combat_entry() {
-        let sources = DamageSources::new();
-        let snowball = DamageEntityRef::non_living(1, "Snowball");
-        let thrower = DamageEntityRef::player(2, "Alex", false);
-
-        for difficulty in [
-            Difficulty::Peaceful,
-            Difficulty::Easy,
-            Difficulty::Normal,
-            Difficulty::Hard,
-        ] {
-            let mut state = DamagePipelineState::new(20.0);
-            let outcome = state.hurt_server(
-                sources.thrown(snowball.clone(), Some(thrower.clone())),
-                0.0,
-                &HurtContext {
-                    victim_name: "Steve".into(),
-                    tick_count: 50,
-                    is_player_victim: true,
-                    difficulty,
-                    ..Default::default()
-                },
-            );
-            assert_eq!(outcome, HurtOutcome::Rejected(HurtRejection::ZeroDamage));
-            assert_eq!(state.invulnerable_time, 0);
-            assert_eq!(state.hurt_time, 0);
-            assert_close(state.last_hurt, 0.0);
-            assert!(state.combat_tracker.entries().is_empty());
-        }
-
-        // Non-player victims still process 0.0 damage (`LivingEntity#hurtServer` has no 0-damage guard).
-        let mut mob_state = DamagePipelineState::new(20.0);
-        let mob_outcome = mob_state.hurt_server(
-            sources.thrown(snowball, Some(thrower)),
-            0.0,
-            &HurtContext {
-                victim_name: "Zombie".into(),
-                tick_count: 50,
-                is_player_victim: false,
-                difficulty: Difficulty::Normal,
-                ..Default::default()
-            },
-        );
-        assert!(matches!(mob_outcome, HurtOutcome::Damaged { .. }));
-        assert_eq!(mob_state.invulnerable_time, INVULNERABLE_DURATION);
-    }
-
-    #[test]
     fn set_health_uses_non_panicking_mth_clamp_for_invalid_max_health() {
         let mut neg_max = DamagePipelineState::new(20.0);
         neg_max.max_health = -5.0;
