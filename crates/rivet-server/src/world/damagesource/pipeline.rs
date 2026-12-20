@@ -5,14 +5,19 @@
 //!
 //! Designed to be consumed by `LivingEntity` (unit E3) without re-owning `LivingEntity`.
 
+use rivet_world::enchantment::LevelBasedValue;
+
 use super::combat_rules::{
-    Difficulty, apply_resistance, get_damage_after_absorb_with_modifier,
+    Difficulty, apply_resistance, get_damage_after_absorb, get_damage_after_absorb_with_modifier,
     get_damage_after_magic_absorb, java_max_f32, java_max_f64, java_min_f32, mth_clamp_f32,
     scale_damage_for_difficulty,
 };
 use super::combat_tracker::{CombatTracker, FallLocation};
 use super::damage_source::{DamageEntityRef, DamageSource, DeathMessage};
 use super::damage_type::DamageTypeTag;
+
+#[cfg(test)]
+mod tests;
 
 /// Default invulnerability duration in ticks (`LivingEntity.INVULNERABLE_DURATION`).
 pub const INVULNERABLE_DURATION: i32 = 20;
@@ -30,6 +35,8 @@ pub struct HurtContext {
     pub tick_count: i32,
     pub difficulty: Difficulty,
     pub is_player_victim: bool,
+    /// `ServerPlayer` also runs the `Player` path, then applies Paper's post-event zero check.
+    pub is_server_player_victim: bool,
     pub is_invulnerable_to_source: bool,
     pub has_fire_resistance: bool,
     pub is_baby: bool,
@@ -39,8 +46,6 @@ pub struct HurtContext {
     pub has_helmet: bool,
     pub armor: f32,
     pub armor_toughness: f32,
-    /// Optional armor-effectiveness multiplier (1.0 = normal, <1.0 = Breach enchantment).
-    pub armor_effectiveness_multiplier: f32,
     /// 0-indexed Resistance potion amplifier (`None` if absent).
     pub resistance_amplifier: Option<i32>,
     /// Total Protection enchantment damage-protection factor (`EnchantmentHelper#getDamageProtection`).
@@ -58,6 +63,7 @@ impl Default for HurtContext {
             tick_count: 0,
             difficulty: Difficulty::Normal,
             is_player_victim: false,
+            is_server_player_victim: false,
             is_invulnerable_to_source: false,
             has_fire_resistance: false,
             is_baby: false,
@@ -67,13 +73,18 @@ impl Default for HurtContext {
             has_helmet: false,
             armor: 0.0,
             armor_toughness: 0.0,
-            armor_effectiveness_multiplier: 1.0,
             resistance_amplifier: None,
             magic_armor: 0.0,
             shield_blocked_damage: 0.0,
             fall_location: None,
             fall_distance: 0.0,
         }
+    }
+}
+
+impl HurtContext {
+    fn is_player(&self) -> bool {
+        self.is_player_victim || self.is_server_player_victim
     }
 }
 
@@ -92,14 +103,15 @@ pub struct DamageModifiers {
     pub final_damage: f32,
 }
 
-/// Reason a `hurt_server` call was rejected before applying damage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Reason a `hurt_server` call was rejected.
+#[derive(Debug, Clone, PartialEq)]
 pub enum HurtRejection {
     DeadOrRemoved,
     InvulnerableToSource,
     FireResistance,
     PeacefulDifficulty,
-    ZeroDamage,
+    /// The damage event ran, but both the original and event base were zero for a ServerPlayer.
+    ZeroDamage(DamageModifiers),
     InvulnerabilityCooldown,
 }
 
@@ -281,6 +293,33 @@ impl DamagePipelineState {
         }
     }
 
+    /// `Player.hurtServer` scales the raw float before delegating to `LivingEntity`.
+    /// The dry-run blocking check there sees negatives floored, but still sees NaN and +Inf.
+    fn damage_before_blocking(
+        &self,
+        source: &DamageSource,
+        raw_amount: f32,
+        ctx: &HurtContext,
+    ) -> Result<f32, HurtRejection> {
+        if ctx.is_invulnerable_to_source && !source.is_tag(DamageTypeTag::BypassesInvulnerability) {
+            return Err(HurtRejection::InvulnerableToSource);
+        }
+        if self.removed || self.dead || self.is_dead_or_dying() {
+            return Err(HurtRejection::DeadOrRemoved);
+        }
+
+        let damage = if ctx.is_player() {
+            scale_damage_for_difficulty(raw_amount, ctx.difficulty, source)
+                .ok_or(HurtRejection::PeacefulDifficulty)?
+        } else {
+            raw_amount
+        };
+        if source.is_tag(DamageTypeTag::IsFire) && ctx.has_fire_resistance {
+            return Err(HurtRejection::FireResistance);
+        }
+        Ok(if damage < 0.0 { 0.0 } else { damage })
+    }
+
     /// Mirrors `LivingEntity#hurtServer` + `Player#hurtServer` difficulty scaling +
     /// `handleEntityDamage` modifier pipeline + `actuallyHurt` + `resolveMobResponsibleForDamage`
     /// + `resolvePlayerResponsibleForDamage` + `die`.
@@ -290,49 +329,27 @@ impl DamagePipelineState {
         raw_amount: f32,
         ctx: &HurtContext,
     ) -> HurtOutcome {
-        if self.removed || self.dead || self.is_dead_or_dying() {
-            return HurtOutcome::Rejected(HurtRejection::DeadOrRemoved);
-        }
-
-        if ctx.is_invulnerable_to_source && !source.is_tag(DamageTypeTag::BypassesInvulnerability) {
-            return HurtOutcome::Rejected(HurtRejection::InvulnerableToSource);
-        }
-
-        if source.is_tag(DamageTypeTag::IsFire) && ctx.has_fire_resistance {
-            return HurtOutcome::Rejected(HurtRejection::FireResistance);
-        }
-
-        // Paper/CraftBukkit: clamp negative damage to 0.0; clamp NaN/Infinite to f32::MAX.
-        let mut amount = if raw_amount < 0.0 {
-            0.0
-        } else if !raw_amount.is_finite() {
-            f32::MAX
-        } else {
-            raw_amount
+        let original_damage = match self.damage_before_blocking(&source, raw_amount, ctx) {
+            Ok(damage) => damage,
+            Err(reason) => return HurtOutcome::Rejected(reason),
         };
-
-        // Player difficulty scaling and zero-damage rejection (`Player#hurtServer` lines 733-748).
-        if ctx.is_player_victim {
-            match scale_damage_for_difficulty(amount, ctx.difficulty, &source) {
-                Some(scaled) => amount = scaled,
-                None => return HurtOutcome::Rejected(HurtRejection::PeacefulDifficulty),
-            }
-            if amount == 0.0 {
-                return HurtOutcome::Rejected(HurtRejection::ZeroDamage);
-            }
-        }
+        let amount = if original_damage.is_finite() {
+            original_damage
+        } else {
+            f32::MAX
+        };
 
         // Invulnerability cooldown check (`LivingEntity#hurtServer` lines 1463-1474).
         let in_cooldown = (self.invulnerable_time as f32)
             > (self.invulnerable_duration as f32) / 2.0
             && !source.is_tag(DamageTypeTag::BypassesCooldown);
 
-        let mut took_full_damage = true;
-        let invulnerability_reduction = if in_cooldown {
-            if amount <= self.last_hurt {
-                return HurtOutcome::Rejected(HurtRejection::InvulnerabilityCooldown);
-            }
-            took_full_damage = false;
+        if in_cooldown && amount <= self.last_hurt {
+            return HurtOutcome::Rejected(HurtRejection::InvulnerabilityCooldown);
+        }
+        let took_full_damage = !in_cooldown;
+        // The event equation returns positive zero for a zero previous hit.
+        let invulnerability_reduction = if in_cooldown && self.last_hurt != 0.0 {
             -self.last_hurt
         } else {
             0.0
@@ -342,7 +359,7 @@ impl DamagePipelineState {
         // base -> invulnerability_reduction -> freezing -> hard_hat -> blocking
         // -> armor -> resistance -> magic -> absorption.
         let base = amount;
-        let mut remaining = java_max_f32(base + invulnerability_reduction, 0.0);
+        let mut remaining = base + invulnerability_reduction;
 
         // Paper `LivingEntity#handleEntityDamage` (lines 2419-2469):
         // each modifier computes a `double` delta from `-(mod - after)` cast to `float`,
@@ -378,17 +395,22 @@ impl DamagePipelineState {
 
         let should_hurt_armor = !source.is_tag(DamageTypeTag::BypassesArmor) && remaining > 0.0;
         let armor = if !source.is_tag(DamageTypeTag::BypassesArmor) {
-            let after = get_damage_after_absorb_with_modifier(
-                remaining,
-                ctx.armor,
-                ctx.armor_toughness,
-                |fraction| fraction * ctx.armor_effectiveness_multiplier,
-            );
+            let after = match source.weapon_breach_level() {
+                None => get_damage_after_absorb(remaining, ctx.armor, ctx.armor_toughness),
+                Some(level) => get_damage_after_absorb_with_modifier(
+                    remaining,
+                    ctx.armor,
+                    ctx.armor_toughness,
+                    // Enchantments.BREACH: AddValue(LevelBasedValue.perLevel(-0.15F)).
+                    |fraction| fraction + LevelBasedValue::per_level(-0.15).calculate(level),
+                ),
+            };
             let delta = -(remaining as f64 - after as f64) as f32;
             remaining += delta;
             delta
         } else {
-            0.0
+            // getDamageAfterArmorAbsorb returns its input, so -(mod - after) is -0.0.
+            -0.0
         };
 
         let resistance = if !source.is_tag(DamageTypeTag::BypassesEffects)
@@ -448,43 +470,21 @@ impl DamagePipelineState {
             final_damage,
         };
 
-        // Apply damage (`actuallyHurt`).
         // Paper `LivingEntity#computeAmountFromEntityDamageEvent`: `lastHurt` records the
         // pre-armor/resistance/magic/absorption damage after blocking, freezing, and hard-hat.
-        self.set_absorption_amount(self.absorption_amount - absorbed);
         let mut last_hurt_amount = 0.0_f32;
         last_hurt_amount += modifiers.base;
         last_hurt_amount += modifiers.blocking;
         last_hurt_amount += modifiers.freezing;
         last_hurt_amount += modifiers.hard_hat;
-        self.last_hurt = last_hurt_amount;
-        if took_full_damage {
-            self.invulnerable_time = self.invulnerable_duration;
-            self.hurt_duration = HURT_DURATION;
-            self.hurt_time = self.hurt_duration;
-        }
 
-        // Resolve mob and player responsibility (`LivingEntity#resolveMobResponsibleForDamage`
-        // and `resolvePlayerResponsibleForDamage`).
-        if let Some(causing) = source.causing_entity() {
-            if causing.is_living && !source.is_tag(DamageTypeTag::NoAnger) {
-                self.last_hurt_by_mob = Some(causing.clone());
-                self.last_hurt_by_mob_timestamp = ctx.tick_count;
-            }
-            if causing.is_player {
-                self.last_hurt_by_player = Some(causing.clone());
-                self.last_hurt_by_player_memory_time = PLAYER_HURT_EXPERIENCE_TIME;
-            } else if let Some(owner) = causing.tame_owner_player.as_deref() {
-                self.last_hurt_by_player = Some(owner.clone());
-                self.last_hurt_by_player_memory_time = PLAYER_HURT_EXPERIENCE_TIME;
-            }
-        }
-
-        // Paper `LivingEntity#actuallyHurt` (lines 2535-2552): when a player takes 0 final
-        // damage (e.g. fully absorbed by shield/absorption/resistance), exhaustion, combat
-        // tracker recording, and health mutation are skipped.
-        let (exhaustion, entered_combat) = if final_damage > 0.0 || !ctx.is_player_victim {
-            let exhaustion = if ctx.is_player_victim {
+        // `actuallyHurt` consumes absorption even when the final hit is zero. Only
+        // non-players record a zero-damage combat entry.
+        self.set_absorption_amount(self.absorption_amount - absorbed);
+        let causing = source.causing_entity().cloned();
+        let no_anger = source.is_tag(DamageTypeTag::NoAnger);
+        let (exhaustion, entered_combat) = if final_damage > 0.0 || !ctx.is_player() {
+            let exhaustion = if ctx.is_player() {
                 source.food_exhaustion()
             } else {
                 0.0
@@ -497,12 +497,38 @@ impl DamagePipelineState {
                 ctx.tick_count,
                 self.is_alive(),
             );
-            let new_health = self.health - final_damage;
-            self.set_health(new_health);
+            self.set_health(self.health - final_damage);
             (exhaustion, entered_combat)
         } else {
             (0.0, false)
         };
+
+        // Paper's ServerPlayer-only check follows actuallyHurt in both cooldown branches.
+        if ctx.is_server_player_victim && modifiers.base == 0.0 && original_damage == 0.0 {
+            return HurtOutcome::Rejected(HurtRejection::ZeroDamage(modifiers));
+        }
+        self.last_hurt = last_hurt_amount;
+        if took_full_damage {
+            self.invulnerable_time = self.invulnerable_duration;
+            self.hurt_duration = HURT_DURATION;
+            self.hurt_time = self.hurt_duration;
+        }
+
+        // Resolve mob and player responsibility (`LivingEntity#resolveMobResponsibleForDamage`
+        // and `resolvePlayerResponsibleForDamage`).
+        if let Some(causing) = causing {
+            if causing.is_player {
+                self.last_hurt_by_player = Some(causing.clone());
+                self.last_hurt_by_player_memory_time = PLAYER_HURT_EXPERIENCE_TIME;
+            } else if let Some(owner) = causing.tame_owner_player.as_deref() {
+                self.last_hurt_by_player = Some(owner.clone());
+                self.last_hurt_by_player_memory_time = PLAYER_HURT_EXPERIENCE_TIME;
+            }
+            if causing.is_living && !no_anger {
+                self.last_hurt_by_mob = Some(causing);
+                self.last_hurt_by_mob_timestamp = ctx.tick_count;
+            }
+        }
 
         let death = if self.is_dead_or_dying() && !self.dead {
             self.dead = true;
@@ -511,6 +537,9 @@ impl DamagePipelineState {
             let death_message = self
                 .combat_tracker
                 .death_message(&ctx.victim_name, kill_credit_name);
+            // LivingEntity.die calls recheckStatus after handling the killing blow.
+            self.combat_tracker
+                .recheck_status(ctx.tick_count, self.is_alive());
             let player_killed = self.last_hurt_by_player_memory_time > 0;
             let should_drop_loot = Self::should_drop_loot(ctx.is_baby, ctx.mob_drops_gamerule);
             let should_drop_experience = self.should_drop_experience(

@@ -2,6 +2,9 @@
 
 use std::fmt;
 
+use rivet_registry::Identifier;
+use rivet_world::enchantment::{EnchantableItemStack, helper};
+
 use super::damage_type::{DamageScaling, DamageTagSet, DamageType, DamageTypeKey, DamageTypeTag};
 
 /// Arena/ID-based entity snapshot carried by a [`DamageSource`].
@@ -19,6 +22,9 @@ pub struct DamageEntityRef {
     pub tame_owner_player: Option<Box<DamageEntityRef>>,
     /// Custom display name of the entity's main-hand item (`DataComponents.CUSTOM_NAME`), if any.
     pub main_hand_custom_name: Option<String>,
+    /// `Entity.getWeaponItem()` snapshot for vanilla armor effectiveness. Living
+    /// entities return a non-null stack even with an empty hand (`Some(0)`).
+    pub weapon_breach_level: Option<i32>,
     /// Entity world position `[x, y, z]` used as fallback for `DamageSource::source_position`.
     pub position: Option<[f64; 3]>,
 }
@@ -33,6 +39,7 @@ impl DamageEntityRef {
             is_creative_player: false,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_breach_level: Some(0),
             position: None,
         }
     }
@@ -46,6 +53,7 @@ impl DamageEntityRef {
             is_creative_player: instabuild,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_breach_level: Some(0),
             position: None,
         }
     }
@@ -59,12 +67,22 @@ impl DamageEntityRef {
             is_creative_player: false,
             tame_owner_player: None,
             main_hand_custom_name: None,
+            weapon_breach_level: None,
             position: None,
         }
     }
 
     pub fn with_main_hand_custom_name(mut self, name: impl Into<String>) -> Self {
         self.main_hand_custom_name = Some(name.into());
+        self
+    }
+
+    /// Capture the weapon returned by this entity, including an arrow's fired-from item.
+    pub fn with_weapon_item(mut self, weapon: &EnchantableItemStack) -> Self {
+        self.weapon_breach_level = Some(helper::get_item_enchantment_level(
+            &Identifier::parse("minecraft:breach"),
+            weapon,
+        ));
         self
     }
 
@@ -188,6 +206,11 @@ impl DamageSource {
 
     pub fn direct_entity(&self) -> Option<&DamageEntityRef> {
         self.direct_entity.as_ref()
+    }
+
+    /// `DamageSource.getWeaponItem()` delegates to the direct entity, even for projectiles.
+    pub fn weapon_breach_level(&self) -> Option<i32> {
+        self.direct_entity.as_ref()?.weapon_breach_level
     }
 
     pub fn causing_entity(&self) -> Option<&DamageEntityRef> {

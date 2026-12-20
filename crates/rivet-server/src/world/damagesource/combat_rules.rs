@@ -94,14 +94,25 @@ pub enum Difficulty {
     Hard,
 }
 
-/// Mirrors `CombatRules#getDamageAfterAbsorb` without weapon armor-effectiveness enchantment.
 #[inline]
-pub fn get_damage_after_absorb(damage: f32, total_armor: f32, armor_toughness: f32) -> f32 {
-    get_damage_after_absorb_with_modifier(damage, total_armor, armor_toughness, |fraction| fraction)
+fn armor_fraction(damage: f32, total_armor: f32, armor_toughness: f32) -> f32 {
+    let toughness = BASE_ARMOR_TOUGHNESS + armor_toughness / 4.0;
+    let real_armor = mth_clamp_f32(
+        total_armor - damage / toughness,
+        total_armor * MIN_ARMOR_RATIO,
+        MAX_ARMOR,
+    );
+    real_armor / ARMOR_PROTECTION_DIVIDER
 }
 
-/// Mirrors `CombatRules#getDamageAfterAbsorb` with an optional weapon enchantment hook
-/// (`EnchantmentHelper.modifyArmorEffectiveness`, e.g. Breach).
+/// `CombatRules#getDamageAfterAbsorb` when the source returns a null weapon item.
+#[inline]
+pub fn get_damage_after_absorb(damage: f32, total_armor: f32, armor_toughness: f32) -> f32 {
+    damage * (1.0 - armor_fraction(damage, total_armor, armor_toughness))
+}
+
+/// Server-level weapon path. Paper clamps the result of
+/// `EnchantmentHelper.modifyArmorEffectiveness` even for an unenchanted stack.
 #[inline]
 pub fn get_damage_after_absorb_with_modifier(
     damage: f32,
@@ -109,17 +120,9 @@ pub fn get_damage_after_absorb_with_modifier(
     armor_toughness: f32,
     modify_armor_effectiveness: impl FnOnce(f32) -> f32,
 ) -> f32 {
-    let toughness = BASE_ARMOR_TOUGHNESS + armor_toughness / 4.0;
-    let real_armor = mth_clamp_f32(
-        total_armor - damage / toughness,
-        total_armor * MIN_ARMOR_RATIO,
-        MAX_ARMOR,
-    );
-    let armor_fraction = real_armor / ARMOR_PROTECTION_DIVIDER;
-    let modified_armor_fraction =
-        mth_clamp_f32(modify_armor_effectiveness(armor_fraction), 0.0, 1.0);
-    let damage_multiplier = 1.0 - modified_armor_fraction;
-    damage * damage_multiplier
+    let fraction = armor_fraction(damage, total_armor, armor_toughness);
+    let modified = mth_clamp_f32(modify_armor_effectiveness(fraction), 0.0, 1.0);
+    damage * (1.0 - modified)
 }
 
 /// Mirrors `CombatRules#getDamageAfterMagicAbsorb`.
