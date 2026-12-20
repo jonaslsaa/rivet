@@ -4,6 +4,7 @@
 use super::*;
 use crate::world::damagesource::DamageSources;
 use rivet_registry::Identifier;
+use rivet_util::random::LegacyRandomSource;
 use rivet_world::enchantment::{EnchantableItemStack, helper};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -51,6 +52,7 @@ fn bits(value: f32) -> Value {
 fn damage_source(input: &Input) -> DamageSource {
     let sources = DamageSources::new();
     let attacker = DamageEntityRef::player(1, "probe1", false);
+    let mut random = LegacyRandomSource::new(42);
     match input.source.as_str() {
         "explosion" => sources.explosion(None, None),
         "generic" => sources.generic(),
@@ -67,13 +69,13 @@ fn damage_source(input: &Input) -> DamageSource {
                 |m| m.set(Identifier::parse("minecraft:breach"), level),
                 true,
             );
-            sources.player_attack(attacker.with_weapon_item(&mace))
+            sources.player_attack(attacker.with_weapon_item(&mace, &mut random))
         }
         "arrow" | "unarmed_arrow" => {
             let mut arrow = DamageEntityRef::non_living(4, "Arrow");
             if input.source == "arrow" {
                 let bow = EnchantableItemStack::new(Identifier::parse("minecraft:bow"), None);
-                arrow = arrow.with_weapon_item(&bow);
+                arrow = arrow.with_weapon_item(&bow, &mut random);
             }
             sources.arrow(arrow, Some(attacker))
         }
@@ -102,7 +104,7 @@ fn replay(input: &Input) -> Value {
     state.last_hurt = float(&input.initial_last_hurt);
     let source = damage_source(input);
     let raw = float(&input.raw);
-    let mut result = json!({"hasWeapon": source.weapon_breach_level().is_some()});
+    let mut result = json!({"hasWeapon": source.weapon_armor_effectiveness_delta().is_some()});
     // Only ProbePlayer intercepts the dry-run argument. This includes hits that
     // fall out of hurtServer during the subsequent cooldown check.
     if input.victim == "player"

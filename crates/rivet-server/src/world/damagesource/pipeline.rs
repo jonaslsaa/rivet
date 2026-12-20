@@ -5,8 +5,6 @@
 //!
 //! Designed to be consumed by `LivingEntity` (unit E3) without re-owning `LivingEntity`.
 
-use rivet_world::enchantment::LevelBasedValue;
-
 use super::combat_rules::{
     Difficulty, apply_resistance, get_damage_after_absorb, get_damage_after_absorb_with_modifier,
     get_damage_after_magic_absorb, java_max_f32, java_max_f64, java_min_f32, mth_clamp_f32,
@@ -395,14 +393,13 @@ impl DamagePipelineState {
 
         let should_hurt_armor = !source.is_tag(DamageTypeTag::BypassesArmor) && remaining > 0.0;
         let armor = if !source.is_tag(DamageTypeTag::BypassesArmor) {
-            let after = match source.weapon_breach_level() {
+            let after = match source.weapon_armor_effectiveness_delta() {
                 None => get_damage_after_absorb(remaining, ctx.armor, ctx.armor_toughness),
-                Some(level) => get_damage_after_absorb_with_modifier(
+                Some(delta) => get_damage_after_absorb_with_modifier(
                     remaining,
                     ctx.armor,
                     ctx.armor_toughness,
-                    // Enchantments.BREACH: AddValue(LevelBasedValue.perLevel(-0.15F)).
-                    |fraction| fraction + LevelBasedValue::per_level(-0.15).calculate(level),
+                    |fraction| fraction + delta,
                 ),
             };
             let delta = -(remaining as f64 - after as f64) as f32;
