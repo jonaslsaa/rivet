@@ -10,6 +10,7 @@
 pub mod combat;
 pub mod consumable;
 pub mod core;
+pub mod decorations;
 pub mod display;
 pub mod trim;
 pub mod world_and_books;
@@ -41,6 +42,7 @@ pub use core::{
     custom_data_codec, filterable_codec, holder_ref_codec, holder_set_ref_codec, sound_event_codec,
     sound_event_direct_codec, typed_entity_data_codec,
 };
+pub use decorations::{BannerLayer, banner_patterns_codec, pot_decorations_codec};
 pub use display::{
     CustomModelData, DyedItemColor, ItemLore, LEATHER_COLOR, LORE_MAX_LINES,
     MAP_ITEM_COLOR_DEFAULT, MapDecorationEntry, MapDecorations, MapItemColor, MapPostProcessing,

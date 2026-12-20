@@ -22,8 +22,7 @@ use rivet_registry::identifier::identifier_codec;
 use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, Unit, codec, extra_codecs};
 use rivet_text::{Component, TextColor, component_serialization};
 
-use crate::block_entity::banner_pattern::{BannerPatternLayers, banner_pattern_layers_codec};
-use crate::block_entity::pot_decorations::{PotDecorations, pot_decorations_codec};
+use crate::item::ItemId;
 use crate::item::component_patch::PatchedDataComponentMap;
 use crate::item::components::{
     self, ArmorTrim, FireworkExplosion, Fireworks, HolderRef, ItemLore, SuspiciousStewEffects,
@@ -289,8 +288,8 @@ pub enum DataComponentValue {
     Trim(Box<ArmorTrim>),
     FireworkExplosion(FireworkExplosion),
     Fireworks(Fireworks),
-    BannerPatterns(BannerPatternLayers),
-    PotDecorations(PotDecorations),
+    BannerPatterns(Vec<components::BannerLayer>),
+    PotDecorations([Option<ItemId>; 4]),
     /// `minecraft:rarity`.
     Rarity(Rarity),
     /// `minecraft:container` (`ItemContainerContents`) — recursive SCC member.
@@ -1047,6 +1046,7 @@ macro_rules! component_codecs {
 component_codecs! {
     ATTACK_RANGE => AttackRange(attack_range_codec),
     ATTRIBUTE_MODIFIERS => AttributeModifiers(item_attribute_modifiers_codec),
+    BANNER_PATTERNS => BannerPatterns(banner_patterns_codec),
     BLOCKS_ATTACKS => BlocksAttacks(blocks_attacks_codec),
     CONSUMABLE => Consumable(consumable_codec),
     DEATH_PROTECTION => DeathProtection(death_protection_codec),
@@ -1058,6 +1058,7 @@ component_codecs! {
     LORE => Lore(item_lore_codec),
     MAP_DECORATIONS => MapDecorations(map_decorations_codec),
     PIERCING_WEAPON => PiercingWeapon(piercing_weapon_codec),
+    POT_DECORATIONS => PotDecorations(pot_decorations_codec),
     PROVIDES_TRIM_MATERIAL => ProvidesTrimMaterial(provides_trim_material_codec),
     REPAIRABLE => Repairable(repairable_codec),
     SUSPICIOUS_STEW_EFFECTS => SuspiciousStewEffects(suspicious_stew_effects_codec),
@@ -1149,18 +1150,6 @@ pub fn encode_component_value<Ops: DynamicOps + 'static>(
             }
             _ => DataResult::error(format!("Expected text value for {component_type}")),
         },
-        DataComponentTypeId::BANNER_PATTERNS => {
-            let DataComponentValue::BannerPatterns(layers) = value else {
-                return DataResult::error("Expected BannerPatternLayers");
-            };
-            banner_pattern_layers_codec().encode_start(ops, layers)
-        }
-        DataComponentTypeId::POT_DECORATIONS => {
-            let DataComponentValue::PotDecorations(decorations) = value else {
-                return DataResult::error("Expected PotDecorations");
-            };
-            pot_decorations_codec().encode_start(ops, decorations)
-        }
         DataComponentTypeId::RARITY => {
             let Some(r) = value.as_rarity() else {
                 return DataResult::error(format!("Expected Rarity value for {component_type}"));
@@ -1306,12 +1295,6 @@ pub fn decode_component_value<Ops: DynamicOps + 'static>(
                     }
                 })
         }
-        DataComponentTypeId::BANNER_PATTERNS => banner_pattern_layers_codec()
-            .parse(ops, input)
-            .map_owned(DataComponentValue::BannerPatterns),
-        DataComponentTypeId::POT_DECORATIONS => pot_decorations_codec()
-            .parse(ops, input)
-            .map_owned(DataComponentValue::PotDecorations),
         DataComponentTypeId::RARITY => {
             codec::string_codec::<Ops>()
                 .parse(ops, input)
