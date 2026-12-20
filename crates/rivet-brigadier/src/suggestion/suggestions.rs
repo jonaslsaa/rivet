@@ -1,6 +1,7 @@
 //! Port of `com.mojang.brigadier.suggestion.Suggestions` (upstream brigadier-1.3.10).
 
 use crate::context::StringRange;
+use crate::java_hash::hash_set;
 use crate::suggestion::suggestion::Suggestion;
 
 /// Java `Suggestions` — a range plus a sorted list of suggestions.
@@ -47,10 +48,10 @@ impl Suggestions {
             return input[0].clone();
         }
 
-        let mut texts: Vec<Suggestion> = Vec::new();
-        for suggestions in input {
-            texts.extend(suggestions.get_list().iter().cloned());
-        }
+        let texts = hash_set(
+            input.iter().flat_map(|s| s.get_list()).cloned(),
+            Suggestion::hash_code,
+        );
         Suggestions::create(command, &texts)
     }
 
@@ -66,18 +67,13 @@ impl Suggestions {
             end = i32::max(suggestion.get_range().get_end(), end);
         }
         let range = StringRange::new(start, end);
-        let mut texts: Vec<Suggestion> = Vec::new();
-        for suggestion in suggestions {
-            texts.push(suggestion.expand(command, range));
-        }
-        // Java sorts with `List.sort` (TimSort). The Paper-patched
-        // `compareToIgnoreCase` is transitive (any integer sorts before any text), so
-        // the order is deterministic and Rust's stable merge sort reproduces it.
-        texts.sort_by(|a, b| a.compare_to_ignore_case(b));
-        // Java dedups via a HashSet before sorting; equal suggestions collapse. After
-        // expand, equal elements are adjacent under the total order, so a dedup pass
-        // reproduces the set.
-        texts.dedup();
+        // Expansion can make different suggestions equal. Case variants
+        // compare equal but remain distinct, in the set's iteration order.
+        let mut texts = hash_set(
+            suggestions.iter().map(|s| s.expand(command, range)),
+            Suggestion::hash_code,
+        );
+        texts.sort_by(Suggestion::compare_to_ignore_case);
         Suggestions {
             range,
             suggestions: texts,

@@ -25,8 +25,8 @@ use crate::command::Command;
 use crate::context::StringRange;
 use crate::context::command_context::CommandContext;
 use crate::context::command_context_builder::CommandContextBuilder;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
+use crate::java_hash::{hash_set, string_hash};
 use crate::redirect_modifier::RedirectModifier;
 use crate::string_reader::StringReader;
 use crate::suggestion::{Suggestions, SuggestionsBuilder};
@@ -985,19 +985,19 @@ fn find_ambiguities_default<S: 'static>(
 ) {
     let children = node.get_children();
     for child in &children {
-        let mut matches: Vec<String> = Vec::new();
         for sibling in &children {
             if Arc::ptr_eq(child, sibling) {
                 continue;
             }
-            for input in child.get_examples() {
-                if sibling.is_valid_input(&input) && !matches.contains(&input) {
-                    matches.push(input);
-                }
-            }
+            let matches = hash_set(
+                child
+                    .get_examples()
+                    .into_iter()
+                    .filter(|input| sibling.is_valid_input(input)),
+                |input| string_hash(input),
+            );
             if !matches.is_empty() {
                 consumer.ambiguous(node, child, sibling, &matches);
-                matches.clear();
             }
         }
         child.find_ambiguities(consumer);

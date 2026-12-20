@@ -6,7 +6,6 @@ use std::sync::Arc;
 use crate::builder::argument_builder::ArgumentBuilderBehavior;
 use crate::builder::literal_argument_builder::LiteralArgumentBuilder;
 use crate::context::{CommandContextBuilder, StringRange};
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::string_reader::StringReader;

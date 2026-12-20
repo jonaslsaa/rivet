@@ -16,5 +16,6 @@
 //! bodies are epic #10; login completion that routes frames to the tick thread
 //! is #96.
 
+pub mod commands;
 pub mod server;
 pub mod world;

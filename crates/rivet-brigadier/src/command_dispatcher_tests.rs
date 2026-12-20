@@ -15,7 +15,6 @@ use crate::builder::required_argument_builder::RequiredArgumentBuilder;
 use crate::command::Command;
 use crate::command_dispatcher::CommandDispatcher;
 use crate::context::CommandContext;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::result_consumer::ResultConsumer;

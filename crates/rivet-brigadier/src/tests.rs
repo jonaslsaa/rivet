@@ -5,7 +5,6 @@
 use crate::ImmutableStringReader;
 use crate::StringReader;
 use crate::exceptions::CommandSyntaxException;
-use crate::exceptions::built_in_exception_provider::BuiltInExceptionProvider;
 
 fn reader(input: &str) -> StringReader {
     StringReader::new(input)

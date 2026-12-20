@@ -729,6 +729,7 @@ dependencies = [
  "getrandom",
  "indexmap",
  "phf",
+ "rivet-brigadier",
  "rivet-core",
  "rivet-nbt",
  "rivet-protocol",

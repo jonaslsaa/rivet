@@ -1,7 +1,6 @@
 //! Unit tests ported from the upstream brigadier `LongArgumentTypeTest` (MIT).
 
 use crate::arguments::long_argument_type::LongArgumentType;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::string_reader::StringReader;

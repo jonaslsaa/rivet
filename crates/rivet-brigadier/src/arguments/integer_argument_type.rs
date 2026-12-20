@@ -6,7 +6,6 @@ use std::sync::Arc;
 use crate::ImmutableStringReader;
 use crate::arguments::ArgumentType;
 use crate::context::CommandContext;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::string_reader::StringReader;
 

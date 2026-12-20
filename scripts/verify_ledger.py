@@ -330,10 +330,10 @@ OP_SURFACES = {
     "brigadier.dispatch": (
         # The rivet-brigadier files the op runs: the dispatcher (parse, execute, usage, suggestions,
         # ambiguities), the command tree, the builders, the context chain, the built-in argument
-        # types, the string reader, the exceptions and the suggestion types the spec reaches.
+        # types, the string reader, Java set order, the exceptions (including Minecraft's
+        # provider installed by rivet-server) and the suggestion types the spec reaches.
         # Not listed: the unit-test modules, the Dynamic3/Dynamic4/DynamicN exception types and the
-        # TagParse exception (the built-in types never raise them), and java_hash.rs (hash codes
-        # nothing in this op reads).
+        # TagParse exception (the built-in types never raise them).
         ["crates/rivet-brigadier/src/ambiguity_consumer.rs",
          "crates/rivet-brigadier/src/arguments/bool_argument_type.rs",
          "crates/rivet-brigadier/src/arguments/double_argument_type.rs",
@@ -360,6 +360,7 @@ OP_SURFACES = {
          "crates/rivet-brigadier/src/exceptions/dynamic_command_exception_type.rs",
          "crates/rivet-brigadier/src/exceptions/simple_command_exception_type.rs",
          "crates/rivet-brigadier/src/immutable_string_reader.rs",
+         "crates/rivet-brigadier/src/java_hash.rs",
          "crates/rivet-brigadier/src/literal_message.rs",
          "crates/rivet-brigadier/src/message.rs",
          "crates/rivet-brigadier/src/parse_results.rs",
@@ -371,11 +372,13 @@ OP_SURFACES = {
          "crates/rivet-brigadier/src/suggestion/suggestion_provider.rs",
          "crates/rivet-brigadier/src/suggestion/suggestions.rs",
          "crates/rivet-brigadier/src/suggestion/suggestions_builder.rs",
-         "crates/rivet-brigadier/src/tree/mod.rs"],
+         "crates/rivet-brigadier/src/tree/mod.rs",
+         "crates/rivet-server/src/commands/brigadier_exceptions.rs",
+         "crates/rivet-server/src/commands/mod.rs"],
         ["com.mojang.brigadier.CommandDispatcher", "com.mojang.brigadier.builder.ArgumentBuilder",
          "com.mojang.brigadier.exceptions.CommandSyntaxException", "com.mojang.brigadier.suggestion.IntegerSuggestion",
          "com.mojang.brigadier.suggestion.Suggestion", "com.mojang.brigadier.tree.CommandNode",
-         "com.mojang.brigadier.tree.LiteralCommandNode"]),
+         "com.mojang.brigadier.tree.LiteralCommandNode", "net.minecraft.commands.BrigadierExceptions"]),
     "codec.reencode": (
         # Files holding the ported codecs in rivet-parity's table (ops/codec.rs), plus the variant
         # files of the polymorphic roots whose variants the corpus reaches through the root codec

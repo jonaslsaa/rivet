@@ -2,7 +2,6 @@
 //! translated against the `IntegerArgumentType` port. Faithful-behavior tests only.
 
 use crate::arguments::integer_argument_type::IntegerArgumentType;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::string_reader::StringReader;
