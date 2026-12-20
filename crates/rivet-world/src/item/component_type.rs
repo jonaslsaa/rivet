@@ -26,8 +26,9 @@ use crate::block_entity::banner_pattern::{BannerPatternLayers, banner_pattern_la
 use crate::block_entity::pot_decorations::{PotDecorations, pot_decorations_codec};
 use crate::item::component_patch::PatchedDataComponentMap;
 use crate::item::components::{
-    ArmorTrim, HolderRef, ItemLore, SuspiciousStewEffects, TooltipDisplay, armor_trim_codec,
-    item_lore_codec, suspicious_stew_effects_codec, tooltip_display_codec,
+    ArmorTrim, FireworkExplosion, Fireworks, HolderRef, ItemLore, SuspiciousStewEffects,
+    TooltipDisplay, armor_trim_codec, firework_explosion_codec, fireworks_codec, item_lore_codec,
+    suspicious_stew_effects_codec, tooltip_display_codec,
 };
 use crate::item::recursive_components::{
     BundleContents, ChargedProjectiles, ItemContainerContents, bundle_contents_codec,
@@ -90,6 +91,8 @@ impl DataComponentTypeId {
     pub const TRIM: Self = Self(56);
     pub const ENTITY_DATA: Self = Self(58);
     pub const BLOCK_ENTITY_DATA: Self = Self(60);
+    pub const FIREWORK_EXPLOSION: Self = Self(68);
+    pub const FIREWORKS: Self = Self(69);
     pub const BANNER_PATTERNS: Self = Self(72);
     pub const POT_DECORATIONS: Self = Self(74);
     pub const CONTAINER: Self = Self(75);
@@ -258,6 +261,8 @@ pub enum DataComponentValue {
     TooltipDisplay(TooltipDisplay),
     SuspiciousStewEffects(SuspiciousStewEffects),
     Trim(Box<ArmorTrim>),
+    FireworkExplosion(FireworkExplosion),
+    Fireworks(Fireworks),
     BannerPatterns(BannerPatternLayers),
     PotDecorations(PotDecorations),
     /// `minecraft:rarity`.
@@ -404,6 +409,8 @@ impl PartialEq for DataComponentValue {
             (Self::TooltipDisplay(a), Self::TooltipDisplay(b)) => a == b,
             (Self::SuspiciousStewEffects(a), Self::SuspiciousStewEffects(b)) => a == b,
             (Self::Trim(a), Self::Trim(b)) => a == b,
+            (Self::FireworkExplosion(a), Self::FireworkExplosion(b)) => a == b,
+            (Self::Fireworks(a), Self::Fireworks(b)) => a == b,
             (Self::BannerPatterns(a), Self::BannerPatterns(b)) => a == b,
             (Self::PotDecorations(a), Self::PotDecorations(b)) => a == b,
             (Self::Text(a), Self::Component(b)) | (Self::Component(b), Self::Text(a)) => {
@@ -586,6 +593,14 @@ impl Hash for DataComponentValue {
                 18u8.hash(state);
                 decorations.hash(state);
             }
+            Self::FireworkExplosion(explosion) => {
+                19u8.hash(state);
+                explosion.hash(state);
+            }
+            Self::Fireworks(fireworks) => {
+                20u8.hash(state);
+                fireworks.hash(state);
+            }
             Self::Rarity(r) => {
                 7u8.hash(state);
                 r.hash(state);
@@ -741,6 +756,8 @@ impl fmt::Display for DataComponentValue {
             Self::TooltipDisplay(display) => write!(f, "{display:?}"),
             Self::SuspiciousStewEffects(effects) => write!(f, "{effects:?}"),
             Self::Trim(trim) => write!(f, "{trim:?}"),
+            Self::FireworkExplosion(explosion) => write!(f, "{explosion:?}"),
+            Self::Fireworks(fireworks) => write!(f, "{fireworks:?}"),
             Self::BannerPatterns(layers) => write!(f, "{layers:?}"),
             Self::PotDecorations(decorations) => write!(f, "{decorations:?}"),
             Self::Rarity(r) => write!(f, "{r}"),
@@ -878,6 +895,18 @@ pub fn encode_component_value<Ops: DynamicOps + 'static>(
                 return DataResult::error("Expected ArmorTrim");
             };
             armor_trim_codec().encode_start(ops, trim)
+        }
+        DataComponentTypeId::FIREWORK_EXPLOSION => {
+            let DataComponentValue::FireworkExplosion(explosion) = value else {
+                return DataResult::error("Expected FireworkExplosion");
+            };
+            firework_explosion_codec().encode_start(ops, explosion)
+        }
+        DataComponentTypeId::FIREWORKS => {
+            let DataComponentValue::Fireworks(fireworks) = value else {
+                return DataResult::error("Expected Fireworks");
+            };
+            fireworks_codec().encode_start(ops, fireworks)
         }
         DataComponentTypeId::BANNER_PATTERNS => {
             let DataComponentValue::BannerPatterns(layers) = value else {
@@ -1035,6 +1064,12 @@ pub fn decode_component_value<Ops: DynamicOps + 'static>(
         DataComponentTypeId::TRIM => armor_trim_codec()
             .parse(ops, input)
             .map_owned(|trim| DataComponentValue::Trim(Box::new(trim))),
+        DataComponentTypeId::FIREWORK_EXPLOSION => firework_explosion_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::FireworkExplosion),
+        DataComponentTypeId::FIREWORKS => fireworks_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::Fireworks),
         DataComponentTypeId::BANNER_PATTERNS => banner_pattern_layers_codec()
             .parse(ops, input)
             .map_owned(DataComponentValue::BannerPatterns),

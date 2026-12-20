@@ -727,6 +727,8 @@ fn patch_and_map_use_the_same_typed_component_codecs_in_json_and_nbt() {
         },
         "minecraft:pot_decorations": ["heart_pottery_sherd"],
         "minecraft:banner_patterns": [{"pattern": "rhombus", "color": "red"}],
+        "minecraft:firework_explosion": {"shape": "star", "colors": [1, 2], "fade_colors": [3]},
+        "minecraft:fireworks": {"explosions": [{"shape": "star", "colors": [1, 2]}]},
         "minecraft:suspicious_stew_effects": [{"duration": 30, "id": "speed"}]
     });
     let json = JsonOps::INSTANCE;
@@ -767,6 +769,15 @@ fn patch_and_map_use_the_same_typed_component_codecs_in_json_and_nbt() {
         .encode_start(&nbt, &patch)
         .get_or_throw("NBT patch")
         .clone();
+    let Tag::Compound(entries) = &patch_nbt else {
+        panic!("patch should be a compound");
+    };
+    let explosion = entries
+        .get_compound("minecraft:firework_explosion")
+        .unwrap();
+    for key in ["colors", "fade_colors"] {
+        assert!(matches!(explosion.get(key), Some(Tag::List(_))));
+    }
     let decoded_map = data_component_map_codec()
         .parse(&nbt, &patch_nbt)
         .get_or_throw("NBT map")
@@ -790,6 +801,8 @@ fn raw_values_cannot_bypass_typed_patch_encoders() {
         DataComponentTypeId::TRIM,
         DataComponentTypeId::POT_DECORATIONS,
         DataComponentTypeId::BANNER_PATTERNS,
+        DataComponentTypeId::FIREWORK_EXPLOSION,
+        DataComponentTypeId::FIREWORKS,
         DataComponentTypeId::SUSPICIOUS_STEW_EFFECTS,
     ] {
         let mut patch = DataComponentPatch::builder();
