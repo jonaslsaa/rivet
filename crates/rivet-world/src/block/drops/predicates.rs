@@ -4,8 +4,9 @@
 
 use indexmap::IndexMap;
 use rivet_registry::block_state::BlockState;
+use rivet_registry::block_state_properties::BlockStateProperties;
 use rivet_registry::block_state_property::{Property, PropertyValue};
-use rivet_registry::core::BlockPos;
+use rivet_registry::core::{BlockPos, Direction};
 use rivet_registry::generated::blocks::BlockId;
 use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use rivet_registry::generated::tags::{BLOCK_TAG_BY_NAME, ENTITY_TYPE_TAG_BY_NAME};
@@ -13,7 +14,7 @@ use rivet_registry::state_definition::StateDefinition;
 use rivet_serialization::{JsonOps, codec};
 use serde_json::{Map, Value};
 
-use super::{BlockDropContext, LootTableError, strip_minecraft_ns};
+use super::{BlockDropContext, LootTableError, optional_field, strip_minecraft_ns};
 use crate::enchantment::LootContextEntityTarget;
 use crate::item::components::{HolderSetRef, holder_set_ref_codec};
 use crate::item::data_result_into;
@@ -71,8 +72,7 @@ impl EntityProperties {
             .ok_or_else(|| {
                 LootTableError::Schema("entity_properties requires an entity target".into())
             })?;
-        let predicate = obj
-            .get("predicate")
+        let predicate = optional_field(obj, "predicate")
             .map(EntityPredicate::parse)
             .transpose()?;
         Ok(Self { target, predicate })
@@ -124,7 +124,7 @@ pub struct LocationCheck {
 impl LocationCheck {
     pub(super) fn parse(obj: &Map<String, Value>) -> Result<Self, LootTableError> {
         let offset = |key| {
-            obj.get(key).map_or(Ok(0), |v| {
+            optional_field(obj, key).map_or(Ok(0), |v| {
                 data_result_into(codec::int_codec::<JsonOps>().parse(&JsonOps::INSTANCE, v))
                     .map_err(LootTableError::Schema)
             })
@@ -134,13 +134,16 @@ impl LocationCheck {
             position: [Bounds::default(); 3],
             block: None,
         };
-        if let Some(predicate) = obj.get("predicate") {
+        if let Some(predicate) = optional_field(obj, "predicate") {
             for (key, value) in object(predicate, "location predicate")? {
+                if value.is_null() {
+                    continue;
+                }
                 match key.as_str() {
                     "position" => {
                         let position = object(value, "position")?;
                         for (bounds, axis) in check.position.iter_mut().zip(["x", "y", "z"]) {
-                            if let Some(value) = position.get(axis) {
+                            if let Some(value) = optional_field(position, axis) {
                                 *bounds = Bounds::parse(value)?;
                             }
                         }
@@ -193,8 +196,8 @@ impl Bounds {
                     LootTableError::Schema("expected number for position bound".into())
                 })
             };
-            let min = bounds.get("min").map(number).transpose()?;
-            let max = bounds.get("max").map(number).transpose()?;
+            let min = optional_field(bounds, "min").map(number).transpose()?;
+            let max = optional_field(bounds, "max").map(number).transpose()?;
             if min.zip(max).is_some_and(|(lo, hi)| lo > hi) {
                 return Err(LootTableError::Schema("swapped position bounds".into()));
             }
@@ -226,22 +229,21 @@ impl BlockPredicate {
     fn parse(value: &Value) -> Result<Self, LootTableError> {
         let predicate = object(value, "block predicate")?;
         for key in ["nbt", "components", "predicates"] {
-            if predicate.contains_key(key) {
+            if optional_field(predicate, key).is_some() {
                 return Err(LootTableError::Schema(format!(
                     "unsupported block predicate '{key}'"
                 )));
             }
         }
         Ok(Self {
-            blocks: predicate
-                .get("blocks")
+            blocks: optional_field(predicate, "blocks")
                 .map(|value| {
                     holder_set(value, BlockId::from_name, |name| {
                         BLOCK_TAG_BY_NAME.get(name).copied()
                     })
                 })
                 .transpose()?,
-            state: StatePropertiesPredicate::parse(predicate.get("state"))?,
+            state: StatePropertiesPredicate::parse(optional_field(predicate, "state"))?,
         })
     }
 
@@ -312,8 +314,8 @@ impl ValueMatcher {
         };
         if let Some(bounds) = value.as_object() {
             Ok(Self::Range {
-                min: bounds.get("min").map(string).transpose()?,
-                max: bounds.get("max").map(string).transpose()?,
+                min: optional_field(bounds, "min").map(string).transpose()?,
+                max: optional_field(bounds, "max").map(string).transpose()?,
             })
         } else {
             Ok(Self::Exact(string(value)?))
@@ -328,6 +330,18 @@ impl ValueMatcher {
             Some(match (actual, expected) {
                 (PropertyValue::Bool(a), PropertyValue::Bool(b)) => a.cmp(&b),
                 (PropertyValue::Int(a), PropertyValue::Int(b)) => a.cmp(&b),
+                // These two EnumProperty constructors supply an explicit
+                // order that differs from Direction's declaration order.
+                (PropertyValue::Enum(a), PropertyValue::Enum(b))
+                    if matches!(
+                        property,
+                        BlockStateProperties::FACING | BlockStateProperties::VERTICAL_DIRECTION
+                    ) =>
+                {
+                    let ordinal =
+                        |name| Direction::VALUES.iter().position(|d| d.get_name() == name);
+                    ordinal(a)?.cmp(&ordinal(b)?)
+                }
                 _ => property
                     .value_index(actual)?
                     .cmp(&property.value_index(expected)?),

@@ -28,7 +28,7 @@ use rivet_registry::world::phys::Vec3;
 use rivet_serialization::{JsonOps, codec};
 use rivet_util::mth;
 use rivet_util::random::RandomSource;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use thiserror::Error;
 
 use crate::entity::{EntityType, entity_types};
@@ -2033,7 +2033,7 @@ fn parse_condition(value: &Value) -> Result<LootCondition, LootTableError> {
                 .ok_or_else(|| {
                     LootTableError::Schema("block_state_property requires a known block".into())
                 })?;
-            let properties = StatePropertiesPredicate::parse(obj.get("properties"))?;
+            let properties = StatePropertiesPredicate::parse(optional_field(obj, "properties"))?;
             properties.check_state(block)?;
             Ok(LootCondition::BlockStateProperty { block, properties })
         }
@@ -2244,8 +2244,12 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
             // the min and max fields are independently sampled providers.
             let limit = if let Some(bounds) = value.as_object() {
                 IntRange::new(
-                    bounds.get("min").map(parse_number_provider).transpose()?,
-                    bounds.get("max").map(parse_number_provider).transpose()?,
+                    optional_field(bounds, "min")
+                        .map(parse_number_provider)
+                        .transpose()?,
+                    optional_field(bounds, "max")
+                        .map(parse_number_provider)
+                        .transpose()?,
                 )
             } else {
                 let exact = data_result_into(
@@ -2354,14 +2358,34 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
     let kind = obj
         .get("type")
         .and_then(Value::as_str)
-        .unwrap_or("minecraft:uniform");
+        .map(strip_minecraft_ns);
+    // NumberProviders.CODEC tries the typed dispatch first, then the
+    // untagged UniformGenerator codec if that dispatch fails.
+    if let Some(kind) = kind
+        && kind != "uniform"
+    {
+        match parse_provider_fields(kind, obj) {
+            Ok(provider) => return Ok(provider),
+            Err(error) if !obj.contains_key("min") || !obj.contains_key("max") => {
+                return Err(error);
+            }
+            Err(_) => {}
+        }
+    }
+    parse_provider_fields("uniform", obj)
+}
+
+fn parse_provider_fields(
+    kind: &str,
+    obj: &Map<String, Value>,
+) -> Result<NumberProvider, LootTableError> {
     let provider = |key: &str| {
         let value = obj
             .get(key)
             .ok_or_else(|| LootTableError::Schema(format!("{kind} missing '{key}'")))?;
         parse_number_provider(value)
     };
-    match strip_minecraft_ns(kind) {
+    match kind {
         "constant" => {
             let v = obj
                 .get("value")
@@ -2396,14 +2420,24 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+// JsonOps.MapLike.get treats JSON null as an absent record field. Entries
+// of a map codec (e.g. a property name and its matcher) still include nulls.
+fn optional_field<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a Value> {
+    object.get(key).filter(|value| !value.is_null())
+}
+
 #[inline]
 fn strip_minecraft_ns(id: &str) -> &str {
-    id.strip_prefix("minecraft:").unwrap_or(id)
+    id.strip_prefix("minecraft:")
+        .or_else(|| id.strip_prefix(':'))
+        .unwrap_or(id)
 }
 
 #[inline]
 fn normalize_id(id: &str) -> String {
-    if id.contains(':') {
+    if id.starts_with(':') {
+        format!("minecraft{id}")
+    } else if id.contains(':') {
         id.to_string()
     } else {
         format!("minecraft:{id}")
