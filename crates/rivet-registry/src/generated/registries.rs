@@ -4096,3 +4096,6204 @@ pub static WORLDGEN_FEATURE_SIZE_TYPE_BY_ID: &[&str] = &[
 /// `minecraft:worldgen/feature_size_type` has no defaulted element (a plain `Registry`, not a
 /// `DefaultedRegistry`); lookups of missing names return `None`.
 pub static WORLDGEN_FEATURE_SIZE_TYPE_DEFAULT: Option<&str> = None;
+
+/// `minecraft:mob_effect` — element name -> registry id (dense `0..40`).
+pub static MOB_EFFECT_BY_NAME: phf::Map<&'static str, u16> = phf::phf_map! {
+    "minecraft:speed" => 0u16,
+    "minecraft:slowness" => 1u16,
+    "minecraft:haste" => 2u16,
+    "minecraft:mining_fatigue" => 3u16,
+    "minecraft:strength" => 4u16,
+    "minecraft:instant_health" => 5u16,
+    "minecraft:instant_damage" => 6u16,
+    "minecraft:jump_boost" => 7u16,
+    "minecraft:nausea" => 8u16,
+    "minecraft:regeneration" => 9u16,
+    "minecraft:resistance" => 10u16,
+    "minecraft:fire_resistance" => 11u16,
+    "minecraft:water_breathing" => 12u16,
+    "minecraft:invisibility" => 13u16,
+    "minecraft:blindness" => 14u16,
+    "minecraft:night_vision" => 15u16,
+    "minecraft:hunger" => 16u16,
+    "minecraft:weakness" => 17u16,
+    "minecraft:poison" => 18u16,
+    "minecraft:wither" => 19u16,
+    "minecraft:health_boost" => 20u16,
+    "minecraft:absorption" => 21u16,
+    "minecraft:saturation" => 22u16,
+    "minecraft:glowing" => 23u16,
+    "minecraft:levitation" => 24u16,
+    "minecraft:luck" => 25u16,
+    "minecraft:unluck" => 26u16,
+    "minecraft:slow_falling" => 27u16,
+    "minecraft:conduit_power" => 28u16,
+    "minecraft:dolphins_grace" => 29u16,
+    "minecraft:bad_omen" => 30u16,
+    "minecraft:hero_of_the_village" => 31u16,
+    "minecraft:darkness" => 32u16,
+    "minecraft:trial_omen" => 33u16,
+    "minecraft:raid_omen" => 34u16,
+    "minecraft:wind_charged" => 35u16,
+    "minecraft:weaving" => 36u16,
+    "minecraft:oozing" => 37u16,
+    "minecraft:infested" => 38u16,
+    "minecraft:breath_of_the_nautilus" => 39u16,
+};
+
+/// `minecraft:mob_effect` — element names indexed by registry id (id == index).
+pub static MOB_EFFECT_BY_ID: &[&str] = &[
+    "minecraft:speed",                  // 0
+    "minecraft:slowness",               // 1
+    "minecraft:haste",                  // 2
+    "minecraft:mining_fatigue",         // 3
+    "minecraft:strength",               // 4
+    "minecraft:instant_health",         // 5
+    "minecraft:instant_damage",         // 6
+    "minecraft:jump_boost",             // 7
+    "minecraft:nausea",                 // 8
+    "minecraft:regeneration",           // 9
+    "minecraft:resistance",             // 10
+    "minecraft:fire_resistance",        // 11
+    "minecraft:water_breathing",        // 12
+    "minecraft:invisibility",           // 13
+    "minecraft:blindness",              // 14
+    "minecraft:night_vision",           // 15
+    "minecraft:hunger",                 // 16
+    "minecraft:weakness",               // 17
+    "minecraft:poison",                 // 18
+    "minecraft:wither",                 // 19
+    "minecraft:health_boost",           // 20
+    "minecraft:absorption",             // 21
+    "minecraft:saturation",             // 22
+    "minecraft:glowing",                // 23
+    "minecraft:levitation",             // 24
+    "minecraft:luck",                   // 25
+    "minecraft:unluck",                 // 26
+    "minecraft:slow_falling",           // 27
+    "minecraft:conduit_power",          // 28
+    "minecraft:dolphins_grace",         // 29
+    "minecraft:bad_omen",               // 30
+    "minecraft:hero_of_the_village",    // 31
+    "minecraft:darkness",               // 32
+    "minecraft:trial_omen",             // 33
+    "minecraft:raid_omen",              // 34
+    "minecraft:wind_charged",           // 35
+    "minecraft:weaving",                // 36
+    "minecraft:oozing",                 // 37
+    "minecraft:infested",               // 38
+    "minecraft:breath_of_the_nautilus", // 39
+];
+
+/// `minecraft:mob_effect` has no defaulted element (a plain `Registry`, not a
+/// `DefaultedRegistry`); lookups of missing names return `None`.
+pub static MOB_EFFECT_DEFAULT: Option<&str> = None;
+
+/// `minecraft:sound_event` — element name -> registry id (dense `0..1968`).
+pub static SOUND_EVENT_BY_NAME: phf::Map<&'static str, u16> = phf::phf_map! {
+    "minecraft:entity.allay.ambient_with_item" => 0u16,
+    "minecraft:entity.allay.ambient_without_item" => 1u16,
+    "minecraft:entity.allay.death" => 2u16,
+    "minecraft:entity.allay.hurt" => 3u16,
+    "minecraft:entity.allay.item_given" => 4u16,
+    "minecraft:entity.allay.item_taken" => 5u16,
+    "minecraft:entity.allay.item_thrown" => 6u16,
+    "minecraft:ambient.cave" => 7u16,
+    "minecraft:ambient.basalt_deltas.additions" => 8u16,
+    "minecraft:ambient.basalt_deltas.loop" => 9u16,
+    "minecraft:ambient.basalt_deltas.mood" => 10u16,
+    "minecraft:ambient.crimson_forest.additions" => 11u16,
+    "minecraft:ambient.crimson_forest.loop" => 12u16,
+    "minecraft:ambient.crimson_forest.mood" => 13u16,
+    "minecraft:ambient.nether_wastes.additions" => 14u16,
+    "minecraft:ambient.nether_wastes.loop" => 15u16,
+    "minecraft:ambient.nether_wastes.mood" => 16u16,
+    "minecraft:ambient.soul_sand_valley.additions" => 17u16,
+    "minecraft:ambient.soul_sand_valley.loop" => 18u16,
+    "minecraft:ambient.soul_sand_valley.mood" => 19u16,
+    "minecraft:ambient.warped_forest.additions" => 20u16,
+    "minecraft:ambient.warped_forest.loop" => 21u16,
+    "minecraft:ambient.warped_forest.mood" => 22u16,
+    "minecraft:ambient.underwater.enter" => 23u16,
+    "minecraft:ambient.underwater.exit" => 24u16,
+    "minecraft:ambient.underwater.loop" => 25u16,
+    "minecraft:ambient.underwater.loop.additions" => 26u16,
+    "minecraft:ambient.underwater.loop.additions.rare" => 27u16,
+    "minecraft:ambient.underwater.loop.additions.ultra_rare" => 28u16,
+    "minecraft:block.amethyst_block.break" => 29u16,
+    "minecraft:block.amethyst_block.chime" => 30u16,
+    "minecraft:block.amethyst_block.fall" => 31u16,
+    "minecraft:block.amethyst_block.hit" => 32u16,
+    "minecraft:block.amethyst_block.place" => 33u16,
+    "minecraft:block.amethyst_block.resonate" => 34u16,
+    "minecraft:block.amethyst_block.step" => 35u16,
+    "minecraft:block.amethyst_cluster.break" => 36u16,
+    "minecraft:block.amethyst_cluster.fall" => 37u16,
+    "minecraft:block.amethyst_cluster.hit" => 38u16,
+    "minecraft:block.amethyst_cluster.place" => 39u16,
+    "minecraft:block.amethyst_cluster.step" => 40u16,
+    "minecraft:block.ancient_debris.break" => 41u16,
+    "minecraft:block.ancient_debris.step" => 42u16,
+    "minecraft:block.ancient_debris.place" => 43u16,
+    "minecraft:block.ancient_debris.hit" => 44u16,
+    "minecraft:block.ancient_debris.fall" => 45u16,
+    "minecraft:block.anvil.break" => 46u16,
+    "minecraft:block.anvil.destroy" => 47u16,
+    "minecraft:block.anvil.fall" => 48u16,
+    "minecraft:block.anvil.hit" => 49u16,
+    "minecraft:block.anvil.land" => 50u16,
+    "minecraft:block.anvil.place" => 51u16,
+    "minecraft:block.anvil.step" => 52u16,
+    "minecraft:block.anvil.use" => 53u16,
+    "minecraft:entity.armadillo.eat" => 54u16,
+    "minecraft:entity.armadillo.hurt" => 55u16,
+    "minecraft:entity.armadillo.hurt_reduced" => 56u16,
+    "minecraft:entity.armadillo.ambient" => 57u16,
+    "minecraft:entity.armadillo.step" => 58u16,
+    "minecraft:entity.armadillo.death" => 59u16,
+    "minecraft:entity.armadillo.roll" => 60u16,
+    "minecraft:entity.armadillo.land" => 61u16,
+    "minecraft:entity.armadillo.scute_drop" => 62u16,
+    "minecraft:entity.armadillo.unroll_finish" => 63u16,
+    "minecraft:entity.armadillo.peek" => 64u16,
+    "minecraft:entity.armadillo.unroll_start" => 65u16,
+    "minecraft:entity.armadillo.brush" => 66u16,
+    "minecraft:item.armor.equip_chain" => 67u16,
+    "minecraft:item.armor.equip_diamond" => 68u16,
+    "minecraft:item.armor.equip_elytra" => 69u16,
+    "minecraft:item.armor.equip_generic" => 70u16,
+    "minecraft:item.armor.equip_gold" => 71u16,
+    "minecraft:item.armor.equip_iron" => 72u16,
+    "minecraft:item.armor.equip_leather" => 73u16,
+    "minecraft:item.armor.equip_copper" => 74u16,
+    "minecraft:item.armor.equip_netherite" => 75u16,
+    "minecraft:item.armor.equip_turtle" => 76u16,
+    "minecraft:item.armor.equip_wolf" => 77u16,
+    "minecraft:item.armor.unequip_wolf" => 78u16,
+    "minecraft:item.armor.equip_nautilus" => 79u16,
+    "minecraft:item.armor.unequip_nautilus" => 80u16,
+    "minecraft:entity.armor_stand.break" => 81u16,
+    "minecraft:entity.armor_stand.fall" => 82u16,
+    "minecraft:entity.armor_stand.hit" => 83u16,
+    "minecraft:entity.armor_stand.place" => 84u16,
+    "minecraft:entity.arrow.hit" => 85u16,
+    "minecraft:entity.arrow.hit_player" => 86u16,
+    "minecraft:entity.arrow.shoot" => 87u16,
+    "minecraft:item.axe.strip" => 88u16,
+    "minecraft:item.axe.scrape" => 89u16,
+    "minecraft:item.axe.wax_off" => 90u16,
+    "minecraft:entity.axolotl.attack" => 91u16,
+    "minecraft:entity.axolotl.death" => 92u16,
+    "minecraft:entity.axolotl.hurt" => 93u16,
+    "minecraft:entity.axolotl.idle_air" => 94u16,
+    "minecraft:entity.axolotl.idle_water" => 95u16,
+    "minecraft:entity.axolotl.splash" => 96u16,
+    "minecraft:entity.axolotl.swim" => 97u16,
+    "minecraft:block.azalea.break" => 98u16,
+    "minecraft:block.azalea.fall" => 99u16,
+    "minecraft:block.azalea.hit" => 100u16,
+    "minecraft:block.azalea.place" => 101u16,
+    "minecraft:block.azalea.step" => 102u16,
+    "minecraft:block.azalea_leaves.break" => 103u16,
+    "minecraft:block.azalea_leaves.fall" => 104u16,
+    "minecraft:block.azalea_leaves.hit" => 105u16,
+    "minecraft:block.azalea_leaves.place" => 106u16,
+    "minecraft:block.azalea_leaves.step" => 107u16,
+    "minecraft:entity.baby_nautilus.ambient" => 108u16,
+    "minecraft:entity.baby_nautilus.ambient_land" => 109u16,
+    "minecraft:entity.baby_nautilus.death" => 110u16,
+    "minecraft:entity.baby_nautilus.death_land" => 111u16,
+    "minecraft:entity.baby_nautilus.eat" => 112u16,
+    "minecraft:entity.baby_nautilus.hurt" => 113u16,
+    "minecraft:entity.baby_nautilus.hurt_land" => 114u16,
+    "minecraft:entity.nautilus.riding" => 115u16,
+    "minecraft:entity.baby_nautilus.swim" => 116u16,
+    "minecraft:block.bamboo.break" => 117u16,
+    "minecraft:block.bamboo.fall" => 118u16,
+    "minecraft:block.bamboo.hit" => 119u16,
+    "minecraft:block.bamboo.place" => 120u16,
+    "minecraft:block.bamboo.step" => 121u16,
+    "minecraft:block.bamboo_sapling.break" => 122u16,
+    "minecraft:block.bamboo_sapling.hit" => 123u16,
+    "minecraft:block.bamboo_sapling.place" => 124u16,
+    "minecraft:block.bamboo_wood.break" => 125u16,
+    "minecraft:block.bamboo_wood.fall" => 126u16,
+    "minecraft:block.bamboo_wood.hit" => 127u16,
+    "minecraft:block.bamboo_wood.place" => 128u16,
+    "minecraft:block.bamboo_wood.step" => 129u16,
+    "minecraft:block.bamboo_wood_door.close" => 130u16,
+    "minecraft:block.bamboo_wood_door.open" => 131u16,
+    "minecraft:block.bamboo_wood_trapdoor.close" => 132u16,
+    "minecraft:block.bamboo_wood_trapdoor.open" => 133u16,
+    "minecraft:block.bamboo_wood_button.click_off" => 134u16,
+    "minecraft:block.bamboo_wood_button.click_on" => 135u16,
+    "minecraft:block.bamboo_wood_pressure_plate.click_off" => 136u16,
+    "minecraft:block.bamboo_wood_pressure_plate.click_on" => 137u16,
+    "minecraft:block.bamboo_wood_fence_gate.close" => 138u16,
+    "minecraft:block.bamboo_wood_fence_gate.open" => 139u16,
+    "minecraft:block.barrel.close" => 140u16,
+    "minecraft:block.barrel.open" => 141u16,
+    "minecraft:block.basalt.break" => 142u16,
+    "minecraft:block.basalt.step" => 143u16,
+    "minecraft:block.basalt.place" => 144u16,
+    "minecraft:block.basalt.hit" => 145u16,
+    "minecraft:block.basalt.fall" => 146u16,
+    "minecraft:entity.bat.ambient" => 147u16,
+    "minecraft:entity.bat.death" => 148u16,
+    "minecraft:entity.bat.hurt" => 149u16,
+    "minecraft:entity.bat.loop" => 150u16,
+    "minecraft:entity.bat.takeoff" => 151u16,
+    "minecraft:block.beacon.activate" => 152u16,
+    "minecraft:block.beacon.ambient" => 153u16,
+    "minecraft:block.beacon.deactivate" => 154u16,
+    "minecraft:block.beacon.power_select" => 155u16,
+    "minecraft:entity.bee.death" => 156u16,
+    "minecraft:entity.bee.hurt" => 157u16,
+    "minecraft:entity.bee.loop_aggressive" => 158u16,
+    "minecraft:entity.bee.loop" => 159u16,
+    "minecraft:entity.bee.sting" => 160u16,
+    "minecraft:entity.bee.pollinate" => 161u16,
+    "minecraft:block.beehive.drip" => 162u16,
+    "minecraft:block.beehive.enter" => 163u16,
+    "minecraft:block.beehive.exit" => 164u16,
+    "minecraft:block.beehive.shear" => 165u16,
+    "minecraft:block.beehive.work" => 166u16,
+    "minecraft:block.bell.use" => 167u16,
+    "minecraft:block.bell.resonate" => 168u16,
+    "minecraft:block.big_dripleaf.break" => 169u16,
+    "minecraft:block.big_dripleaf.fall" => 170u16,
+    "minecraft:block.big_dripleaf.hit" => 171u16,
+    "minecraft:block.big_dripleaf.place" => 172u16,
+    "minecraft:block.big_dripleaf.step" => 173u16,
+    "minecraft:entity.blaze.ambient" => 174u16,
+    "minecraft:entity.blaze.burn" => 175u16,
+    "minecraft:entity.blaze.death" => 176u16,
+    "minecraft:entity.blaze.hurt" => 177u16,
+    "minecraft:entity.blaze.shoot" => 178u16,
+    "minecraft:entity.boat.paddle_land" => 179u16,
+    "minecraft:entity.boat.paddle_water" => 180u16,
+    "minecraft:entity.bogged.ambient" => 181u16,
+    "minecraft:entity.bogged.death" => 182u16,
+    "minecraft:entity.bogged.hurt" => 183u16,
+    "minecraft:entity.bogged.shear" => 184u16,
+    "minecraft:entity.bogged.step" => 185u16,
+    "minecraft:block.bone_block.break" => 186u16,
+    "minecraft:block.bone_block.fall" => 187u16,
+    "minecraft:block.bone_block.hit" => 188u16,
+    "minecraft:block.bone_block.place" => 189u16,
+    "minecraft:block.bone_block.step" => 190u16,
+    "minecraft:item.bone_meal.use" => 191u16,
+    "minecraft:item.book.page_turn" => 192u16,
+    "minecraft:item.book.put" => 193u16,
+    "minecraft:block.blastfurnace.fire_crackle" => 194u16,
+    "minecraft:item.bottle.empty" => 195u16,
+    "minecraft:item.bottle.fill" => 196u16,
+    "minecraft:item.bottle.fill_dragonbreath" => 197u16,
+    "minecraft:entity.breeze.charge" => 198u16,
+    "minecraft:entity.breeze.deflect" => 199u16,
+    "minecraft:entity.breeze.inhale" => 200u16,
+    "minecraft:entity.breeze.idle_ground" => 201u16,
+    "minecraft:entity.breeze.idle_air" => 202u16,
+    "minecraft:entity.breeze.shoot" => 203u16,
+    "minecraft:entity.breeze.jump" => 204u16,
+    "minecraft:entity.breeze.land" => 205u16,
+    "minecraft:entity.breeze.slide" => 206u16,
+    "minecraft:entity.breeze.death" => 207u16,
+    "minecraft:entity.breeze.hurt" => 208u16,
+    "minecraft:entity.breeze.whirl" => 209u16,
+    "minecraft:entity.breeze.wind_burst" => 210u16,
+    "minecraft:block.brewing_stand.brew" => 211u16,
+    "minecraft:item.brush.brushing.generic" => 212u16,
+    "minecraft:item.brush.brushing.sand" => 213u16,
+    "minecraft:item.brush.brushing.gravel" => 214u16,
+    "minecraft:item.brush.brushing.sand.complete" => 215u16,
+    "minecraft:item.brush.brushing.gravel.complete" => 216u16,
+    "minecraft:block.bubble_column.bubble_pop" => 217u16,
+    "minecraft:block.bubble_column.upwards_ambient" => 218u16,
+    "minecraft:block.bubble_column.upwards_inside" => 219u16,
+    "minecraft:block.bubble_column.whirlpool_ambient" => 220u16,
+    "minecraft:block.bubble_column.whirlpool_inside" => 221u16,
+    "minecraft:ui.hud.bubble_pop" => 222u16,
+    "minecraft:item.bucket.empty" => 223u16,
+    "minecraft:item.bucket.empty_axolotl" => 224u16,
+    "minecraft:item.bucket.empty_fish" => 225u16,
+    "minecraft:item.bucket.empty_lava" => 226u16,
+    "minecraft:item.bucket.empty_powder_snow" => 227u16,
+    "minecraft:item.bucket.empty_sulfur_cube" => 228u16,
+    "minecraft:item.bucket.empty_tadpole" => 229u16,
+    "minecraft:item.bucket.fill" => 230u16,
+    "minecraft:item.bucket.fill_axolotl" => 231u16,
+    "minecraft:item.bucket.fill_fish" => 232u16,
+    "minecraft:item.bucket.fill_lava" => 233u16,
+    "minecraft:item.bucket.fill_powder_snow" => 234u16,
+    "minecraft:item.bucket.fill_sulfur_cube" => 235u16,
+    "minecraft:item.bucket.fill_tadpole" => 236u16,
+    "minecraft:item.bundle.drop_contents" => 237u16,
+    "minecraft:item.bundle.insert" => 238u16,
+    "minecraft:item.bundle.insert_fail" => 239u16,
+    "minecraft:item.bundle.remove_one" => 240u16,
+    "minecraft:block.cactus_flower.break" => 241u16,
+    "minecraft:block.cactus_flower.place" => 242u16,
+    "minecraft:block.cake.add_candle" => 243u16,
+    "minecraft:block.calcite.break" => 244u16,
+    "minecraft:block.calcite.step" => 245u16,
+    "minecraft:block.calcite.place" => 246u16,
+    "minecraft:block.calcite.hit" => 247u16,
+    "minecraft:block.calcite.fall" => 248u16,
+    "minecraft:entity.camel_husk.ambient" => 249u16,
+    "minecraft:entity.camel_husk.dash" => 250u16,
+    "minecraft:entity.camel_husk.dash_ready" => 251u16,
+    "minecraft:entity.camel_husk.death" => 252u16,
+    "minecraft:entity.camel_husk.eat" => 253u16,
+    "minecraft:entity.camel_husk.hurt" => 254u16,
+    "minecraft:entity.camel_husk.saddle" => 255u16,
+    "minecraft:entity.camel_husk.sit" => 256u16,
+    "minecraft:entity.camel_husk.stand" => 257u16,
+    "minecraft:entity.camel_husk.step" => 258u16,
+    "minecraft:entity.camel_husk.step_sand" => 259u16,
+    "minecraft:entity.camel.ambient" => 260u16,
+    "minecraft:entity.camel.dash" => 261u16,
+    "minecraft:entity.camel.dash_ready" => 262u16,
+    "minecraft:entity.camel.death" => 263u16,
+    "minecraft:entity.camel.eat" => 264u16,
+    "minecraft:entity.camel.hurt" => 265u16,
+    "minecraft:entity.camel.saddle" => 266u16,
+    "minecraft:entity.camel.sit" => 267u16,
+    "minecraft:entity.camel.stand" => 268u16,
+    "minecraft:entity.camel.step" => 269u16,
+    "minecraft:entity.camel.step_sand" => 270u16,
+    "minecraft:block.campfire.crackle" => 271u16,
+    "minecraft:block.candle.ambient" => 272u16,
+    "minecraft:block.candle.break" => 273u16,
+    "minecraft:block.candle.extinguish" => 274u16,
+    "minecraft:block.candle.fall" => 275u16,
+    "minecraft:block.candle.hit" => 276u16,
+    "minecraft:block.candle.place" => 277u16,
+    "minecraft:block.candle.step" => 278u16,
+    "minecraft:entity.baby_cat.ambient" => 279u16,
+    "minecraft:entity.baby_cat.stray_ambient" => 280u16,
+    "minecraft:entity.baby_cat.death" => 281u16,
+    "minecraft:entity.baby_cat.eat" => 282u16,
+    "minecraft:entity.baby_cat.hiss" => 283u16,
+    "minecraft:entity.baby_cat.beg_for_food" => 284u16,
+    "minecraft:entity.baby_cat.hurt" => 285u16,
+    "minecraft:entity.baby_cat.purr" => 286u16,
+    "minecraft:entity.baby_cat.purreow" => 287u16,
+    "minecraft:entity.cat.ambient" => 288u16,
+    "minecraft:entity.cat.stray_ambient" => 289u16,
+    "minecraft:entity.cat.hiss" => 290u16,
+    "minecraft:entity.cat.hurt" => 291u16,
+    "minecraft:entity.cat.death" => 292u16,
+    "minecraft:entity.cat.eat" => 293u16,
+    "minecraft:entity.cat.beg_for_food" => 294u16,
+    "minecraft:entity.cat.purr" => 295u16,
+    "minecraft:entity.cat.purreow" => 296u16,
+    "minecraft:entity.cat_royal.ambient" => 297u16,
+    "minecraft:entity.cat_royal.stray_ambient" => 298u16,
+    "minecraft:entity.cat_royal.hiss" => 299u16,
+    "minecraft:entity.cat_royal.hurt" => 300u16,
+    "minecraft:entity.cat_royal.death" => 301u16,
+    "minecraft:entity.cat_royal.eat" => 302u16,
+    "minecraft:entity.cat_royal.beg_for_food" => 303u16,
+    "minecraft:entity.cat_royal.purr" => 304u16,
+    "minecraft:entity.cat_royal.purreow" => 305u16,
+    "minecraft:block.cave_vines.break" => 306u16,
+    "minecraft:block.cave_vines.fall" => 307u16,
+    "minecraft:block.cave_vines.hit" => 308u16,
+    "minecraft:block.cave_vines.place" => 309u16,
+    "minecraft:block.cave_vines.step" => 310u16,
+    "minecraft:block.cave_vines.pick_berries" => 311u16,
+    "minecraft:block.chain.break" => 312u16,
+    "minecraft:block.chain.fall" => 313u16,
+    "minecraft:block.chain.hit" => 314u16,
+    "minecraft:block.chain.place" => 315u16,
+    "minecraft:block.chain.step" => 316u16,
+    "minecraft:block.cherry_wood.break" => 317u16,
+    "minecraft:block.cherry_wood.fall" => 318u16,
+    "minecraft:block.cherry_wood.hit" => 319u16,
+    "minecraft:block.cherry_wood.place" => 320u16,
+    "minecraft:block.cherry_wood.step" => 321u16,
+    "minecraft:block.cherry_sapling.break" => 322u16,
+    "minecraft:block.cherry_sapling.fall" => 323u16,
+    "minecraft:block.cherry_sapling.hit" => 324u16,
+    "minecraft:block.cherry_sapling.place" => 325u16,
+    "minecraft:block.cherry_sapling.step" => 326u16,
+    "minecraft:block.cherry_leaves.break" => 327u16,
+    "minecraft:block.cherry_leaves.fall" => 328u16,
+    "minecraft:block.cherry_leaves.hit" => 329u16,
+    "minecraft:block.cherry_leaves.place" => 330u16,
+    "minecraft:block.cherry_leaves.step" => 331u16,
+    "minecraft:block.cherry_wood_hanging_sign.step" => 332u16,
+    "minecraft:block.cherry_wood_hanging_sign.break" => 333u16,
+    "minecraft:block.cherry_wood_hanging_sign.fall" => 334u16,
+    "minecraft:block.cherry_wood_hanging_sign.hit" => 335u16,
+    "minecraft:block.cherry_wood_hanging_sign.place" => 336u16,
+    "minecraft:block.cherry_wood_door.close" => 337u16,
+    "minecraft:block.cherry_wood_door.open" => 338u16,
+    "minecraft:block.cherry_wood_trapdoor.close" => 339u16,
+    "minecraft:block.cherry_wood_trapdoor.open" => 340u16,
+    "minecraft:block.cherry_wood_button.click_off" => 341u16,
+    "minecraft:block.cherry_wood_button.click_on" => 342u16,
+    "minecraft:block.cherry_wood_pressure_plate.click_off" => 343u16,
+    "minecraft:block.cherry_wood_pressure_plate.click_on" => 344u16,
+    "minecraft:block.cherry_wood_fence_gate.close" => 345u16,
+    "minecraft:block.cherry_wood_fence_gate.open" => 346u16,
+    "minecraft:block.chest.close" => 347u16,
+    "minecraft:block.chest.locked" => 348u16,
+    "minecraft:block.chest.open" => 349u16,
+    "minecraft:entity.baby_chicken.ambient" => 350u16,
+    "minecraft:entity.baby_chicken.death" => 351u16,
+    "minecraft:entity.chicken.egg" => 352u16,
+    "minecraft:entity.baby_chicken.hurt" => 353u16,
+    "minecraft:entity.chicken.step" => 354u16,
+    "minecraft:entity.baby_chicken.step" => 355u16,
+    "minecraft:entity.chicken.ambient" => 356u16,
+    "minecraft:entity.chicken.hurt" => 357u16,
+    "minecraft:entity.chicken.death" => 358u16,
+    "minecraft:entity.chicken_picky.ambient" => 359u16,
+    "minecraft:entity.chicken_picky.hurt" => 360u16,
+    "minecraft:entity.chicken_picky.death" => 361u16,
+    "minecraft:block.chiseled_bookshelf.break" => 362u16,
+    "minecraft:block.chiseled_bookshelf.fall" => 363u16,
+    "minecraft:block.chiseled_bookshelf.hit" => 364u16,
+    "minecraft:block.chiseled_bookshelf.insert" => 365u16,
+    "minecraft:block.chiseled_bookshelf.insert.enchanted" => 366u16,
+    "minecraft:block.chiseled_bookshelf.step" => 367u16,
+    "minecraft:block.chiseled_bookshelf.pickup" => 368u16,
+    "minecraft:block.chiseled_bookshelf.pickup.enchanted" => 369u16,
+    "minecraft:block.chiseled_bookshelf.place" => 370u16,
+    "minecraft:block.chorus_flower.death" => 371u16,
+    "minecraft:block.chorus_flower.grow" => 372u16,
+    "minecraft:item.chorus_fruit.teleport" => 373u16,
+    "minecraft:block.cobweb.break" => 374u16,
+    "minecraft:block.cobweb.step" => 375u16,
+    "minecraft:block.cobweb.place" => 376u16,
+    "minecraft:block.cobweb.hit" => 377u16,
+    "minecraft:block.cobweb.fall" => 378u16,
+    "minecraft:entity.cod.ambient" => 379u16,
+    "minecraft:entity.cod.death" => 380u16,
+    "minecraft:entity.cod.flop" => 381u16,
+    "minecraft:entity.cod.hurt" => 382u16,
+    "minecraft:block.comparator.click" => 383u16,
+    "minecraft:block.composter.empty" => 384u16,
+    "minecraft:block.composter.fill" => 385u16,
+    "minecraft:block.composter.fill_success" => 386u16,
+    "minecraft:block.composter.ready" => 387u16,
+    "minecraft:block.conduit.activate" => 388u16,
+    "minecraft:block.conduit.ambient" => 389u16,
+    "minecraft:block.conduit.ambient.short" => 390u16,
+    "minecraft:block.conduit.attack.target" => 391u16,
+    "minecraft:block.conduit.deactivate" => 392u16,
+    "minecraft:block.copper_bulb.break" => 393u16,
+    "minecraft:block.copper_bulb.step" => 394u16,
+    "minecraft:block.copper_bulb.place" => 395u16,
+    "minecraft:block.copper_bulb.hit" => 396u16,
+    "minecraft:block.copper_bulb.fall" => 397u16,
+    "minecraft:block.copper_bulb.turn_on" => 398u16,
+    "minecraft:block.copper_bulb.turn_off" => 399u16,
+    "minecraft:block.copper.break" => 400u16,
+    "minecraft:block.copper.step" => 401u16,
+    "minecraft:block.copper.place" => 402u16,
+    "minecraft:block.copper.hit" => 403u16,
+    "minecraft:block.copper.fall" => 404u16,
+    "minecraft:block.copper_chest.close" => 405u16,
+    "minecraft:block.copper_chest.open" => 406u16,
+    "minecraft:block.copper_chest_weathered.close" => 407u16,
+    "minecraft:block.copper_chest_weathered.open" => 408u16,
+    "minecraft:block.copper_chest_oxidized.close" => 409u16,
+    "minecraft:block.copper_chest_oxidized.open" => 410u16,
+    "minecraft:block.copper_door.close" => 411u16,
+    "minecraft:block.copper_door.open" => 412u16,
+    "minecraft:entity.copper_golem.step" => 413u16,
+    "minecraft:entity.copper_golem.hurt" => 414u16,
+    "minecraft:entity.copper_golem.death" => 415u16,
+    "minecraft:entity.copper_golem_weathered.step" => 416u16,
+    "minecraft:entity.copper_golem_weathered.hurt" => 417u16,
+    "minecraft:entity.copper_golem_weathered.death" => 418u16,
+    "minecraft:entity.copper_golem_oxidized.step" => 419u16,
+    "minecraft:entity.copper_golem_oxidized.hurt" => 420u16,
+    "minecraft:entity.copper_golem_oxidized.death" => 421u16,
+    "minecraft:entity.copper_golem.spin" => 422u16,
+    "minecraft:entity.copper_golem_weathered.spin" => 423u16,
+    "minecraft:entity.copper_golem_oxidized.spin" => 424u16,
+    "minecraft:entity.copper_golem.no_item_get" => 425u16,
+    "minecraft:entity.copper_golem.no_item_no_get" => 426u16,
+    "minecraft:entity.copper_golem.item_drop" => 427u16,
+    "minecraft:entity.copper_golem.item_no_drop" => 428u16,
+    "minecraft:entity.copper_golem_become_statue" => 429u16,
+    "minecraft:block.copper_golem_statue.break" => 430u16,
+    "minecraft:block.copper_golem_statue.place" => 431u16,
+    "minecraft:block.copper_golem_statue.hit" => 432u16,
+    "minecraft:block.copper_golem_statue.step" => 433u16,
+    "minecraft:block.copper_golem_statue.fall" => 434u16,
+    "minecraft:entity.copper_golem.spawn" => 435u16,
+    "minecraft:entity.copper_golem.shear" => 436u16,
+    "minecraft:block.copper_grate.break" => 437u16,
+    "minecraft:block.copper_grate.step" => 438u16,
+    "minecraft:block.copper_grate.place" => 439u16,
+    "minecraft:block.copper_grate.hit" => 440u16,
+    "minecraft:block.copper_grate.fall" => 441u16,
+    "minecraft:block.copper_trapdoor.close" => 442u16,
+    "minecraft:block.copper_trapdoor.open" => 443u16,
+    "minecraft:block.coral_block.break" => 444u16,
+    "minecraft:block.coral_block.fall" => 445u16,
+    "minecraft:block.coral_block.hit" => 446u16,
+    "minecraft:block.coral_block.place" => 447u16,
+    "minecraft:block.coral_block.step" => 448u16,
+    "minecraft:entity.cow.milk" => 449u16,
+    "minecraft:entity.cow.ambient" => 450u16,
+    "minecraft:entity.cow.hurt" => 451u16,
+    "minecraft:entity.cow.death" => 452u16,
+    "minecraft:entity.cow.step" => 453u16,
+    "minecraft:entity.cow_moody.ambient" => 454u16,
+    "minecraft:entity.cow_moody.hurt" => 455u16,
+    "minecraft:entity.cow_moody.death" => 456u16,
+    "minecraft:entity.cow_moody.step" => 457u16,
+    "minecraft:block.crafter.craft" => 458u16,
+    "minecraft:block.crafter.fail" => 459u16,
+    "minecraft:entity.creaking.ambient" => 460u16,
+    "minecraft:entity.creaking.activate" => 461u16,
+    "minecraft:entity.creaking.deactivate" => 462u16,
+    "minecraft:entity.creaking.attack" => 463u16,
+    "minecraft:entity.creaking.death" => 464u16,
+    "minecraft:entity.creaking.step" => 465u16,
+    "minecraft:entity.creaking.freeze" => 466u16,
+    "minecraft:entity.creaking.unfreeze" => 467u16,
+    "minecraft:entity.creaking.spawn" => 468u16,
+    "minecraft:entity.creaking.sway" => 469u16,
+    "minecraft:entity.creaking.twitch" => 470u16,
+    "minecraft:block.creaking_heart.break" => 471u16,
+    "minecraft:block.creaking_heart.fall" => 472u16,
+    "minecraft:block.creaking_heart.hit" => 473u16,
+    "minecraft:block.creaking_heart.hurt" => 474u16,
+    "minecraft:block.creaking_heart.place" => 475u16,
+    "minecraft:block.creaking_heart.step" => 476u16,
+    "minecraft:block.creaking_heart.idle" => 477u16,
+    "minecraft:block.creaking_heart.spawn" => 478u16,
+    "minecraft:entity.creeper.death" => 479u16,
+    "minecraft:entity.creeper.hurt" => 480u16,
+    "minecraft:entity.creeper.primed" => 481u16,
+    "minecraft:block.crop.break" => 482u16,
+    "minecraft:item.crop.plant" => 483u16,
+    "minecraft:item.crossbow.hit" => 484u16,
+    "minecraft:item.crossbow.loading_end" => 485u16,
+    "minecraft:item.crossbow.loading_middle" => 486u16,
+    "minecraft:item.crossbow.loading_start" => 487u16,
+    "minecraft:item.crossbow.quick_charge_1" => 488u16,
+    "minecraft:item.crossbow.quick_charge_2" => 489u16,
+    "minecraft:item.crossbow.quick_charge_3" => 490u16,
+    "minecraft:item.crossbow.shoot" => 491u16,
+    "minecraft:block.deadbush.idle" => 492u16,
+    "minecraft:block.decorated_pot.break" => 493u16,
+    "minecraft:block.decorated_pot.fall" => 494u16,
+    "minecraft:block.decorated_pot.hit" => 495u16,
+    "minecraft:block.decorated_pot.insert" => 496u16,
+    "minecraft:block.decorated_pot.insert_fail" => 497u16,
+    "minecraft:block.decorated_pot.step" => 498u16,
+    "minecraft:block.decorated_pot.place" => 499u16,
+    "minecraft:block.decorated_pot.shatter" => 500u16,
+    "minecraft:block.deepslate_bricks.break" => 501u16,
+    "minecraft:block.deepslate_bricks.fall" => 502u16,
+    "minecraft:block.deepslate_bricks.hit" => 503u16,
+    "minecraft:block.deepslate_bricks.place" => 504u16,
+    "minecraft:block.deepslate_bricks.step" => 505u16,
+    "minecraft:block.deepslate.break" => 506u16,
+    "minecraft:block.deepslate.fall" => 507u16,
+    "minecraft:block.deepslate.hit" => 508u16,
+    "minecraft:block.deepslate.place" => 509u16,
+    "minecraft:block.deepslate.step" => 510u16,
+    "minecraft:block.deepslate_tiles.break" => 511u16,
+    "minecraft:block.deepslate_tiles.fall" => 512u16,
+    "minecraft:block.deepslate_tiles.hit" => 513u16,
+    "minecraft:block.deepslate_tiles.place" => 514u16,
+    "minecraft:block.deepslate_tiles.step" => 515u16,
+    "minecraft:block.dispenser.dispense" => 516u16,
+    "minecraft:block.dispenser.fail" => 517u16,
+    "minecraft:block.dispenser.launch" => 518u16,
+    "minecraft:entity.dolphin.ambient" => 519u16,
+    "minecraft:entity.dolphin.ambient_water" => 520u16,
+    "minecraft:entity.dolphin.attack" => 521u16,
+    "minecraft:entity.dolphin.death" => 522u16,
+    "minecraft:entity.dolphin.eat" => 523u16,
+    "minecraft:entity.dolphin.hurt" => 524u16,
+    "minecraft:entity.dolphin.jump" => 525u16,
+    "minecraft:entity.dolphin.play" => 526u16,
+    "minecraft:entity.dolphin.splash" => 527u16,
+    "minecraft:entity.dolphin.swim" => 528u16,
+    "minecraft:entity.donkey.ambient" => 529u16,
+    "minecraft:entity.donkey.angry" => 530u16,
+    "minecraft:entity.donkey.chest" => 531u16,
+    "minecraft:entity.donkey.death" => 532u16,
+    "minecraft:entity.donkey.eat" => 533u16,
+    "minecraft:entity.donkey.hurt" => 534u16,
+    "minecraft:entity.donkey.jump" => 535u16,
+    "minecraft:block.dried_ghast.break" => 536u16,
+    "minecraft:block.dried_ghast.step" => 537u16,
+    "minecraft:block.dried_ghast.fall" => 538u16,
+    "minecraft:block.dried_ghast.ambient" => 539u16,
+    "minecraft:block.dried_ghast.ambient_water" => 540u16,
+    "minecraft:block.dried_ghast.place" => 541u16,
+    "minecraft:block.dried_ghast.place_in_water" => 542u16,
+    "minecraft:block.dried_ghast.transition" => 543u16,
+    "minecraft:block.dripstone_block.break" => 544u16,
+    "minecraft:block.dripstone_block.step" => 545u16,
+    "minecraft:block.dripstone_block.place" => 546u16,
+    "minecraft:block.dripstone_block.hit" => 547u16,
+    "minecraft:block.dripstone_block.fall" => 548u16,
+    "minecraft:block.dry_grass.ambient" => 549u16,
+    "minecraft:block.pointed_dripstone.break" => 550u16,
+    "minecraft:block.pointed_dripstone.step" => 551u16,
+    "minecraft:block.pointed_dripstone.place" => 552u16,
+    "minecraft:block.pointed_dripstone.hit" => 553u16,
+    "minecraft:block.pointed_dripstone.fall" => 554u16,
+    "minecraft:block.pointed_dripstone.land" => 555u16,
+    "minecraft:block.pointed_dripstone.drip_lava" => 556u16,
+    "minecraft:block.pointed_dripstone.drip_water" => 557u16,
+    "minecraft:block.pointed_dripstone.drip_lava_into_cauldron" => 558u16,
+    "minecraft:block.pointed_dripstone.drip_water_into_cauldron" => 559u16,
+    "minecraft:block.big_dripleaf.tilt_down" => 560u16,
+    "minecraft:block.big_dripleaf.tilt_up" => 561u16,
+    "minecraft:entity.drowned.ambient" => 562u16,
+    "minecraft:entity.drowned.ambient_water" => 563u16,
+    "minecraft:entity.drowned.death" => 564u16,
+    "minecraft:entity.drowned.death_water" => 565u16,
+    "minecraft:entity.drowned.hurt" => 566u16,
+    "minecraft:entity.drowned.hurt_water" => 567u16,
+    "minecraft:entity.drowned.shoot" => 568u16,
+    "minecraft:entity.drowned.step" => 569u16,
+    "minecraft:entity.drowned.swim" => 570u16,
+    "minecraft:item.dye.use" => 571u16,
+    "minecraft:entity.egg.throw" => 572u16,
+    "minecraft:entity.elder_guardian.ambient" => 573u16,
+    "minecraft:entity.elder_guardian.ambient_land" => 574u16,
+    "minecraft:entity.elder_guardian.curse" => 575u16,
+    "minecraft:entity.elder_guardian.death" => 576u16,
+    "minecraft:entity.elder_guardian.death_land" => 577u16,
+    "minecraft:entity.elder_guardian.flop" => 578u16,
+    "minecraft:entity.elder_guardian.hurt" => 579u16,
+    "minecraft:entity.elder_guardian.hurt_land" => 580u16,
+    "minecraft:item.elytra.flying" => 581u16,
+    "minecraft:block.enchantment_table.use" => 582u16,
+    "minecraft:block.ender_chest.close" => 583u16,
+    "minecraft:block.ender_chest.open" => 584u16,
+    "minecraft:entity.ender_dragon.ambient" => 585u16,
+    "minecraft:entity.ender_dragon.death" => 586u16,
+    "minecraft:entity.dragon_fireball.explode" => 587u16,
+    "minecraft:entity.ender_dragon.flap" => 588u16,
+    "minecraft:entity.ender_dragon.growl" => 589u16,
+    "minecraft:entity.ender_dragon.hurt" => 590u16,
+    "minecraft:entity.ender_dragon.shoot" => 591u16,
+    "minecraft:entity.ender_eye.death" => 592u16,
+    "minecraft:entity.ender_eye.launch" => 593u16,
+    "minecraft:entity.enderman.ambient" => 594u16,
+    "minecraft:entity.enderman.death" => 595u16,
+    "minecraft:entity.enderman.hurt" => 596u16,
+    "minecraft:entity.enderman.scream" => 597u16,
+    "minecraft:entity.enderman.stare" => 598u16,
+    "minecraft:entity.enderman.teleport" => 599u16,
+    "minecraft:entity.endermite.ambient" => 600u16,
+    "minecraft:entity.endermite.death" => 601u16,
+    "minecraft:entity.endermite.hurt" => 602u16,
+    "minecraft:entity.endermite.step" => 603u16,
+    "minecraft:entity.ender_pearl.throw" => 604u16,
+    "minecraft:block.end_gateway.spawn" => 605u16,
+    "minecraft:block.end_portal_frame.fill" => 606u16,
+    "minecraft:block.end_portal.spawn" => 607u16,
+    "minecraft:entity.evoker.ambient" => 608u16,
+    "minecraft:entity.evoker.cast_spell" => 609u16,
+    "minecraft:entity.evoker.celebrate" => 610u16,
+    "minecraft:entity.evoker.death" => 611u16,
+    "minecraft:entity.evoker_fangs.attack" => 612u16,
+    "minecraft:entity.evoker.hurt" => 613u16,
+    "minecraft:entity.evoker.prepare_attack" => 614u16,
+    "minecraft:entity.evoker.prepare_summon" => 615u16,
+    "minecraft:entity.evoker.prepare_wololo" => 616u16,
+    "minecraft:entity.experience_bottle.throw" => 617u16,
+    "minecraft:entity.experience_orb.pickup" => 618u16,
+    "minecraft:block.eyeblossom.open_long" => 619u16,
+    "minecraft:block.eyeblossom.open" => 620u16,
+    "minecraft:block.eyeblossom.close_long" => 621u16,
+    "minecraft:block.eyeblossom.close" => 622u16,
+    "minecraft:block.eyeblossom.idle" => 623u16,
+    "minecraft:block.fence_gate.close" => 624u16,
+    "minecraft:block.fence_gate.open" => 625u16,
+    "minecraft:item.firecharge.use" => 626u16,
+    "minecraft:block.firefly_bush.idle" => 627u16,
+    "minecraft:entity.firework_rocket.blast" => 628u16,
+    "minecraft:entity.firework_rocket.blast_far" => 629u16,
+    "minecraft:entity.firework_rocket.large_blast" => 630u16,
+    "minecraft:entity.firework_rocket.large_blast_far" => 631u16,
+    "minecraft:entity.firework_rocket.launch" => 632u16,
+    "minecraft:entity.firework_rocket.shoot" => 633u16,
+    "minecraft:entity.firework_rocket.twinkle" => 634u16,
+    "minecraft:entity.firework_rocket.twinkle_far" => 635u16,
+    "minecraft:block.fire.ambient" => 636u16,
+    "minecraft:block.fire.extinguish" => 637u16,
+    "minecraft:entity.fish.swim" => 638u16,
+    "minecraft:entity.fishing_bobber.retrieve" => 639u16,
+    "minecraft:entity.fishing_bobber.splash" => 640u16,
+    "minecraft:entity.fishing_bobber.throw" => 641u16,
+    "minecraft:item.flintandsteel.use" => 642u16,
+    "minecraft:block.flowering_azalea.break" => 643u16,
+    "minecraft:block.flowering_azalea.fall" => 644u16,
+    "minecraft:block.flowering_azalea.hit" => 645u16,
+    "minecraft:block.flowering_azalea.place" => 646u16,
+    "minecraft:block.flowering_azalea.step" => 647u16,
+    "minecraft:entity.fox.aggro" => 648u16,
+    "minecraft:entity.fox.ambient" => 649u16,
+    "minecraft:entity.fox.bite" => 650u16,
+    "minecraft:entity.fox.death" => 651u16,
+    "minecraft:entity.fox.eat" => 652u16,
+    "minecraft:entity.fox.hurt" => 653u16,
+    "minecraft:entity.fox.screech" => 654u16,
+    "minecraft:entity.fox.sleep" => 655u16,
+    "minecraft:entity.fox.sniff" => 656u16,
+    "minecraft:entity.fox.spit" => 657u16,
+    "minecraft:entity.fox.teleport" => 658u16,
+    "minecraft:block.suspicious_sand.break" => 659u16,
+    "minecraft:block.suspicious_sand.step" => 660u16,
+    "minecraft:block.suspicious_sand.place" => 661u16,
+    "minecraft:block.suspicious_sand.hit" => 662u16,
+    "minecraft:block.suspicious_sand.fall" => 663u16,
+    "minecraft:block.suspicious_gravel.break" => 664u16,
+    "minecraft:block.suspicious_gravel.step" => 665u16,
+    "minecraft:block.suspicious_gravel.place" => 666u16,
+    "minecraft:block.suspicious_gravel.hit" => 667u16,
+    "minecraft:block.suspicious_gravel.fall" => 668u16,
+    "minecraft:block.froglight.break" => 669u16,
+    "minecraft:block.froglight.fall" => 670u16,
+    "minecraft:block.froglight.hit" => 671u16,
+    "minecraft:block.froglight.place" => 672u16,
+    "minecraft:block.froglight.step" => 673u16,
+    "minecraft:block.frogspawn.step" => 674u16,
+    "minecraft:block.frogspawn.break" => 675u16,
+    "minecraft:block.frogspawn.fall" => 676u16,
+    "minecraft:block.frogspawn.hatch" => 677u16,
+    "minecraft:block.frogspawn.hit" => 678u16,
+    "minecraft:block.frogspawn.place" => 679u16,
+    "minecraft:entity.frog.ambient" => 680u16,
+    "minecraft:entity.frog.death" => 681u16,
+    "minecraft:entity.frog.eat" => 682u16,
+    "minecraft:entity.frog.hurt" => 683u16,
+    "minecraft:entity.frog.lay_spawn" => 684u16,
+    "minecraft:entity.frog.long_jump" => 685u16,
+    "minecraft:entity.frog.step" => 686u16,
+    "minecraft:entity.frog.tongue" => 687u16,
+    "minecraft:block.roots.break" => 688u16,
+    "minecraft:block.roots.step" => 689u16,
+    "minecraft:block.roots.place" => 690u16,
+    "minecraft:block.roots.hit" => 691u16,
+    "minecraft:block.roots.fall" => 692u16,
+    "minecraft:block.furnace.fire_crackle" => 693u16,
+    "minecraft:entity.generic.big_fall" => 694u16,
+    "minecraft:entity.generic.burn" => 695u16,
+    "minecraft:entity.generic.death" => 696u16,
+    "minecraft:entity.generic.drink" => 697u16,
+    "minecraft:entity.generic.eat" => 698u16,
+    "minecraft:entity.generic.explode" => 699u16,
+    "minecraft:entity.generic.extinguish_fire" => 700u16,
+    "minecraft:entity.generic.hurt" => 701u16,
+    "minecraft:entity.generic.small_fall" => 702u16,
+    "minecraft:entity.generic.splash" => 703u16,
+    "minecraft:entity.generic.swim" => 704u16,
+    "minecraft:entity.ghast.ambient" => 705u16,
+    "minecraft:entity.ghast.death" => 706u16,
+    "minecraft:entity.ghast.hurt" => 707u16,
+    "minecraft:entity.ghast.scream" => 708u16,
+    "minecraft:entity.ghast.shoot" => 709u16,
+    "minecraft:entity.ghast.warn" => 710u16,
+    "minecraft:entity.ghastling.ambient" => 711u16,
+    "minecraft:entity.ghastling.death" => 712u16,
+    "minecraft:entity.ghastling.hurt" => 713u16,
+    "minecraft:entity.ghastling.spawn" => 714u16,
+    "minecraft:block.gilded_blackstone.break" => 715u16,
+    "minecraft:block.gilded_blackstone.fall" => 716u16,
+    "minecraft:block.gilded_blackstone.hit" => 717u16,
+    "minecraft:block.gilded_blackstone.place" => 718u16,
+    "minecraft:block.gilded_blackstone.step" => 719u16,
+    "minecraft:block.glass.break" => 720u16,
+    "minecraft:block.glass.fall" => 721u16,
+    "minecraft:block.glass.hit" => 722u16,
+    "minecraft:block.glass.place" => 723u16,
+    "minecraft:block.glass.step" => 724u16,
+    "minecraft:item.glow_ink_sac.use" => 725u16,
+    "minecraft:entity.glow_item_frame.add_item" => 726u16,
+    "minecraft:entity.glow_item_frame.break" => 727u16,
+    "minecraft:entity.glow_item_frame.place" => 728u16,
+    "minecraft:entity.glow_item_frame.remove_item" => 729u16,
+    "minecraft:entity.glow_item_frame.rotate_item" => 730u16,
+    "minecraft:entity.glow_squid.ambient" => 731u16,
+    "minecraft:entity.glow_squid.death" => 732u16,
+    "minecraft:entity.glow_squid.hurt" => 733u16,
+    "minecraft:entity.glow_squid.squirt" => 734u16,
+    "minecraft:entity.goat.ambient" => 735u16,
+    "minecraft:entity.goat.death" => 736u16,
+    "minecraft:entity.goat.eat" => 737u16,
+    "minecraft:entity.goat.hurt" => 738u16,
+    "minecraft:entity.goat.long_jump" => 739u16,
+    "minecraft:entity.goat.milk" => 740u16,
+    "minecraft:entity.goat.prepare_ram" => 741u16,
+    "minecraft:entity.goat.ram_impact" => 742u16,
+    "minecraft:entity.goat.horn_break" => 743u16,
+    "minecraft:entity.goat.screaming.ambient" => 744u16,
+    "minecraft:entity.goat.screaming.death" => 745u16,
+    "minecraft:entity.goat.screaming.eat" => 746u16,
+    "minecraft:entity.goat.screaming.hurt" => 747u16,
+    "minecraft:entity.goat.screaming.long_jump" => 748u16,
+    "minecraft:entity.goat.screaming.milk" => 749u16,
+    "minecraft:entity.goat.screaming.prepare_ram" => 750u16,
+    "minecraft:entity.goat.screaming.ram_impact" => 751u16,
+    "minecraft:entity.goat.step" => 752u16,
+    "minecraft:item.golden_dandelion.use" => 753u16,
+    "minecraft:item.golden_dandelion.unuse" => 754u16,
+    "minecraft:block.grass.break" => 755u16,
+    "minecraft:block.grass.fall" => 756u16,
+    "minecraft:block.grass.hit" => 757u16,
+    "minecraft:block.grass.place" => 758u16,
+    "minecraft:block.grass.step" => 759u16,
+    "minecraft:block.gravel.break" => 760u16,
+    "minecraft:block.gravel.fall" => 761u16,
+    "minecraft:block.gravel.hit" => 762u16,
+    "minecraft:block.gravel.place" => 763u16,
+    "minecraft:block.gravel.step" => 764u16,
+    "minecraft:block.grindstone.use" => 765u16,
+    "minecraft:block.growing_plant.crop" => 766u16,
+    "minecraft:entity.guardian.ambient" => 767u16,
+    "minecraft:entity.guardian.ambient_land" => 768u16,
+    "minecraft:entity.guardian.attack" => 769u16,
+    "minecraft:entity.guardian.death" => 770u16,
+    "minecraft:entity.guardian.death_land" => 771u16,
+    "minecraft:entity.guardian.flop" => 772u16,
+    "minecraft:entity.guardian.hurt" => 773u16,
+    "minecraft:entity.guardian.hurt_land" => 774u16,
+    "minecraft:block.hanging_roots.break" => 775u16,
+    "minecraft:block.hanging_roots.fall" => 776u16,
+    "minecraft:block.hanging_roots.hit" => 777u16,
+    "minecraft:block.hanging_roots.place" => 778u16,
+    "minecraft:block.hanging_roots.step" => 779u16,
+    "minecraft:block.hanging_sign.step" => 780u16,
+    "minecraft:block.hanging_sign.break" => 781u16,
+    "minecraft:block.hanging_sign.fall" => 782u16,
+    "minecraft:block.hanging_sign.hit" => 783u16,
+    "minecraft:block.hanging_sign.place" => 784u16,
+    "minecraft:entity.happy_ghast.ambient" => 785u16,
+    "minecraft:entity.happy_ghast.death" => 786u16,
+    "minecraft:entity.happy_ghast.hurt" => 787u16,
+    "minecraft:entity.happy_ghast.riding" => 788u16,
+    "minecraft:block.heavy_core.break" => 789u16,
+    "minecraft:block.heavy_core.fall" => 790u16,
+    "minecraft:block.heavy_core.hit" => 791u16,
+    "minecraft:block.heavy_core.place" => 792u16,
+    "minecraft:block.heavy_core.step" => 793u16,
+    "minecraft:block.nether_wood_hanging_sign.step" => 794u16,
+    "minecraft:block.nether_wood_hanging_sign.break" => 795u16,
+    "minecraft:block.nether_wood_hanging_sign.fall" => 796u16,
+    "minecraft:block.nether_wood_hanging_sign.hit" => 797u16,
+    "minecraft:block.nether_wood_hanging_sign.place" => 798u16,
+    "minecraft:block.bamboo_wood_hanging_sign.step" => 799u16,
+    "minecraft:block.bamboo_wood_hanging_sign.break" => 800u16,
+    "minecraft:block.bamboo_wood_hanging_sign.fall" => 801u16,
+    "minecraft:block.bamboo_wood_hanging_sign.hit" => 802u16,
+    "minecraft:block.bamboo_wood_hanging_sign.place" => 803u16,
+    "minecraft:block.trial_spawner.break" => 804u16,
+    "minecraft:block.trial_spawner.step" => 805u16,
+    "minecraft:block.trial_spawner.place" => 806u16,
+    "minecraft:block.trial_spawner.hit" => 807u16,
+    "minecraft:block.trial_spawner.fall" => 808u16,
+    "minecraft:block.trial_spawner.spawn_mob" => 809u16,
+    "minecraft:block.trial_spawner.about_to_spawn_item" => 810u16,
+    "minecraft:block.trial_spawner.spawn_item" => 811u16,
+    "minecraft:block.trial_spawner.spawn_item_begin" => 812u16,
+    "minecraft:block.trial_spawner.detect_player" => 813u16,
+    "minecraft:block.trial_spawner.ominous_activate" => 814u16,
+    "minecraft:block.trial_spawner.ambient" => 815u16,
+    "minecraft:block.trial_spawner.ambient_ominous" => 816u16,
+    "minecraft:block.trial_spawner.open_shutter" => 817u16,
+    "minecraft:block.trial_spawner.close_shutter" => 818u16,
+    "minecraft:block.trial_spawner.eject_item" => 819u16,
+    "minecraft:entity.happy_ghast.equip" => 820u16,
+    "minecraft:entity.happy_ghast.unequip" => 821u16,
+    "minecraft:entity.happy_ghast.harness_goggles_up" => 822u16,
+    "minecraft:entity.happy_ghast.harness_goggles_down" => 823u16,
+    "minecraft:item.hoe.till" => 824u16,
+    "minecraft:entity.hoglin.ambient" => 825u16,
+    "minecraft:entity.hoglin.angry" => 826u16,
+    "minecraft:entity.hoglin.attack" => 827u16,
+    "minecraft:entity.hoglin.converted_to_zombified" => 828u16,
+    "minecraft:entity.hoglin.death" => 829u16,
+    "minecraft:entity.hoglin.hurt" => 830u16,
+    "minecraft:entity.hoglin.retreat" => 831u16,
+    "minecraft:entity.hoglin.step" => 832u16,
+    "minecraft:block.honey_block.break" => 833u16,
+    "minecraft:block.honey_block.fall" => 834u16,
+    "minecraft:block.honey_block.hit" => 835u16,
+    "minecraft:block.honey_block.place" => 836u16,
+    "minecraft:block.honey_block.slide" => 837u16,
+    "minecraft:block.honey_block.step" => 838u16,
+    "minecraft:item.honeycomb.wax_on" => 839u16,
+    "minecraft:item.honey_bottle.drink" => 840u16,
+    "minecraft:item.goat_horn.sound.0" => 841u16,
+    "minecraft:item.goat_horn.sound.1" => 842u16,
+    "minecraft:item.goat_horn.sound.2" => 843u16,
+    "minecraft:item.goat_horn.sound.3" => 844u16,
+    "minecraft:item.goat_horn.sound.4" => 845u16,
+    "minecraft:item.goat_horn.sound.5" => 846u16,
+    "minecraft:item.goat_horn.sound.6" => 847u16,
+    "minecraft:item.goat_horn.sound.7" => 848u16,
+    "minecraft:entity.horse.ambient" => 849u16,
+    "minecraft:entity.baby_horse.ambient" => 850u16,
+    "minecraft:entity.horse.angry" => 851u16,
+    "minecraft:entity.baby_horse.angry" => 852u16,
+    "minecraft:entity.horse.armor" => 853u16,
+    "minecraft:item.horse_armor.unequip" => 854u16,
+    "minecraft:entity.horse.breathe" => 855u16,
+    "minecraft:entity.baby_horse.breathe" => 856u16,
+    "minecraft:entity.horse.death" => 857u16,
+    "minecraft:entity.baby_horse.death" => 858u16,
+    "minecraft:entity.horse.eat" => 859u16,
+    "minecraft:entity.baby_horse.eat" => 860u16,
+    "minecraft:entity.horse.gallop" => 861u16,
+    "minecraft:entity.horse.hurt" => 862u16,
+    "minecraft:entity.baby_horse.hurt" => 863u16,
+    "minecraft:entity.horse.jump" => 864u16,
+    "minecraft:entity.horse.land" => 865u16,
+    "minecraft:entity.baby_horse.land" => 866u16,
+    "minecraft:entity.horse.saddle" => 867u16,
+    "minecraft:entity.horse.step" => 868u16,
+    "minecraft:entity.baby_horse.step" => 869u16,
+    "minecraft:entity.horse.step_wood" => 870u16,
+    "minecraft:entity.hostile.big_fall" => 871u16,
+    "minecraft:entity.hostile.death" => 872u16,
+    "minecraft:entity.hostile.hurt" => 873u16,
+    "minecraft:entity.hostile.small_fall" => 874u16,
+    "minecraft:entity.hostile.splash" => 875u16,
+    "minecraft:entity.hostile.swim" => 876u16,
+    "minecraft:entity.husk.ambient" => 877u16,
+    "minecraft:entity.husk.converted_to_zombie" => 878u16,
+    "minecraft:entity.husk.death" => 879u16,
+    "minecraft:entity.husk.hurt" => 880u16,
+    "minecraft:entity.husk.step" => 881u16,
+    "minecraft:entity.illusioner.ambient" => 882u16,
+    "minecraft:entity.illusioner.cast_spell" => 883u16,
+    "minecraft:entity.illusioner.death" => 884u16,
+    "minecraft:entity.illusioner.hurt" => 885u16,
+    "minecraft:entity.illusioner.mirror_move" => 886u16,
+    "minecraft:entity.illusioner.prepare_blindness" => 887u16,
+    "minecraft:entity.illusioner.prepare_mirror" => 888u16,
+    "minecraft:item.ink_sac.use" => 889u16,
+    "minecraft:block.iron.break" => 890u16,
+    "minecraft:block.iron.step" => 891u16,
+    "minecraft:block.iron.place" => 892u16,
+    "minecraft:block.iron.hit" => 893u16,
+    "minecraft:block.iron.fall" => 894u16,
+    "minecraft:block.iron_door.close" => 895u16,
+    "minecraft:block.iron_door.open" => 896u16,
+    "minecraft:entity.iron_golem.attack" => 897u16,
+    "minecraft:entity.iron_golem.damage" => 898u16,
+    "minecraft:entity.iron_golem.death" => 899u16,
+    "minecraft:entity.iron_golem.hurt" => 900u16,
+    "minecraft:entity.iron_golem.repair" => 901u16,
+    "minecraft:entity.iron_golem.step" => 902u16,
+    "minecraft:block.iron_trapdoor.close" => 903u16,
+    "minecraft:block.iron_trapdoor.open" => 904u16,
+    "minecraft:entity.item_frame.add_item" => 905u16,
+    "minecraft:entity.item_frame.break" => 906u16,
+    "minecraft:entity.item_frame.place" => 907u16,
+    "minecraft:entity.item_frame.remove_item" => 908u16,
+    "minecraft:entity.item_frame.rotate_item" => 909u16,
+    "minecraft:entity.item.break" => 910u16,
+    "minecraft:entity.item.pickup" => 911u16,
+    "minecraft:block.ladder.break" => 912u16,
+    "minecraft:block.ladder.fall" => 913u16,
+    "minecraft:block.ladder.hit" => 914u16,
+    "minecraft:block.ladder.place" => 915u16,
+    "minecraft:block.ladder.step" => 916u16,
+    "minecraft:block.lantern.break" => 917u16,
+    "minecraft:block.lantern.fall" => 918u16,
+    "minecraft:block.lantern.hit" => 919u16,
+    "minecraft:block.lantern.place" => 920u16,
+    "minecraft:block.lantern.step" => 921u16,
+    "minecraft:block.large_amethyst_bud.break" => 922u16,
+    "minecraft:block.large_amethyst_bud.place" => 923u16,
+    "minecraft:block.lava.ambient" => 924u16,
+    "minecraft:block.lava.extinguish" => 925u16,
+    "minecraft:block.lava.pop" => 926u16,
+    "minecraft:block.leaf_litter.break" => 927u16,
+    "minecraft:block.leaf_litter.step" => 928u16,
+    "minecraft:block.leaf_litter.place" => 929u16,
+    "minecraft:block.leaf_litter.hit" => 930u16,
+    "minecraft:block.leaf_litter.fall" => 931u16,
+    "minecraft:item.lead.untied" => 932u16,
+    "minecraft:item.lead.tied" => 933u16,
+    "minecraft:item.lead.break" => 934u16,
+    "minecraft:block.lever.click" => 935u16,
+    "minecraft:entity.lightning_bolt.impact" => 936u16,
+    "minecraft:entity.lightning_bolt.thunder" => 937u16,
+    "minecraft:entity.lingering_potion.throw" => 938u16,
+    "minecraft:entity.llama.ambient" => 939u16,
+    "minecraft:entity.llama.angry" => 940u16,
+    "minecraft:entity.llama.chest" => 941u16,
+    "minecraft:entity.llama.death" => 942u16,
+    "minecraft:entity.llama.eat" => 943u16,
+    "minecraft:entity.llama.hurt" => 944u16,
+    "minecraft:entity.llama.spit" => 945u16,
+    "minecraft:entity.llama.step" => 946u16,
+    "minecraft:entity.llama.swag" => 947u16,
+    "minecraft:item.llama_carpet.unequip" => 948u16,
+    "minecraft:entity.magma_cube.death_small" => 949u16,
+    "minecraft:block.lodestone.break" => 950u16,
+    "minecraft:block.lodestone.step" => 951u16,
+    "minecraft:block.lodestone.place" => 952u16,
+    "minecraft:block.lodestone.hit" => 953u16,
+    "minecraft:block.lodestone.fall" => 954u16,
+    "minecraft:item.lodestone_compass.lock" => 955u16,
+    "minecraft:item.spear.lunge_1" => 956u16,
+    "minecraft:item.spear.lunge_2" => 957u16,
+    "minecraft:item.spear.lunge_3" => 958u16,
+    "minecraft:item.mace.smash_air" => 959u16,
+    "minecraft:item.mace.smash_ground" => 960u16,
+    "minecraft:item.mace.smash_ground_heavy" => 961u16,
+    "minecraft:entity.magma_cube.death" => 962u16,
+    "minecraft:entity.magma_cube.hurt" => 963u16,
+    "minecraft:entity.magma_cube.hurt_small" => 964u16,
+    "minecraft:entity.magma_cube.jump" => 965u16,
+    "minecraft:entity.magma_cube.squish" => 966u16,
+    "minecraft:entity.magma_cube.squish_small" => 967u16,
+    "minecraft:block.mangrove_roots.break" => 968u16,
+    "minecraft:block.mangrove_roots.fall" => 969u16,
+    "minecraft:block.mangrove_roots.hit" => 970u16,
+    "minecraft:block.mangrove_roots.place" => 971u16,
+    "minecraft:block.mangrove_roots.step" => 972u16,
+    "minecraft:block.medium_amethyst_bud.break" => 973u16,
+    "minecraft:block.medium_amethyst_bud.place" => 974u16,
+    "minecraft:block.metal.break" => 975u16,
+    "minecraft:block.metal.fall" => 976u16,
+    "minecraft:block.metal.hit" => 977u16,
+    "minecraft:block.metal.place" => 978u16,
+    "minecraft:block.metal_pressure_plate.click_off" => 979u16,
+    "minecraft:block.metal_pressure_plate.click_on" => 980u16,
+    "minecraft:block.metal.step" => 981u16,
+    "minecraft:entity.minecart.inside.underwater" => 982u16,
+    "minecraft:entity.minecart.inside" => 983u16,
+    "minecraft:entity.minecart.riding" => 984u16,
+    "minecraft:entity.mooshroom.convert" => 985u16,
+    "minecraft:entity.mooshroom.eat" => 986u16,
+    "minecraft:entity.mooshroom.milk" => 987u16,
+    "minecraft:entity.mooshroom.suspicious_milk" => 988u16,
+    "minecraft:entity.mooshroom.shear" => 989u16,
+    "minecraft:block.moss_carpet.break" => 990u16,
+    "minecraft:block.moss_carpet.fall" => 991u16,
+    "minecraft:block.moss_carpet.hit" => 992u16,
+    "minecraft:block.moss_carpet.place" => 993u16,
+    "minecraft:block.moss_carpet.step" => 994u16,
+    "minecraft:block.pink_petals.break" => 995u16,
+    "minecraft:block.pink_petals.fall" => 996u16,
+    "minecraft:block.pink_petals.hit" => 997u16,
+    "minecraft:block.pink_petals.place" => 998u16,
+    "minecraft:block.pink_petals.step" => 999u16,
+    "minecraft:block.moss.break" => 1000u16,
+    "minecraft:block.moss.fall" => 1001u16,
+    "minecraft:block.moss.hit" => 1002u16,
+    "minecraft:block.moss.place" => 1003u16,
+    "minecraft:block.moss.step" => 1004u16,
+    "minecraft:block.mud.break" => 1005u16,
+    "minecraft:block.mud.fall" => 1006u16,
+    "minecraft:block.mud.hit" => 1007u16,
+    "minecraft:block.mud.place" => 1008u16,
+    "minecraft:block.mud.step" => 1009u16,
+    "minecraft:block.mud_bricks.break" => 1010u16,
+    "minecraft:block.mud_bricks.fall" => 1011u16,
+    "minecraft:block.mud_bricks.hit" => 1012u16,
+    "minecraft:block.mud_bricks.place" => 1013u16,
+    "minecraft:block.mud_bricks.step" => 1014u16,
+    "minecraft:block.muddy_mangrove_roots.break" => 1015u16,
+    "minecraft:block.muddy_mangrove_roots.fall" => 1016u16,
+    "minecraft:block.muddy_mangrove_roots.hit" => 1017u16,
+    "minecraft:block.muddy_mangrove_roots.place" => 1018u16,
+    "minecraft:block.muddy_mangrove_roots.step" => 1019u16,
+    "minecraft:entity.mule.ambient" => 1020u16,
+    "minecraft:entity.mule.angry" => 1021u16,
+    "minecraft:entity.mule.chest" => 1022u16,
+    "minecraft:entity.mule.death" => 1023u16,
+    "minecraft:entity.mule.eat" => 1024u16,
+    "minecraft:entity.mule.hurt" => 1025u16,
+    "minecraft:entity.mule.jump" => 1026u16,
+    "minecraft:music.creative" => 1027u16,
+    "minecraft:music.credits" => 1028u16,
+    "minecraft:music_disc.5" => 1029u16,
+    "minecraft:music_disc.11" => 1030u16,
+    "minecraft:music_disc.13" => 1031u16,
+    "minecraft:music_disc.blocks" => 1032u16,
+    "minecraft:music_disc.bounce" => 1033u16,
+    "minecraft:music_disc.cat" => 1034u16,
+    "minecraft:music_disc.chirp" => 1035u16,
+    "minecraft:music_disc.far" => 1036u16,
+    "minecraft:music_disc.lava_chicken" => 1037u16,
+    "minecraft:music_disc.mall" => 1038u16,
+    "minecraft:music_disc.mellohi" => 1039u16,
+    "minecraft:music_disc.pigstep" => 1040u16,
+    "minecraft:music_disc.stal" => 1041u16,
+    "minecraft:music_disc.strad" => 1042u16,
+    "minecraft:music_disc.wait" => 1043u16,
+    "minecraft:music_disc.ward" => 1044u16,
+    "minecraft:music_disc.otherside" => 1045u16,
+    "minecraft:music_disc.relic" => 1046u16,
+    "minecraft:music_disc.creator" => 1047u16,
+    "minecraft:music_disc.creator_music_box" => 1048u16,
+    "minecraft:music_disc.precipice" => 1049u16,
+    "minecraft:music_disc.tears" => 1050u16,
+    "minecraft:music.dragon" => 1051u16,
+    "minecraft:music.end" => 1052u16,
+    "minecraft:music.game" => 1053u16,
+    "minecraft:music.menu" => 1054u16,
+    "minecraft:music.nether.basalt_deltas" => 1055u16,
+    "minecraft:music.nether.crimson_forest" => 1056u16,
+    "minecraft:music.overworld.deep_dark" => 1057u16,
+    "minecraft:music.overworld.dripstone_caves" => 1058u16,
+    "minecraft:music.overworld.grove" => 1059u16,
+    "minecraft:music.overworld.jagged_peaks" => 1060u16,
+    "minecraft:music.overworld.lush_caves" => 1061u16,
+    "minecraft:music.overworld.swamp" => 1062u16,
+    "minecraft:music.overworld.forest" => 1063u16,
+    "minecraft:music.overworld.old_growth_taiga" => 1064u16,
+    "minecraft:music.overworld.meadow" => 1065u16,
+    "minecraft:music.overworld.cherry_grove" => 1066u16,
+    "minecraft:music.nether.nether_wastes" => 1067u16,
+    "minecraft:music.overworld.frozen_peaks" => 1068u16,
+    "minecraft:music.overworld.snowy_slopes" => 1069u16,
+    "minecraft:music.nether.soul_sand_valley" => 1070u16,
+    "minecraft:music.overworld.stony_peaks" => 1071u16,
+    "minecraft:music.nether.warped_forest" => 1072u16,
+    "minecraft:music.overworld.flower_forest" => 1073u16,
+    "minecraft:music.overworld.desert" => 1074u16,
+    "minecraft:music.overworld.badlands" => 1075u16,
+    "minecraft:music.overworld.jungle" => 1076u16,
+    "minecraft:music.overworld.sparse_jungle" => 1077u16,
+    "minecraft:music.overworld.bamboo_jungle" => 1078u16,
+    "minecraft:music.overworld.sulfur_caves" => 1079u16,
+    "minecraft:music.under_water" => 1080u16,
+    "minecraft:entity.nautilus.ambient" => 1081u16,
+    "minecraft:entity.nautilus.ambient_land" => 1082u16,
+    "minecraft:entity.nautilus.dash" => 1083u16,
+    "minecraft:entity.nautilus.dash_land" => 1084u16,
+    "minecraft:entity.nautilus.dash_ready" => 1085u16,
+    "minecraft:entity.nautilus.dash_ready_land" => 1086u16,
+    "minecraft:entity.nautilus.death" => 1087u16,
+    "minecraft:entity.nautilus.death_land" => 1088u16,
+    "minecraft:entity.nautilus.eat" => 1089u16,
+    "minecraft:entity.nautilus.hurt" => 1090u16,
+    "minecraft:entity.nautilus.hurt_land" => 1091u16,
+    "minecraft:entity.nautilus.swim" => 1092u16,
+    "minecraft:block.nether_bricks.break" => 1093u16,
+    "minecraft:block.nether_bricks.step" => 1094u16,
+    "minecraft:block.nether_bricks.place" => 1095u16,
+    "minecraft:block.nether_bricks.hit" => 1096u16,
+    "minecraft:block.nether_bricks.fall" => 1097u16,
+    "minecraft:block.nether_wart.break" => 1098u16,
+    "minecraft:item.nether_wart.plant" => 1099u16,
+    "minecraft:block.nether_wood.break" => 1100u16,
+    "minecraft:block.nether_wood.fall" => 1101u16,
+    "minecraft:block.nether_wood.hit" => 1102u16,
+    "minecraft:block.nether_wood.place" => 1103u16,
+    "minecraft:block.nether_wood.step" => 1104u16,
+    "minecraft:block.nether_wood_door.close" => 1105u16,
+    "minecraft:block.nether_wood_door.open" => 1106u16,
+    "minecraft:block.nether_wood_trapdoor.close" => 1107u16,
+    "minecraft:block.nether_wood_trapdoor.open" => 1108u16,
+    "minecraft:block.nether_wood_button.click_off" => 1109u16,
+    "minecraft:block.nether_wood_button.click_on" => 1110u16,
+    "minecraft:block.nether_wood_pressure_plate.click_off" => 1111u16,
+    "minecraft:block.nether_wood_pressure_plate.click_on" => 1112u16,
+    "minecraft:block.nether_wood_fence_gate.close" => 1113u16,
+    "minecraft:block.nether_wood_fence_gate.open" => 1114u16,
+    "minecraft:intentionally_empty" => 1115u16,
+    "minecraft:block.packed_mud.break" => 1116u16,
+    "minecraft:block.packed_mud.fall" => 1117u16,
+    "minecraft:block.packed_mud.hit" => 1118u16,
+    "minecraft:block.packed_mud.place" => 1119u16,
+    "minecraft:block.packed_mud.step" => 1120u16,
+    "minecraft:block.stem.break" => 1121u16,
+    "minecraft:block.stem.step" => 1122u16,
+    "minecraft:block.stem.place" => 1123u16,
+    "minecraft:block.stem.hit" => 1124u16,
+    "minecraft:block.stem.fall" => 1125u16,
+    "minecraft:block.nylium.break" => 1126u16,
+    "minecraft:block.nylium.step" => 1127u16,
+    "minecraft:block.nylium.place" => 1128u16,
+    "minecraft:block.nylium.hit" => 1129u16,
+    "minecraft:block.nylium.fall" => 1130u16,
+    "minecraft:block.nether_sprouts.break" => 1131u16,
+    "minecraft:block.nether_sprouts.step" => 1132u16,
+    "minecraft:block.nether_sprouts.place" => 1133u16,
+    "minecraft:block.nether_sprouts.hit" => 1134u16,
+    "minecraft:block.nether_sprouts.fall" => 1135u16,
+    "minecraft:block.fungus.break" => 1136u16,
+    "minecraft:block.fungus.step" => 1137u16,
+    "minecraft:block.fungus.place" => 1138u16,
+    "minecraft:block.fungus.hit" => 1139u16,
+    "minecraft:block.fungus.fall" => 1140u16,
+    "minecraft:block.weeping_vines.break" => 1141u16,
+    "minecraft:block.weeping_vines.step" => 1142u16,
+    "minecraft:block.weeping_vines.place" => 1143u16,
+    "minecraft:block.weeping_vines.hit" => 1144u16,
+    "minecraft:block.weeping_vines.fall" => 1145u16,
+    "minecraft:block.wart_block.break" => 1146u16,
+    "minecraft:block.wart_block.step" => 1147u16,
+    "minecraft:block.wart_block.place" => 1148u16,
+    "minecraft:block.wart_block.hit" => 1149u16,
+    "minecraft:block.wart_block.fall" => 1150u16,
+    "minecraft:block.netherite_block.break" => 1151u16,
+    "minecraft:block.netherite_block.step" => 1152u16,
+    "minecraft:block.netherite_block.place" => 1153u16,
+    "minecraft:block.netherite_block.hit" => 1154u16,
+    "minecraft:block.netherite_block.fall" => 1155u16,
+    "minecraft:block.netherrack.break" => 1156u16,
+    "minecraft:block.netherrack.step" => 1157u16,
+    "minecraft:block.netherrack.place" => 1158u16,
+    "minecraft:block.netherrack.hit" => 1159u16,
+    "minecraft:block.netherrack.fall" => 1160u16,
+    "minecraft:block.note_block.basedrum" => 1161u16,
+    "minecraft:block.note_block.bass" => 1162u16,
+    "minecraft:block.note_block.bell" => 1163u16,
+    "minecraft:block.note_block.chime" => 1164u16,
+    "minecraft:block.note_block.flute" => 1165u16,
+    "minecraft:block.note_block.guitar" => 1166u16,
+    "minecraft:block.note_block.harp" => 1167u16,
+    "minecraft:block.note_block.hat" => 1168u16,
+    "minecraft:block.note_block.pling" => 1169u16,
+    "minecraft:block.note_block.snare" => 1170u16,
+    "minecraft:block.note_block.trumpet" => 1171u16,
+    "minecraft:block.note_block.trumpet_exposed" => 1172u16,
+    "minecraft:block.note_block.trumpet_oxidized" => 1173u16,
+    "minecraft:block.note_block.trumpet_weathered" => 1174u16,
+    "minecraft:block.note_block.xylophone" => 1175u16,
+    "minecraft:block.note_block.iron_xylophone" => 1176u16,
+    "minecraft:block.note_block.cow_bell" => 1177u16,
+    "minecraft:block.note_block.didgeridoo" => 1178u16,
+    "minecraft:block.note_block.bit" => 1179u16,
+    "minecraft:block.note_block.banjo" => 1180u16,
+    "minecraft:block.note_block.imitate.zombie" => 1181u16,
+    "minecraft:block.note_block.imitate.skeleton" => 1182u16,
+    "minecraft:block.note_block.imitate.creeper" => 1183u16,
+    "minecraft:block.note_block.imitate.ender_dragon" => 1184u16,
+    "minecraft:block.note_block.imitate.wither_skeleton" => 1185u16,
+    "minecraft:block.note_block.imitate.piglin" => 1186u16,
+    "minecraft:entity.ocelot.hurt" => 1187u16,
+    "minecraft:entity.ocelot.ambient" => 1188u16,
+    "minecraft:entity.ocelot.death" => 1189u16,
+    "minecraft:item.ominous_bottle.dispose" => 1190u16,
+    "minecraft:entity.painting.break" => 1191u16,
+    "minecraft:entity.painting.place" => 1192u16,
+    "minecraft:block.pale_hanging_moss.idle" => 1193u16,
+    "minecraft:entity.panda.pre_sneeze" => 1194u16,
+    "minecraft:entity.panda.sneeze" => 1195u16,
+    "minecraft:entity.panda.ambient" => 1196u16,
+    "minecraft:entity.panda.death" => 1197u16,
+    "minecraft:entity.panda.eat" => 1198u16,
+    "minecraft:entity.panda.step" => 1199u16,
+    "minecraft:entity.panda.cant_breed" => 1200u16,
+    "minecraft:entity.panda.aggressive_ambient" => 1201u16,
+    "minecraft:entity.panda.worried_ambient" => 1202u16,
+    "minecraft:entity.panda.hurt" => 1203u16,
+    "minecraft:entity.panda.bite" => 1204u16,
+    "minecraft:entity.parched.ambient" => 1205u16,
+    "minecraft:entity.parched.death" => 1206u16,
+    "minecraft:entity.parched.hurt" => 1207u16,
+    "minecraft:entity.parched.step" => 1208u16,
+    "minecraft:entity.parrot.ambient" => 1209u16,
+    "minecraft:entity.parrot.death" => 1210u16,
+    "minecraft:entity.parrot.eat" => 1211u16,
+    "minecraft:entity.parrot.fly" => 1212u16,
+    "minecraft:entity.parrot.hurt" => 1213u16,
+    "minecraft:entity.parrot.imitate.blaze" => 1214u16,
+    "minecraft:entity.parrot.imitate.bogged" => 1215u16,
+    "minecraft:entity.parrot.imitate.breeze" => 1216u16,
+    "minecraft:entity.parrot.imitate.camel_husk" => 1217u16,
+    "minecraft:entity.parrot.imitate.creaking" => 1218u16,
+    "minecraft:entity.parrot.imitate.creeper" => 1219u16,
+    "minecraft:entity.parrot.imitate.drowned" => 1220u16,
+    "minecraft:entity.parrot.imitate.elder_guardian" => 1221u16,
+    "minecraft:entity.parrot.imitate.ender_dragon" => 1222u16,
+    "minecraft:entity.parrot.imitate.endermite" => 1223u16,
+    "minecraft:entity.parrot.imitate.evoker" => 1224u16,
+    "minecraft:entity.parrot.imitate.ghast" => 1225u16,
+    "minecraft:entity.parrot.imitate.guardian" => 1226u16,
+    "minecraft:entity.parrot.imitate.hoglin" => 1227u16,
+    "minecraft:entity.parrot.imitate.husk" => 1228u16,
+    "minecraft:entity.parrot.imitate.illusioner" => 1229u16,
+    "minecraft:entity.parrot.imitate.magma_cube" => 1230u16,
+    "minecraft:entity.parrot.imitate.phantom" => 1231u16,
+    "minecraft:entity.parrot.imitate.parched" => 1232u16,
+    "minecraft:entity.parrot.imitate.piglin" => 1233u16,
+    "minecraft:entity.parrot.imitate.piglin_brute" => 1234u16,
+    "minecraft:entity.parrot.imitate.pillager" => 1235u16,
+    "minecraft:entity.parrot.imitate.ravager" => 1236u16,
+    "minecraft:entity.parrot.imitate.shulker" => 1237u16,
+    "minecraft:entity.parrot.imitate.silverfish" => 1238u16,
+    "minecraft:entity.parrot.imitate.skeleton" => 1239u16,
+    "minecraft:entity.parrot.imitate.slime" => 1240u16,
+    "minecraft:entity.parrot.imitate.spider" => 1241u16,
+    "minecraft:entity.parrot.imitate.stray" => 1242u16,
+    "minecraft:entity.parrot.imitate.vex" => 1243u16,
+    "minecraft:entity.parrot.imitate.vindicator" => 1244u16,
+    "minecraft:entity.parrot.imitate.warden" => 1245u16,
+    "minecraft:entity.parrot.imitate.witch" => 1246u16,
+    "minecraft:entity.parrot.imitate.wither" => 1247u16,
+    "minecraft:entity.parrot.imitate.wither_skeleton" => 1248u16,
+    "minecraft:entity.parrot.imitate.zoglin" => 1249u16,
+    "minecraft:entity.parrot.imitate.zombie" => 1250u16,
+    "minecraft:entity.parrot.imitate.zombie_horse" => 1251u16,
+    "minecraft:entity.parrot.imitate.zombie_nautilus" => 1252u16,
+    "minecraft:entity.parrot.imitate.zombie_villager" => 1253u16,
+    "minecraft:entity.parrot.step" => 1254u16,
+    "minecraft:entity.phantom.ambient" => 1255u16,
+    "minecraft:entity.phantom.bite" => 1256u16,
+    "minecraft:entity.phantom.death" => 1257u16,
+    "minecraft:entity.phantom.flap" => 1258u16,
+    "minecraft:entity.phantom.hurt" => 1259u16,
+    "minecraft:entity.phantom.swoop" => 1260u16,
+    "minecraft:entity.pig.saddle" => 1261u16,
+    "minecraft:entity.pig.step" => 1262u16,
+    "minecraft:entity.baby_pig.step" => 1263u16,
+    "minecraft:entity.baby_pig.ambient" => 1264u16,
+    "minecraft:entity.baby_pig.eat" => 1265u16,
+    "minecraft:entity.baby_pig.hurt" => 1266u16,
+    "minecraft:entity.baby_pig.death" => 1267u16,
+    "minecraft:entity.pig.ambient" => 1268u16,
+    "minecraft:entity.pig.hurt" => 1269u16,
+    "minecraft:entity.pig.death" => 1270u16,
+    "minecraft:entity.pig.eat" => 1271u16,
+    "minecraft:entity.pig_mini.ambient" => 1272u16,
+    "minecraft:entity.pig_mini.hurt" => 1273u16,
+    "minecraft:entity.pig_mini.death" => 1274u16,
+    "minecraft:entity.pig_mini.eat" => 1275u16,
+    "minecraft:entity.pig_big.ambient" => 1276u16,
+    "minecraft:entity.pig_big.hurt" => 1277u16,
+    "minecraft:entity.pig_big.death" => 1278u16,
+    "minecraft:entity.pig_big.eat" => 1279u16,
+    "minecraft:entity.piglin.admiring_item" => 1280u16,
+    "minecraft:entity.piglin.ambient" => 1281u16,
+    "minecraft:entity.piglin.angry" => 1282u16,
+    "minecraft:entity.piglin.celebrate" => 1283u16,
+    "minecraft:entity.piglin.death" => 1284u16,
+    "minecraft:entity.piglin.jealous" => 1285u16,
+    "minecraft:entity.piglin.hurt" => 1286u16,
+    "minecraft:entity.piglin.retreat" => 1287u16,
+    "minecraft:entity.piglin.step" => 1288u16,
+    "minecraft:entity.piglin.converted_to_zombified" => 1289u16,
+    "minecraft:entity.piglin_brute.ambient" => 1290u16,
+    "minecraft:entity.piglin_brute.angry" => 1291u16,
+    "minecraft:entity.piglin_brute.death" => 1292u16,
+    "minecraft:entity.piglin_brute.hurt" => 1293u16,
+    "minecraft:entity.piglin_brute.step" => 1294u16,
+    "minecraft:entity.piglin_brute.converted_to_zombified" => 1295u16,
+    "minecraft:entity.pillager.ambient" => 1296u16,
+    "minecraft:entity.pillager.celebrate" => 1297u16,
+    "minecraft:entity.pillager.death" => 1298u16,
+    "minecraft:entity.pillager.hurt" => 1299u16,
+    "minecraft:block.piston.contract" => 1300u16,
+    "minecraft:block.piston.extend" => 1301u16,
+    "minecraft:entity.player.attack.crit" => 1302u16,
+    "minecraft:entity.player.attack.knockback" => 1303u16,
+    "minecraft:entity.player.attack.nodamage" => 1304u16,
+    "minecraft:entity.player.attack.strong" => 1305u16,
+    "minecraft:entity.player.attack.sweep" => 1306u16,
+    "minecraft:entity.player.attack.weak" => 1307u16,
+    "minecraft:entity.player.big_fall" => 1308u16,
+    "minecraft:entity.player.breath" => 1309u16,
+    "minecraft:entity.player.burp" => 1310u16,
+    "minecraft:entity.player.death" => 1311u16,
+    "minecraft:entity.player.hurt" => 1312u16,
+    "minecraft:entity.player.hurt_drown" => 1313u16,
+    "minecraft:entity.player.hurt_freeze" => 1314u16,
+    "minecraft:entity.player.hurt_on_fire" => 1315u16,
+    "minecraft:entity.player.hurt_sweet_berry_bush" => 1316u16,
+    "minecraft:entity.player.levelup" => 1317u16,
+    "minecraft:entity.player.small_fall" => 1318u16,
+    "minecraft:entity.player.splash" => 1319u16,
+    "minecraft:entity.player.splash.high_speed" => 1320u16,
+    "minecraft:entity.player.swim" => 1321u16,
+    "minecraft:entity.player.teleport" => 1322u16,
+    "minecraft:entity.polar_bear.ambient" => 1323u16,
+    "minecraft:entity.polar_bear.ambient_baby" => 1324u16,
+    "minecraft:entity.polar_bear.death" => 1325u16,
+    "minecraft:entity.polar_bear.hurt" => 1326u16,
+    "minecraft:entity.polar_bear.step" => 1327u16,
+    "minecraft:entity.polar_bear.warning" => 1328u16,
+    "minecraft:block.polished_deepslate.break" => 1329u16,
+    "minecraft:block.polished_deepslate.fall" => 1330u16,
+    "minecraft:block.polished_deepslate.hit" => 1331u16,
+    "minecraft:block.polished_deepslate.place" => 1332u16,
+    "minecraft:block.polished_deepslate.step" => 1333u16,
+    "minecraft:block.portal.ambient" => 1334u16,
+    "minecraft:block.portal.travel" => 1335u16,
+    "minecraft:block.portal.trigger" => 1336u16,
+    "minecraft:block.powder_snow.break" => 1337u16,
+    "minecraft:block.powder_snow.fall" => 1338u16,
+    "minecraft:block.powder_snow.hit" => 1339u16,
+    "minecraft:block.powder_snow.place" => 1340u16,
+    "minecraft:block.powder_snow.step" => 1341u16,
+    "minecraft:entity.puffer_fish.blow_out" => 1342u16,
+    "minecraft:entity.puffer_fish.blow_up" => 1343u16,
+    "minecraft:entity.puffer_fish.death" => 1344u16,
+    "minecraft:entity.puffer_fish.flop" => 1345u16,
+    "minecraft:entity.puffer_fish.hurt" => 1346u16,
+    "minecraft:entity.puffer_fish.sting" => 1347u16,
+    "minecraft:block.pumpkin.carve" => 1348u16,
+    "minecraft:entity.rabbit.ambient" => 1349u16,
+    "minecraft:entity.rabbit.attack" => 1350u16,
+    "minecraft:entity.rabbit.death" => 1351u16,
+    "minecraft:entity.rabbit.hurt" => 1352u16,
+    "minecraft:entity.rabbit.jump" => 1353u16,
+    "minecraft:event.raid.horn" => 1354u16,
+    "minecraft:entity.ravager.ambient" => 1355u16,
+    "minecraft:entity.ravager.attack" => 1356u16,
+    "minecraft:entity.ravager.celebrate" => 1357u16,
+    "minecraft:entity.ravager.death" => 1358u16,
+    "minecraft:entity.ravager.hurt" => 1359u16,
+    "minecraft:entity.ravager.step" => 1360u16,
+    "minecraft:entity.ravager.stunned" => 1361u16,
+    "minecraft:entity.ravager.roar" => 1362u16,
+    "minecraft:block.nether_gold_ore.break" => 1363u16,
+    "minecraft:block.nether_gold_ore.fall" => 1364u16,
+    "minecraft:block.nether_gold_ore.hit" => 1365u16,
+    "minecraft:block.nether_gold_ore.place" => 1366u16,
+    "minecraft:block.nether_gold_ore.step" => 1367u16,
+    "minecraft:block.nether_ore.break" => 1368u16,
+    "minecraft:block.nether_ore.fall" => 1369u16,
+    "minecraft:block.nether_ore.hit" => 1370u16,
+    "minecraft:block.nether_ore.place" => 1371u16,
+    "minecraft:block.nether_ore.step" => 1372u16,
+    "minecraft:block.redstone_torch.burnout" => 1373u16,
+    "minecraft:block.resin.break" => 1374u16,
+    "minecraft:block.resin.fall" => 1375u16,
+    "minecraft:block.resin.place" => 1376u16,
+    "minecraft:block.resin.step" => 1377u16,
+    "minecraft:block.resin_bricks.break" => 1378u16,
+    "minecraft:block.resin_bricks.fall" => 1379u16,
+    "minecraft:block.resin_bricks.hit" => 1380u16,
+    "minecraft:block.resin_bricks.place" => 1381u16,
+    "minecraft:block.resin_bricks.step" => 1382u16,
+    "minecraft:block.respawn_anchor.ambient" => 1383u16,
+    "minecraft:block.respawn_anchor.charge" => 1384u16,
+    "minecraft:block.respawn_anchor.deplete" => 1385u16,
+    "minecraft:block.respawn_anchor.set_spawn" => 1386u16,
+    "minecraft:block.rooted_dirt.break" => 1387u16,
+    "minecraft:block.rooted_dirt.fall" => 1388u16,
+    "minecraft:block.rooted_dirt.hit" => 1389u16,
+    "minecraft:block.rooted_dirt.place" => 1390u16,
+    "minecraft:block.rooted_dirt.step" => 1391u16,
+    "minecraft:entity.salmon.ambient" => 1392u16,
+    "minecraft:entity.salmon.death" => 1393u16,
+    "minecraft:entity.salmon.flop" => 1394u16,
+    "minecraft:entity.salmon.hurt" => 1395u16,
+    "minecraft:block.sand.break" => 1396u16,
+    "minecraft:block.sand.fall" => 1397u16,
+    "minecraft:block.sand.hit" => 1398u16,
+    "minecraft:block.sand.place" => 1399u16,
+    "minecraft:block.sand.step" => 1400u16,
+    "minecraft:block.sand.idle" => 1401u16,
+    "minecraft:block.scaffolding.break" => 1402u16,
+    "minecraft:block.scaffolding.fall" => 1403u16,
+    "minecraft:block.scaffolding.hit" => 1404u16,
+    "minecraft:block.scaffolding.place" => 1405u16,
+    "minecraft:block.scaffolding.step" => 1406u16,
+    "minecraft:block.sculk.spread" => 1407u16,
+    "minecraft:block.sculk.charge" => 1408u16,
+    "minecraft:block.sculk.break" => 1409u16,
+    "minecraft:block.sculk.fall" => 1410u16,
+    "minecraft:block.sculk.hit" => 1411u16,
+    "minecraft:block.sculk.place" => 1412u16,
+    "minecraft:block.sculk.step" => 1413u16,
+    "minecraft:block.sculk_catalyst.bloom" => 1414u16,
+    "minecraft:block.sculk_catalyst.break" => 1415u16,
+    "minecraft:block.sculk_catalyst.fall" => 1416u16,
+    "minecraft:block.sculk_catalyst.hit" => 1417u16,
+    "minecraft:block.sculk_catalyst.place" => 1418u16,
+    "minecraft:block.sculk_catalyst.step" => 1419u16,
+    "minecraft:block.sculk_sensor.clicking" => 1420u16,
+    "minecraft:block.sculk_sensor.clicking_stop" => 1421u16,
+    "minecraft:block.sculk_sensor.break" => 1422u16,
+    "minecraft:block.sculk_sensor.fall" => 1423u16,
+    "minecraft:block.sculk_sensor.hit" => 1424u16,
+    "minecraft:block.sculk_sensor.place" => 1425u16,
+    "minecraft:block.sculk_sensor.step" => 1426u16,
+    "minecraft:block.sculk_shrieker.break" => 1427u16,
+    "minecraft:block.sculk_shrieker.fall" => 1428u16,
+    "minecraft:block.sculk_shrieker.hit" => 1429u16,
+    "minecraft:block.sculk_shrieker.place" => 1430u16,
+    "minecraft:block.sculk_shrieker.shriek" => 1431u16,
+    "minecraft:block.sculk_shrieker.step" => 1432u16,
+    "minecraft:block.sculk_vein.break" => 1433u16,
+    "minecraft:block.sculk_vein.fall" => 1434u16,
+    "minecraft:block.sculk_vein.hit" => 1435u16,
+    "minecraft:block.sculk_vein.place" => 1436u16,
+    "minecraft:block.sculk_vein.step" => 1437u16,
+    "minecraft:entity.sheep.ambient" => 1438u16,
+    "minecraft:entity.sheep.death" => 1439u16,
+    "minecraft:entity.sheep.hurt" => 1440u16,
+    "minecraft:entity.sheep.shear" => 1441u16,
+    "minecraft:entity.sheep.step" => 1442u16,
+    "minecraft:item.shears.snip" => 1443u16,
+    "minecraft:block.shelf.activate" => 1444u16,
+    "minecraft:block.shelf.break" => 1445u16,
+    "minecraft:block.shelf.deactivate" => 1446u16,
+    "minecraft:block.shelf.fall" => 1447u16,
+    "minecraft:block.shelf.hit" => 1448u16,
+    "minecraft:block.shelf.multi_swap" => 1449u16,
+    "minecraft:block.shelf.place" => 1450u16,
+    "minecraft:block.shelf.place_item" => 1451u16,
+    "minecraft:block.shelf.single_swap" => 1452u16,
+    "minecraft:block.shelf.step" => 1453u16,
+    "minecraft:block.shelf.take_item" => 1454u16,
+    "minecraft:item.shield.block" => 1455u16,
+    "minecraft:item.shield.break" => 1456u16,
+    "minecraft:block.shroomlight.break" => 1457u16,
+    "minecraft:block.shroomlight.step" => 1458u16,
+    "minecraft:block.shroomlight.place" => 1459u16,
+    "minecraft:block.shroomlight.hit" => 1460u16,
+    "minecraft:block.shroomlight.fall" => 1461u16,
+    "minecraft:item.shovel.flatten" => 1462u16,
+    "minecraft:entity.shulker.ambient" => 1463u16,
+    "minecraft:block.shulker_box.close" => 1464u16,
+    "minecraft:block.shulker_box.open" => 1465u16,
+    "minecraft:entity.shulker_bullet.hit" => 1466u16,
+    "minecraft:entity.shulker_bullet.hurt" => 1467u16,
+    "minecraft:entity.shulker.close" => 1468u16,
+    "minecraft:entity.shulker.death" => 1469u16,
+    "minecraft:entity.shulker.hurt" => 1470u16,
+    "minecraft:entity.shulker.hurt_closed" => 1471u16,
+    "minecraft:entity.shulker.open" => 1472u16,
+    "minecraft:entity.shulker.shoot" => 1473u16,
+    "minecraft:entity.shulker.teleport" => 1474u16,
+    "minecraft:entity.silverfish.ambient" => 1475u16,
+    "minecraft:entity.silverfish.death" => 1476u16,
+    "minecraft:entity.silverfish.hurt" => 1477u16,
+    "minecraft:entity.silverfish.step" => 1478u16,
+    "minecraft:entity.skeleton.ambient" => 1479u16,
+    "minecraft:entity.skeleton.converted_to_stray" => 1480u16,
+    "minecraft:entity.skeleton.death" => 1481u16,
+    "minecraft:entity.skeleton_horse.ambient" => 1482u16,
+    "minecraft:entity.skeleton_horse.death" => 1483u16,
+    "minecraft:entity.skeleton_horse.hurt" => 1484u16,
+    "minecraft:entity.skeleton_horse.swim" => 1485u16,
+    "minecraft:entity.skeleton_horse.ambient_water" => 1486u16,
+    "minecraft:entity.skeleton_horse.gallop_water" => 1487u16,
+    "minecraft:entity.skeleton_horse.jump_water" => 1488u16,
+    "minecraft:entity.skeleton_horse.step_water" => 1489u16,
+    "minecraft:entity.skeleton.hurt" => 1490u16,
+    "minecraft:entity.skeleton.shoot" => 1491u16,
+    "minecraft:entity.skeleton.step" => 1492u16,
+    "minecraft:entity.slime.attack" => 1493u16,
+    "minecraft:entity.slime.death" => 1494u16,
+    "minecraft:entity.slime.hurt" => 1495u16,
+    "minecraft:entity.slime.jump" => 1496u16,
+    "minecraft:entity.slime.squish" => 1497u16,
+    "minecraft:block.slime_block.break" => 1498u16,
+    "minecraft:block.slime_block.fall" => 1499u16,
+    "minecraft:block.slime_block.hit" => 1500u16,
+    "minecraft:block.slime_block.place" => 1501u16,
+    "minecraft:block.slime_block.step" => 1502u16,
+    "minecraft:block.small_amethyst_bud.break" => 1503u16,
+    "minecraft:block.small_amethyst_bud.place" => 1504u16,
+    "minecraft:block.small_dripleaf.break" => 1505u16,
+    "minecraft:block.small_dripleaf.fall" => 1506u16,
+    "minecraft:block.small_dripleaf.hit" => 1507u16,
+    "minecraft:block.small_dripleaf.place" => 1508u16,
+    "minecraft:block.small_dripleaf.step" => 1509u16,
+    "minecraft:block.soul_sand.break" => 1510u16,
+    "minecraft:block.soul_sand.step" => 1511u16,
+    "minecraft:block.soul_sand.place" => 1512u16,
+    "minecraft:block.soul_sand.hit" => 1513u16,
+    "minecraft:block.soul_sand.fall" => 1514u16,
+    "minecraft:block.soul_soil.break" => 1515u16,
+    "minecraft:block.soul_soil.step" => 1516u16,
+    "minecraft:block.soul_soil.place" => 1517u16,
+    "minecraft:block.soul_soil.hit" => 1518u16,
+    "minecraft:block.soul_soil.fall" => 1519u16,
+    "minecraft:particle.soul_escape" => 1520u16,
+    "minecraft:block.spawner.break" => 1521u16,
+    "minecraft:block.spawner.fall" => 1522u16,
+    "minecraft:block.spawner.hit" => 1523u16,
+    "minecraft:block.spawner.place" => 1524u16,
+    "minecraft:block.spawner.step" => 1525u16,
+    "minecraft:item.spear.use" => 1526u16,
+    "minecraft:item.spear.hit" => 1527u16,
+    "minecraft:item.spear.attack" => 1528u16,
+    "minecraft:item.spear_wood.use" => 1529u16,
+    "minecraft:item.spear_wood.hit" => 1530u16,
+    "minecraft:item.spear_wood.attack" => 1531u16,
+    "minecraft:block.spore_blossom.break" => 1532u16,
+    "minecraft:block.spore_blossom.fall" => 1533u16,
+    "minecraft:block.spore_blossom.hit" => 1534u16,
+    "minecraft:block.spore_blossom.place" => 1535u16,
+    "minecraft:block.spore_blossom.step" => 1536u16,
+    "minecraft:entity.strider.ambient" => 1537u16,
+    "minecraft:entity.strider.happy" => 1538u16,
+    "minecraft:entity.strider.retreat" => 1539u16,
+    "minecraft:entity.strider.death" => 1540u16,
+    "minecraft:entity.strider.hurt" => 1541u16,
+    "minecraft:entity.strider.step" => 1542u16,
+    "minecraft:entity.strider.step_lava" => 1543u16,
+    "minecraft:entity.strider.eat" => 1544u16,
+    "minecraft:entity.strider.saddle" => 1545u16,
+    "minecraft:entity.slime.death_small" => 1546u16,
+    "minecraft:entity.slime.hurt_small" => 1547u16,
+    "minecraft:entity.slime.jump_small" => 1548u16,
+    "minecraft:entity.slime.squish_small" => 1549u16,
+    "minecraft:block.smithing_table.use" => 1550u16,
+    "minecraft:block.smoker.smoke" => 1551u16,
+    "minecraft:entity.sniffer.step" => 1552u16,
+    "minecraft:entity.sniffer.eat" => 1553u16,
+    "minecraft:entity.sniffer.idle" => 1554u16,
+    "minecraft:entity.sniffer.hurt" => 1555u16,
+    "minecraft:entity.sniffer.death" => 1556u16,
+    "minecraft:entity.sniffer.drop_seed" => 1557u16,
+    "minecraft:entity.sniffer.scenting" => 1558u16,
+    "minecraft:entity.sniffer.sniffing" => 1559u16,
+    "minecraft:entity.sniffer.searching" => 1560u16,
+    "minecraft:entity.sniffer.digging" => 1561u16,
+    "minecraft:entity.sniffer.digging_stop" => 1562u16,
+    "minecraft:entity.sniffer.happy" => 1563u16,
+    "minecraft:block.sniffer_egg.plop" => 1564u16,
+    "minecraft:block.sniffer_egg.crack" => 1565u16,
+    "minecraft:block.sniffer_egg.hatch" => 1566u16,
+    "minecraft:entity.snowball.throw" => 1567u16,
+    "minecraft:block.snow.break" => 1568u16,
+    "minecraft:block.snow.fall" => 1569u16,
+    "minecraft:entity.snow_golem.ambient" => 1570u16,
+    "minecraft:entity.snow_golem.death" => 1571u16,
+    "minecraft:entity.snow_golem.hurt" => 1572u16,
+    "minecraft:entity.snow_golem.shoot" => 1573u16,
+    "minecraft:entity.snow_golem.shear" => 1574u16,
+    "minecraft:block.snow.hit" => 1575u16,
+    "minecraft:block.snow.place" => 1576u16,
+    "minecraft:block.snow.step" => 1577u16,
+    "minecraft:entity.spider.ambient" => 1578u16,
+    "minecraft:entity.spider.death" => 1579u16,
+    "minecraft:entity.spider.hurt" => 1580u16,
+    "minecraft:entity.spider.step" => 1581u16,
+    "minecraft:entity.splash_potion.break" => 1582u16,
+    "minecraft:entity.splash_potion.throw" => 1583u16,
+    "minecraft:block.sponge.break" => 1584u16,
+    "minecraft:block.sponge.fall" => 1585u16,
+    "minecraft:block.sponge.hit" => 1586u16,
+    "minecraft:block.sponge.place" => 1587u16,
+    "minecraft:block.sponge.step" => 1588u16,
+    "minecraft:block.sponge.absorb" => 1589u16,
+    "minecraft:item.spyglass.use" => 1590u16,
+    "minecraft:item.spyglass.stop_using" => 1591u16,
+    "minecraft:entity.squid.ambient" => 1592u16,
+    "minecraft:entity.squid.death" => 1593u16,
+    "minecraft:entity.squid.hurt" => 1594u16,
+    "minecraft:entity.squid.squirt" => 1595u16,
+    "minecraft:block.stone.break" => 1596u16,
+    "minecraft:block.stone_button.click_off" => 1597u16,
+    "minecraft:block.stone_button.click_on" => 1598u16,
+    "minecraft:block.stone.fall" => 1599u16,
+    "minecraft:block.stone.hit" => 1600u16,
+    "minecraft:block.stone.place" => 1601u16,
+    "minecraft:block.stone_pressure_plate.click_off" => 1602u16,
+    "minecraft:block.stone_pressure_plate.click_on" => 1603u16,
+    "minecraft:block.stone.step" => 1604u16,
+    "minecraft:entity.stray.ambient" => 1605u16,
+    "minecraft:entity.stray.death" => 1606u16,
+    "minecraft:entity.stray.hurt" => 1607u16,
+    "minecraft:entity.stray.step" => 1608u16,
+    "minecraft:block.sulfur_spike.break" => 1609u16,
+    "minecraft:block.sulfur_spike.step" => 1610u16,
+    "minecraft:block.sulfur_spike.place" => 1611u16,
+    "minecraft:block.sulfur_spike.hit" => 1612u16,
+    "minecraft:block.sulfur_spike.fall" => 1613u16,
+    "minecraft:block.sulfur_spike.land" => 1614u16,
+    "minecraft:block.sweet_berry_bush.break" => 1615u16,
+    "minecraft:block.sweet_berry_bush.place" => 1616u16,
+    "minecraft:block.sweet_berry_bush.pick_berries" => 1617u16,
+    "minecraft:entity.tadpole.death" => 1618u16,
+    "minecraft:entity.tadpole.flop" => 1619u16,
+    "minecraft:entity.tadpole.grow_up" => 1620u16,
+    "minecraft:entity.tadpole.hurt" => 1621u16,
+    "minecraft:enchant.thorns.hit" => 1622u16,
+    "minecraft:entity.tnt.primed" => 1623u16,
+    "minecraft:item.totem.use" => 1624u16,
+    "minecraft:item.trident.hit" => 1625u16,
+    "minecraft:item.trident.hit_ground" => 1626u16,
+    "minecraft:item.trident.return" => 1627u16,
+    "minecraft:item.trident.riptide_1" => 1628u16,
+    "minecraft:item.trident.riptide_2" => 1629u16,
+    "minecraft:item.trident.riptide_3" => 1630u16,
+    "minecraft:item.trident.throw" => 1631u16,
+    "minecraft:item.trident.thunder" => 1632u16,
+    "minecraft:block.tripwire.attach" => 1633u16,
+    "minecraft:block.tripwire.click_off" => 1634u16,
+    "minecraft:block.tripwire.click_on" => 1635u16,
+    "minecraft:block.tripwire.detach" => 1636u16,
+    "minecraft:entity.tropical_fish.ambient" => 1637u16,
+    "minecraft:entity.tropical_fish.death" => 1638u16,
+    "minecraft:entity.tropical_fish.flop" => 1639u16,
+    "minecraft:entity.tropical_fish.hurt" => 1640u16,
+    "minecraft:block.tuff.break" => 1641u16,
+    "minecraft:block.tuff.step" => 1642u16,
+    "minecraft:block.tuff.place" => 1643u16,
+    "minecraft:block.tuff.hit" => 1644u16,
+    "minecraft:block.tuff.fall" => 1645u16,
+    "minecraft:block.tuff_bricks.break" => 1646u16,
+    "minecraft:block.tuff_bricks.fall" => 1647u16,
+    "minecraft:block.tuff_bricks.hit" => 1648u16,
+    "minecraft:block.tuff_bricks.place" => 1649u16,
+    "minecraft:block.tuff_bricks.step" => 1650u16,
+    "minecraft:block.polished_tuff.break" => 1651u16,
+    "minecraft:block.polished_tuff.fall" => 1652u16,
+    "minecraft:block.polished_tuff.hit" => 1653u16,
+    "minecraft:block.polished_tuff.place" => 1654u16,
+    "minecraft:block.polished_tuff.step" => 1655u16,
+    "minecraft:entity.turtle.ambient_land" => 1656u16,
+    "minecraft:entity.turtle.death" => 1657u16,
+    "minecraft:entity.turtle.death_baby" => 1658u16,
+    "minecraft:entity.turtle.egg_break" => 1659u16,
+    "minecraft:entity.turtle.egg_crack" => 1660u16,
+    "minecraft:entity.turtle.egg_hatch" => 1661u16,
+    "minecraft:entity.turtle.hurt" => 1662u16,
+    "minecraft:entity.turtle.hurt_baby" => 1663u16,
+    "minecraft:entity.turtle.lay_egg" => 1664u16,
+    "minecraft:entity.turtle.shamble" => 1665u16,
+    "minecraft:entity.turtle.shamble_baby" => 1666u16,
+    "minecraft:entity.turtle.swim" => 1667u16,
+    "minecraft:ui.button.click" => 1668u16,
+    "minecraft:ui.loom.select_pattern" => 1669u16,
+    "minecraft:ui.loom.take_result" => 1670u16,
+    "minecraft:ui.cartography_table.take_result" => 1671u16,
+    "minecraft:ui.stonecutter.take_result" => 1672u16,
+    "minecraft:ui.stonecutter.select_recipe" => 1673u16,
+    "minecraft:ui.toast.challenge_complete" => 1674u16,
+    "minecraft:ui.toast.in" => 1675u16,
+    "minecraft:ui.toast.out" => 1676u16,
+    "minecraft:block.vault.activate" => 1677u16,
+    "minecraft:block.vault.ambient" => 1678u16,
+    "minecraft:block.vault.break" => 1679u16,
+    "minecraft:block.vault.close_shutter" => 1680u16,
+    "minecraft:block.vault.deactivate" => 1681u16,
+    "minecraft:block.vault.eject_item" => 1682u16,
+    "minecraft:block.vault.reject_rewarded_player" => 1683u16,
+    "minecraft:block.vault.fall" => 1684u16,
+    "minecraft:block.vault.hit" => 1685u16,
+    "minecraft:block.vault.insert_item" => 1686u16,
+    "minecraft:block.vault.insert_item_fail" => 1687u16,
+    "minecraft:block.vault.open_shutter" => 1688u16,
+    "minecraft:block.vault.place" => 1689u16,
+    "minecraft:block.vault.step" => 1690u16,
+    "minecraft:entity.vex.ambient" => 1691u16,
+    "minecraft:entity.vex.charge" => 1692u16,
+    "minecraft:entity.vex.death" => 1693u16,
+    "minecraft:entity.vex.hurt" => 1694u16,
+    "minecraft:entity.villager.ambient" => 1695u16,
+    "minecraft:entity.villager.celebrate" => 1696u16,
+    "minecraft:entity.villager.death" => 1697u16,
+    "minecraft:entity.villager.hurt" => 1698u16,
+    "minecraft:entity.villager.no" => 1699u16,
+    "minecraft:entity.villager.trade" => 1700u16,
+    "minecraft:entity.villager.yes" => 1701u16,
+    "minecraft:entity.villager.work_armorer" => 1702u16,
+    "minecraft:entity.villager.work_butcher" => 1703u16,
+    "minecraft:entity.villager.work_cartographer" => 1704u16,
+    "minecraft:entity.villager.work_cleric" => 1705u16,
+    "minecraft:entity.villager.work_farmer" => 1706u16,
+    "minecraft:entity.villager.work_fisherman" => 1707u16,
+    "minecraft:entity.villager.work_fletcher" => 1708u16,
+    "minecraft:entity.villager.work_leatherworker" => 1709u16,
+    "minecraft:entity.villager.work_librarian" => 1710u16,
+    "minecraft:entity.villager.work_mason" => 1711u16,
+    "minecraft:entity.villager.work_shepherd" => 1712u16,
+    "minecraft:entity.villager.work_toolsmith" => 1713u16,
+    "minecraft:entity.villager.work_weaponsmith" => 1714u16,
+    "minecraft:entity.vindicator.ambient" => 1715u16,
+    "minecraft:entity.vindicator.celebrate" => 1716u16,
+    "minecraft:entity.vindicator.death" => 1717u16,
+    "minecraft:entity.vindicator.hurt" => 1718u16,
+    "minecraft:block.vine.break" => 1719u16,
+    "minecraft:block.vine.fall" => 1720u16,
+    "minecraft:block.vine.hit" => 1721u16,
+    "minecraft:block.vine.place" => 1722u16,
+    "minecraft:block.vine.step" => 1723u16,
+    "minecraft:block.lily_pad.place" => 1724u16,
+    "minecraft:entity.wandering_trader.ambient" => 1725u16,
+    "minecraft:entity.wandering_trader.death" => 1726u16,
+    "minecraft:entity.wandering_trader.disappeared" => 1727u16,
+    "minecraft:entity.wandering_trader.drink_milk" => 1728u16,
+    "minecraft:entity.wandering_trader.drink_potion" => 1729u16,
+    "minecraft:entity.wandering_trader.hurt" => 1730u16,
+    "minecraft:entity.wandering_trader.no" => 1731u16,
+    "minecraft:entity.wandering_trader.reappeared" => 1732u16,
+    "minecraft:entity.wandering_trader.trade" => 1733u16,
+    "minecraft:entity.wandering_trader.yes" => 1734u16,
+    "minecraft:entity.warden.agitated" => 1735u16,
+    "minecraft:entity.warden.ambient" => 1736u16,
+    "minecraft:entity.warden.angry" => 1737u16,
+    "minecraft:entity.warden.attack_impact" => 1738u16,
+    "minecraft:entity.warden.death" => 1739u16,
+    "minecraft:entity.warden.dig" => 1740u16,
+    "minecraft:entity.warden.emerge" => 1741u16,
+    "minecraft:entity.warden.heartbeat" => 1742u16,
+    "minecraft:entity.warden.hurt" => 1743u16,
+    "minecraft:entity.warden.listening" => 1744u16,
+    "minecraft:entity.warden.listening_angry" => 1745u16,
+    "minecraft:entity.warden.nearby_close" => 1746u16,
+    "minecraft:entity.warden.nearby_closer" => 1747u16,
+    "minecraft:entity.warden.nearby_closest" => 1748u16,
+    "minecraft:entity.warden.roar" => 1749u16,
+    "minecraft:entity.warden.sniff" => 1750u16,
+    "minecraft:entity.warden.sonic_boom" => 1751u16,
+    "minecraft:entity.warden.sonic_charge" => 1752u16,
+    "minecraft:entity.warden.step" => 1753u16,
+    "minecraft:entity.warden.tendril_clicks" => 1754u16,
+    "minecraft:block.hanging_sign.waxed_interact_fail" => 1755u16,
+    "minecraft:block.sign.waxed_interact_fail" => 1756u16,
+    "minecraft:block.water.ambient" => 1757u16,
+    "minecraft:weather.end_flash" => 1758u16,
+    "minecraft:weather.rain" => 1759u16,
+    "minecraft:weather.rain.above" => 1760u16,
+    "minecraft:block.wet_grass.break" => 1761u16,
+    "minecraft:block.wet_grass.fall" => 1762u16,
+    "minecraft:block.wet_grass.hit" => 1763u16,
+    "minecraft:block.wet_grass.place" => 1764u16,
+    "minecraft:block.wet_grass.step" => 1765u16,
+    "minecraft:block.wet_sponge.break" => 1766u16,
+    "minecraft:block.wet_sponge.dries" => 1767u16,
+    "minecraft:block.wet_sponge.fall" => 1768u16,
+    "minecraft:block.wet_sponge.hit" => 1769u16,
+    "minecraft:block.wet_sponge.place" => 1770u16,
+    "minecraft:block.wet_sponge.step" => 1771u16,
+    "minecraft:entity.wind_charge.wind_burst" => 1772u16,
+    "minecraft:entity.wind_charge.throw" => 1773u16,
+    "minecraft:entity.witch.ambient" => 1774u16,
+    "minecraft:entity.witch.celebrate" => 1775u16,
+    "minecraft:entity.witch.death" => 1776u16,
+    "minecraft:entity.witch.drink" => 1777u16,
+    "minecraft:entity.witch.hurt" => 1778u16,
+    "minecraft:entity.witch.throw" => 1779u16,
+    "minecraft:entity.wither.ambient" => 1780u16,
+    "minecraft:entity.wither.break_block" => 1781u16,
+    "minecraft:entity.wither.death" => 1782u16,
+    "minecraft:entity.wither.hurt" => 1783u16,
+    "minecraft:entity.wither.shoot" => 1784u16,
+    "minecraft:entity.wither_skeleton.ambient" => 1785u16,
+    "minecraft:entity.wither_skeleton.death" => 1786u16,
+    "minecraft:entity.wither_skeleton.hurt" => 1787u16,
+    "minecraft:entity.wither_skeleton.step" => 1788u16,
+    "minecraft:entity.wither.spawn" => 1789u16,
+    "minecraft:item.wolf_armor.break" => 1790u16,
+    "minecraft:entity.baby_wolf.ambient" => 1791u16,
+    "minecraft:item.wolf_armor.crack" => 1792u16,
+    "minecraft:item.wolf_armor.damage" => 1793u16,
+    "minecraft:item.wolf_armor.repair" => 1794u16,
+    "minecraft:entity.baby_wolf.death" => 1795u16,
+    "minecraft:entity.baby_wolf.growl" => 1796u16,
+    "minecraft:entity.baby_wolf.hurt" => 1797u16,
+    "minecraft:entity.baby_wolf.pant" => 1798u16,
+    "minecraft:entity.wolf.shake" => 1799u16,
+    "minecraft:entity.wolf.step" => 1800u16,
+    "minecraft:entity.baby_wolf.step" => 1801u16,
+    "minecraft:entity.baby_wolf.whine" => 1802u16,
+    "minecraft:entity.wolf.ambient" => 1803u16,
+    "minecraft:entity.wolf.death" => 1804u16,
+    "minecraft:entity.wolf.growl" => 1805u16,
+    "minecraft:entity.wolf.hurt" => 1806u16,
+    "minecraft:entity.wolf.pant" => 1807u16,
+    "minecraft:entity.wolf.whine" => 1808u16,
+    "minecraft:entity.wolf_puglin.ambient" => 1809u16,
+    "minecraft:entity.wolf_puglin.death" => 1810u16,
+    "minecraft:entity.wolf_puglin.growl" => 1811u16,
+    "minecraft:entity.wolf_puglin.hurt" => 1812u16,
+    "minecraft:entity.wolf_puglin.pant" => 1813u16,
+    "minecraft:entity.wolf_puglin.whine" => 1814u16,
+    "minecraft:entity.wolf_sad.ambient" => 1815u16,
+    "minecraft:entity.wolf_sad.death" => 1816u16,
+    "minecraft:entity.wolf_sad.growl" => 1817u16,
+    "minecraft:entity.wolf_sad.hurt" => 1818u16,
+    "minecraft:entity.wolf_sad.pant" => 1819u16,
+    "minecraft:entity.wolf_sad.whine" => 1820u16,
+    "minecraft:entity.wolf_angry.ambient" => 1821u16,
+    "minecraft:entity.wolf_angry.death" => 1822u16,
+    "minecraft:entity.wolf_angry.growl" => 1823u16,
+    "minecraft:entity.wolf_angry.hurt" => 1824u16,
+    "minecraft:entity.wolf_angry.pant" => 1825u16,
+    "minecraft:entity.wolf_angry.whine" => 1826u16,
+    "minecraft:entity.wolf_grumpy.ambient" => 1827u16,
+    "minecraft:entity.wolf_grumpy.death" => 1828u16,
+    "minecraft:entity.wolf_grumpy.growl" => 1829u16,
+    "minecraft:entity.wolf_grumpy.hurt" => 1830u16,
+    "minecraft:entity.wolf_grumpy.pant" => 1831u16,
+    "minecraft:entity.wolf_grumpy.whine" => 1832u16,
+    "minecraft:entity.wolf_big.ambient" => 1833u16,
+    "minecraft:entity.wolf_big.death" => 1834u16,
+    "minecraft:entity.wolf_big.growl" => 1835u16,
+    "minecraft:entity.wolf_big.hurt" => 1836u16,
+    "minecraft:entity.wolf_big.pant" => 1837u16,
+    "minecraft:entity.wolf_big.whine" => 1838u16,
+    "minecraft:entity.wolf_cute.ambient" => 1839u16,
+    "minecraft:entity.wolf_cute.death" => 1840u16,
+    "minecraft:entity.wolf_cute.growl" => 1841u16,
+    "minecraft:entity.wolf_cute.hurt" => 1842u16,
+    "minecraft:entity.wolf_cute.pant" => 1843u16,
+    "minecraft:entity.wolf_cute.whine" => 1844u16,
+    "minecraft:block.wooden_door.close" => 1845u16,
+    "minecraft:block.wooden_door.open" => 1846u16,
+    "minecraft:block.wooden_trapdoor.close" => 1847u16,
+    "minecraft:block.wooden_trapdoor.open" => 1848u16,
+    "minecraft:block.wooden_button.click_off" => 1849u16,
+    "minecraft:block.wooden_button.click_on" => 1850u16,
+    "minecraft:block.wooden_pressure_plate.click_off" => 1851u16,
+    "minecraft:block.wooden_pressure_plate.click_on" => 1852u16,
+    "minecraft:block.wood.break" => 1853u16,
+    "minecraft:block.wood.fall" => 1854u16,
+    "minecraft:block.wood.hit" => 1855u16,
+    "minecraft:block.wood.place" => 1856u16,
+    "minecraft:block.wood.step" => 1857u16,
+    "minecraft:block.wool.break" => 1858u16,
+    "minecraft:block.wool.fall" => 1859u16,
+    "minecraft:block.wool.hit" => 1860u16,
+    "minecraft:block.wool.place" => 1861u16,
+    "minecraft:block.wool.step" => 1862u16,
+    "minecraft:entity.zoglin.ambient" => 1863u16,
+    "minecraft:entity.zoglin.angry" => 1864u16,
+    "minecraft:entity.zoglin.attack" => 1865u16,
+    "minecraft:entity.zoglin.death" => 1866u16,
+    "minecraft:entity.zoglin.hurt" => 1867u16,
+    "minecraft:entity.zoglin.step" => 1868u16,
+    "minecraft:entity.zombie.ambient" => 1869u16,
+    "minecraft:entity.zombie.attack_wooden_door" => 1870u16,
+    "minecraft:entity.zombie.attack_iron_door" => 1871u16,
+    "minecraft:entity.zombie.break_wooden_door" => 1872u16,
+    "minecraft:entity.zombie.converted_to_drowned" => 1873u16,
+    "minecraft:entity.zombie.death" => 1874u16,
+    "minecraft:entity.zombie.destroy_egg" => 1875u16,
+    "minecraft:entity.zombie_horse.ambient" => 1876u16,
+    "minecraft:entity.zombie_horse.angry" => 1877u16,
+    "minecraft:entity.zombie_horse.death" => 1878u16,
+    "minecraft:entity.zombie_horse.eat" => 1879u16,
+    "minecraft:entity.zombie_horse.hurt" => 1880u16,
+    "minecraft:entity.zombie.hurt" => 1881u16,
+    "minecraft:entity.zombie.infect" => 1882u16,
+    "minecraft:entity.zombie_nautilus.ambient" => 1883u16,
+    "minecraft:entity.zombie_nautilus.ambient_land" => 1884u16,
+    "minecraft:entity.zombie_nautilus.dash" => 1885u16,
+    "minecraft:entity.zombie_nautilus.dash_land" => 1886u16,
+    "minecraft:entity.zombie_nautilus.dash_ready" => 1887u16,
+    "minecraft:entity.zombie_nautilus.dash_ready_land" => 1888u16,
+    "minecraft:entity.zombie_nautilus.death" => 1889u16,
+    "minecraft:entity.zombie_nautilus.death_land" => 1890u16,
+    "minecraft:entity.zombie_nautilus.eat" => 1891u16,
+    "minecraft:entity.zombie_nautilus.hurt" => 1892u16,
+    "minecraft:entity.zombie_nautilus.hurt_land" => 1893u16,
+    "minecraft:entity.zombie_nautilus.swim" => 1894u16,
+    "minecraft:entity.zombified_piglin.ambient" => 1895u16,
+    "minecraft:entity.zombified_piglin.angry" => 1896u16,
+    "minecraft:entity.zombified_piglin.death" => 1897u16,
+    "minecraft:entity.zombified_piglin.hurt" => 1898u16,
+    "minecraft:entity.zombie.step" => 1899u16,
+    "minecraft:entity.zombie_villager.ambient" => 1900u16,
+    "minecraft:entity.zombie_villager.converted" => 1901u16,
+    "minecraft:entity.zombie_villager.cure" => 1902u16,
+    "minecraft:entity.zombie_villager.death" => 1903u16,
+    "minecraft:entity.zombie_villager.hurt" => 1904u16,
+    "minecraft:entity.zombie_villager.step" => 1905u16,
+    "minecraft:event.mob_effect.bad_omen" => 1906u16,
+    "minecraft:event.mob_effect.trial_omen" => 1907u16,
+    "minecraft:event.mob_effect.raid_omen" => 1908u16,
+    "minecraft:item.saddle.unequip" => 1909u16,
+    "minecraft:item.nautilus_saddle_underwater_equip" => 1910u16,
+    "minecraft:item.nautilus_saddle_equip" => 1911u16,
+    "minecraft:block.sulfur.break" => 1912u16,
+    "minecraft:block.sulfur.step" => 1913u16,
+    "minecraft:block.sulfur.place" => 1914u16,
+    "minecraft:block.sulfur.hit" => 1915u16,
+    "minecraft:block.sulfur.fall" => 1916u16,
+    "minecraft:block.potent_sulfur.break" => 1917u16,
+    "minecraft:block.potent_sulfur.step" => 1918u16,
+    "minecraft:block.potent_sulfur.place" => 1919u16,
+    "minecraft:block.potent_sulfur.hit" => 1920u16,
+    "minecraft:block.potent_sulfur.fall" => 1921u16,
+    "minecraft:block.potent_sulfur.geyser_eruption" => 1922u16,
+    "minecraft:block.potent_sulfur.geyser_eruption_active" => 1923u16,
+    "minecraft:block.potent_sulfur.geyser_continuous_eruption" => 1924u16,
+    "minecraft:block.potent_sulfur.geyser_continuous_eruption_active" => 1925u16,
+    "minecraft:block.cinnabar.break" => 1926u16,
+    "minecraft:block.cinnabar.step" => 1927u16,
+    "minecraft:block.cinnabar.place" => 1928u16,
+    "minecraft:block.cinnabar.hit" => 1929u16,
+    "minecraft:block.cinnabar.fall" => 1930u16,
+    "minecraft:entity.sulfur_cube.absorb" => 1931u16,
+    "minecraft:entity.sulfur_cube.bounce" => 1932u16,
+    "minecraft:entity.sulfur_cube.death" => 1933u16,
+    "minecraft:entity.sulfur_cube.eject" => 1934u16,
+    "minecraft:entity.sulfur_cube.hurt" => 1935u16,
+    "minecraft:entity.sulfur_cube.jump" => 1936u16,
+    "minecraft:entity.sulfur_cube.regular.hit" => 1937u16,
+    "minecraft:entity.sulfur_cube.regular.push" => 1938u16,
+    "minecraft:entity.sulfur_cube.bouncy.hit" => 1939u16,
+    "minecraft:entity.sulfur_cube.bouncy.push" => 1940u16,
+    "minecraft:entity.sulfur_cube.slow_bouncy.hit" => 1941u16,
+    "minecraft:entity.sulfur_cube.slow_bouncy.push" => 1942u16,
+    "minecraft:entity.sulfur_cube.slow_flat.hit" => 1943u16,
+    "minecraft:entity.sulfur_cube.slow_flat.push" => 1944u16,
+    "minecraft:entity.sulfur_cube.fast_flat.hit" => 1945u16,
+    "minecraft:entity.sulfur_cube.fast_flat.push" => 1946u16,
+    "minecraft:entity.sulfur_cube.light.hit" => 1947u16,
+    "minecraft:entity.sulfur_cube.light.push" => 1948u16,
+    "minecraft:entity.sulfur_cube.fast_sliding.hit" => 1949u16,
+    "minecraft:entity.sulfur_cube.fast_sliding.push" => 1950u16,
+    "minecraft:entity.sulfur_cube.slow_sliding.hit" => 1951u16,
+    "minecraft:entity.sulfur_cube.slow_sliding.push" => 1952u16,
+    "minecraft:entity.sulfur_cube.sticky.hit" => 1953u16,
+    "minecraft:entity.sulfur_cube.sticky.push" => 1954u16,
+    "minecraft:entity.sulfur_cube.high_resistance.hit" => 1955u16,
+    "minecraft:entity.sulfur_cube.high_resistance.push" => 1956u16,
+    "minecraft:entity.sulfur_cube.explosive.hit" => 1957u16,
+    "minecraft:entity.sulfur_cube.explosive.push" => 1958u16,
+    "minecraft:entity.sulfur_cube.hot.hit" => 1959u16,
+    "minecraft:entity.sulfur_cube.hot.push" => 1960u16,
+    "minecraft:entity.sulfur_cube.squish" => 1961u16,
+    "minecraft:block.potent_sulfur.noxious_gas" => 1962u16,
+    "minecraft:entity.small_sulfur_cube.death" => 1963u16,
+    "minecraft:entity.small_sulfur_cube.hurt" => 1964u16,
+    "minecraft:entity.small_sulfur_cube.jump" => 1965u16,
+    "minecraft:entity.small_sulfur_cube.squish" => 1966u16,
+    "minecraft:entity.small_sulfur_cube.eat" => 1967u16,
+};
+
+/// `minecraft:sound_event` — element names indexed by registry id (id == index).
+pub static SOUND_EVENT_BY_ID: &[&str] = &[
+    "minecraft:entity.allay.ambient_with_item",         // 0
+    "minecraft:entity.allay.ambient_without_item",      // 1
+    "minecraft:entity.allay.death",                     // 2
+    "minecraft:entity.allay.hurt",                      // 3
+    "minecraft:entity.allay.item_given",                // 4
+    "minecraft:entity.allay.item_taken",                // 5
+    "minecraft:entity.allay.item_thrown",               // 6
+    "minecraft:ambient.cave",                           // 7
+    "minecraft:ambient.basalt_deltas.additions",        // 8
+    "minecraft:ambient.basalt_deltas.loop",             // 9
+    "minecraft:ambient.basalt_deltas.mood",             // 10
+    "minecraft:ambient.crimson_forest.additions",       // 11
+    "minecraft:ambient.crimson_forest.loop",            // 12
+    "minecraft:ambient.crimson_forest.mood",            // 13
+    "minecraft:ambient.nether_wastes.additions",        // 14
+    "minecraft:ambient.nether_wastes.loop",             // 15
+    "minecraft:ambient.nether_wastes.mood",             // 16
+    "minecraft:ambient.soul_sand_valley.additions",     // 17
+    "minecraft:ambient.soul_sand_valley.loop",          // 18
+    "minecraft:ambient.soul_sand_valley.mood",          // 19
+    "minecraft:ambient.warped_forest.additions",        // 20
+    "minecraft:ambient.warped_forest.loop",             // 21
+    "minecraft:ambient.warped_forest.mood",             // 22
+    "minecraft:ambient.underwater.enter",               // 23
+    "minecraft:ambient.underwater.exit",                // 24
+    "minecraft:ambient.underwater.loop",                // 25
+    "minecraft:ambient.underwater.loop.additions",      // 26
+    "minecraft:ambient.underwater.loop.additions.rare", // 27
+    "minecraft:ambient.underwater.loop.additions.ultra_rare", // 28
+    "minecraft:block.amethyst_block.break",             // 29
+    "minecraft:block.amethyst_block.chime",             // 30
+    "minecraft:block.amethyst_block.fall",              // 31
+    "minecraft:block.amethyst_block.hit",               // 32
+    "minecraft:block.amethyst_block.place",             // 33
+    "minecraft:block.amethyst_block.resonate",          // 34
+    "minecraft:block.amethyst_block.step",              // 35
+    "minecraft:block.amethyst_cluster.break",           // 36
+    "minecraft:block.amethyst_cluster.fall",            // 37
+    "minecraft:block.amethyst_cluster.hit",             // 38
+    "minecraft:block.amethyst_cluster.place",           // 39
+    "minecraft:block.amethyst_cluster.step",            // 40
+    "minecraft:block.ancient_debris.break",             // 41
+    "minecraft:block.ancient_debris.step",              // 42
+    "minecraft:block.ancient_debris.place",             // 43
+    "minecraft:block.ancient_debris.hit",               // 44
+    "minecraft:block.ancient_debris.fall",              // 45
+    "minecraft:block.anvil.break",                      // 46
+    "minecraft:block.anvil.destroy",                    // 47
+    "minecraft:block.anvil.fall",                       // 48
+    "minecraft:block.anvil.hit",                        // 49
+    "minecraft:block.anvil.land",                       // 50
+    "minecraft:block.anvil.place",                      // 51
+    "minecraft:block.anvil.step",                       // 52
+    "minecraft:block.anvil.use",                        // 53
+    "minecraft:entity.armadillo.eat",                   // 54
+    "minecraft:entity.armadillo.hurt",                  // 55
+    "minecraft:entity.armadillo.hurt_reduced",          // 56
+    "minecraft:entity.armadillo.ambient",               // 57
+    "minecraft:entity.armadillo.step",                  // 58
+    "minecraft:entity.armadillo.death",                 // 59
+    "minecraft:entity.armadillo.roll",                  // 60
+    "minecraft:entity.armadillo.land",                  // 61
+    "minecraft:entity.armadillo.scute_drop",            // 62
+    "minecraft:entity.armadillo.unroll_finish",         // 63
+    "minecraft:entity.armadillo.peek",                  // 64
+    "minecraft:entity.armadillo.unroll_start",          // 65
+    "minecraft:entity.armadillo.brush",                 // 66
+    "minecraft:item.armor.equip_chain",                 // 67
+    "minecraft:item.armor.equip_diamond",               // 68
+    "minecraft:item.armor.equip_elytra",                // 69
+    "minecraft:item.armor.equip_generic",               // 70
+    "minecraft:item.armor.equip_gold",                  // 71
+    "minecraft:item.armor.equip_iron",                  // 72
+    "minecraft:item.armor.equip_leather",               // 73
+    "minecraft:item.armor.equip_copper",                // 74
+    "minecraft:item.armor.equip_netherite",             // 75
+    "minecraft:item.armor.equip_turtle",                // 76
+    "minecraft:item.armor.equip_wolf",                  // 77
+    "minecraft:item.armor.unequip_wolf",                // 78
+    "minecraft:item.armor.equip_nautilus",              // 79
+    "minecraft:item.armor.unequip_nautilus",            // 80
+    "minecraft:entity.armor_stand.break",               // 81
+    "minecraft:entity.armor_stand.fall",                // 82
+    "minecraft:entity.armor_stand.hit",                 // 83
+    "minecraft:entity.armor_stand.place",               // 84
+    "minecraft:entity.arrow.hit",                       // 85
+    "minecraft:entity.arrow.hit_player",                // 86
+    "minecraft:entity.arrow.shoot",                     // 87
+    "minecraft:item.axe.strip",                         // 88
+    "minecraft:item.axe.scrape",                        // 89
+    "minecraft:item.axe.wax_off",                       // 90
+    "minecraft:entity.axolotl.attack",                  // 91
+    "minecraft:entity.axolotl.death",                   // 92
+    "minecraft:entity.axolotl.hurt",                    // 93
+    "minecraft:entity.axolotl.idle_air",                // 94
+    "minecraft:entity.axolotl.idle_water",              // 95
+    "minecraft:entity.axolotl.splash",                  // 96
+    "minecraft:entity.axolotl.swim",                    // 97
+    "minecraft:block.azalea.break",                     // 98
+    "minecraft:block.azalea.fall",                      // 99
+    "minecraft:block.azalea.hit",                       // 100
+    "minecraft:block.azalea.place",                     // 101
+    "minecraft:block.azalea.step",                      // 102
+    "minecraft:block.azalea_leaves.break",              // 103
+    "minecraft:block.azalea_leaves.fall",               // 104
+    "minecraft:block.azalea_leaves.hit",                // 105
+    "minecraft:block.azalea_leaves.place",              // 106
+    "minecraft:block.azalea_leaves.step",               // 107
+    "minecraft:entity.baby_nautilus.ambient",           // 108
+    "minecraft:entity.baby_nautilus.ambient_land",      // 109
+    "minecraft:entity.baby_nautilus.death",             // 110
+    "minecraft:entity.baby_nautilus.death_land",        // 111
+    "minecraft:entity.baby_nautilus.eat",               // 112
+    "minecraft:entity.baby_nautilus.hurt",              // 113
+    "minecraft:entity.baby_nautilus.hurt_land",         // 114
+    "minecraft:entity.nautilus.riding",                 // 115
+    "minecraft:entity.baby_nautilus.swim",              // 116
+    "minecraft:block.bamboo.break",                     // 117
+    "minecraft:block.bamboo.fall",                      // 118
+    "minecraft:block.bamboo.hit",                       // 119
+    "minecraft:block.bamboo.place",                     // 120
+    "minecraft:block.bamboo.step",                      // 121
+    "minecraft:block.bamboo_sapling.break",             // 122
+    "minecraft:block.bamboo_sapling.hit",               // 123
+    "minecraft:block.bamboo_sapling.place",             // 124
+    "minecraft:block.bamboo_wood.break",                // 125
+    "minecraft:block.bamboo_wood.fall",                 // 126
+    "minecraft:block.bamboo_wood.hit",                  // 127
+    "minecraft:block.bamboo_wood.place",                // 128
+    "minecraft:block.bamboo_wood.step",                 // 129
+    "minecraft:block.bamboo_wood_door.close",           // 130
+    "minecraft:block.bamboo_wood_door.open",            // 131
+    "minecraft:block.bamboo_wood_trapdoor.close",       // 132
+    "minecraft:block.bamboo_wood_trapdoor.open",        // 133
+    "minecraft:block.bamboo_wood_button.click_off",     // 134
+    "minecraft:block.bamboo_wood_button.click_on",      // 135
+    "minecraft:block.bamboo_wood_pressure_plate.click_off", // 136
+    "minecraft:block.bamboo_wood_pressure_plate.click_on", // 137
+    "minecraft:block.bamboo_wood_fence_gate.close",     // 138
+    "minecraft:block.bamboo_wood_fence_gate.open",      // 139
+    "minecraft:block.barrel.close",                     // 140
+    "minecraft:block.barrel.open",                      // 141
+    "minecraft:block.basalt.break",                     // 142
+    "minecraft:block.basalt.step",                      // 143
+    "minecraft:block.basalt.place",                     // 144
+    "minecraft:block.basalt.hit",                       // 145
+    "minecraft:block.basalt.fall",                      // 146
+    "minecraft:entity.bat.ambient",                     // 147
+    "minecraft:entity.bat.death",                       // 148
+    "minecraft:entity.bat.hurt",                        // 149
+    "minecraft:entity.bat.loop",                        // 150
+    "minecraft:entity.bat.takeoff",                     // 151
+    "minecraft:block.beacon.activate",                  // 152
+    "minecraft:block.beacon.ambient",                   // 153
+    "minecraft:block.beacon.deactivate",                // 154
+    "minecraft:block.beacon.power_select",              // 155
+    "minecraft:entity.bee.death",                       // 156
+    "minecraft:entity.bee.hurt",                        // 157
+    "minecraft:entity.bee.loop_aggressive",             // 158
+    "minecraft:entity.bee.loop",                        // 159
+    "minecraft:entity.bee.sting",                       // 160
+    "minecraft:entity.bee.pollinate",                   // 161
+    "minecraft:block.beehive.drip",                     // 162
+    "minecraft:block.beehive.enter",                    // 163
+    "minecraft:block.beehive.exit",                     // 164
+    "minecraft:block.beehive.shear",                    // 165
+    "minecraft:block.beehive.work",                     // 166
+    "minecraft:block.bell.use",                         // 167
+    "minecraft:block.bell.resonate",                    // 168
+    "minecraft:block.big_dripleaf.break",               // 169
+    "minecraft:block.big_dripleaf.fall",                // 170
+    "minecraft:block.big_dripleaf.hit",                 // 171
+    "minecraft:block.big_dripleaf.place",               // 172
+    "minecraft:block.big_dripleaf.step",                // 173
+    "minecraft:entity.blaze.ambient",                   // 174
+    "minecraft:entity.blaze.burn",                      // 175
+    "minecraft:entity.blaze.death",                     // 176
+    "minecraft:entity.blaze.hurt",                      // 177
+    "minecraft:entity.blaze.shoot",                     // 178
+    "minecraft:entity.boat.paddle_land",                // 179
+    "minecraft:entity.boat.paddle_water",               // 180
+    "minecraft:entity.bogged.ambient",                  // 181
+    "minecraft:entity.bogged.death",                    // 182
+    "minecraft:entity.bogged.hurt",                     // 183
+    "minecraft:entity.bogged.shear",                    // 184
+    "minecraft:entity.bogged.step",                     // 185
+    "minecraft:block.bone_block.break",                 // 186
+    "minecraft:block.bone_block.fall",                  // 187
+    "minecraft:block.bone_block.hit",                   // 188
+    "minecraft:block.bone_block.place",                 // 189
+    "minecraft:block.bone_block.step",                  // 190
+    "minecraft:item.bone_meal.use",                     // 191
+    "minecraft:item.book.page_turn",                    // 192
+    "minecraft:item.book.put",                          // 193
+    "minecraft:block.blastfurnace.fire_crackle",        // 194
+    "minecraft:item.bottle.empty",                      // 195
+    "minecraft:item.bottle.fill",                       // 196
+    "minecraft:item.bottle.fill_dragonbreath",          // 197
+    "minecraft:entity.breeze.charge",                   // 198
+    "minecraft:entity.breeze.deflect",                  // 199
+    "minecraft:entity.breeze.inhale",                   // 200
+    "minecraft:entity.breeze.idle_ground",              // 201
+    "minecraft:entity.breeze.idle_air",                 // 202
+    "minecraft:entity.breeze.shoot",                    // 203
+    "minecraft:entity.breeze.jump",                     // 204
+    "minecraft:entity.breeze.land",                     // 205
+    "minecraft:entity.breeze.slide",                    // 206
+    "minecraft:entity.breeze.death",                    // 207
+    "minecraft:entity.breeze.hurt",                     // 208
+    "minecraft:entity.breeze.whirl",                    // 209
+    "minecraft:entity.breeze.wind_burst",               // 210
+    "minecraft:block.brewing_stand.brew",               // 211
+    "minecraft:item.brush.brushing.generic",            // 212
+    "minecraft:item.brush.brushing.sand",               // 213
+    "minecraft:item.brush.brushing.gravel",             // 214
+    "minecraft:item.brush.brushing.sand.complete",      // 215
+    "minecraft:item.brush.brushing.gravel.complete",    // 216
+    "minecraft:block.bubble_column.bubble_pop",         // 217
+    "minecraft:block.bubble_column.upwards_ambient",    // 218
+    "minecraft:block.bubble_column.upwards_inside",     // 219
+    "minecraft:block.bubble_column.whirlpool_ambient",  // 220
+    "minecraft:block.bubble_column.whirlpool_inside",   // 221
+    "minecraft:ui.hud.bubble_pop",                      // 222
+    "minecraft:item.bucket.empty",                      // 223
+    "minecraft:item.bucket.empty_axolotl",              // 224
+    "minecraft:item.bucket.empty_fish",                 // 225
+    "minecraft:item.bucket.empty_lava",                 // 226
+    "minecraft:item.bucket.empty_powder_snow",          // 227
+    "minecraft:item.bucket.empty_sulfur_cube",          // 228
+    "minecraft:item.bucket.empty_tadpole",              // 229
+    "minecraft:item.bucket.fill",                       // 230
+    "minecraft:item.bucket.fill_axolotl",               // 231
+    "minecraft:item.bucket.fill_fish",                  // 232
+    "minecraft:item.bucket.fill_lava",                  // 233
+    "minecraft:item.bucket.fill_powder_snow",           // 234
+    "minecraft:item.bucket.fill_sulfur_cube",           // 235
+    "minecraft:item.bucket.fill_tadpole",               // 236
+    "minecraft:item.bundle.drop_contents",              // 237
+    "minecraft:item.bundle.insert",                     // 238
+    "minecraft:item.bundle.insert_fail",                // 239
+    "minecraft:item.bundle.remove_one",                 // 240
+    "minecraft:block.cactus_flower.break",              // 241
+    "minecraft:block.cactus_flower.place",              // 242
+    "minecraft:block.cake.add_candle",                  // 243
+    "minecraft:block.calcite.break",                    // 244
+    "minecraft:block.calcite.step",                     // 245
+    "minecraft:block.calcite.place",                    // 246
+    "minecraft:block.calcite.hit",                      // 247
+    "minecraft:block.calcite.fall",                     // 248
+    "minecraft:entity.camel_husk.ambient",              // 249
+    "minecraft:entity.camel_husk.dash",                 // 250
+    "minecraft:entity.camel_husk.dash_ready",           // 251
+    "minecraft:entity.camel_husk.death",                // 252
+    "minecraft:entity.camel_husk.eat",                  // 253
+    "minecraft:entity.camel_husk.hurt",                 // 254
+    "minecraft:entity.camel_husk.saddle",               // 255
+    "minecraft:entity.camel_husk.sit",                  // 256
+    "minecraft:entity.camel_husk.stand",                // 257
+    "minecraft:entity.camel_husk.step",                 // 258
+    "minecraft:entity.camel_husk.step_sand",            // 259
+    "minecraft:entity.camel.ambient",                   // 260
+    "minecraft:entity.camel.dash",                      // 261
+    "minecraft:entity.camel.dash_ready",                // 262
+    "minecraft:entity.camel.death",                     // 263
+    "minecraft:entity.camel.eat",                       // 264
+    "minecraft:entity.camel.hurt",                      // 265
+    "minecraft:entity.camel.saddle",                    // 266
+    "minecraft:entity.camel.sit",                       // 267
+    "minecraft:entity.camel.stand",                     // 268
+    "minecraft:entity.camel.step",                      // 269
+    "minecraft:entity.camel.step_sand",                 // 270
+    "minecraft:block.campfire.crackle",                 // 271
+    "minecraft:block.candle.ambient",                   // 272
+    "minecraft:block.candle.break",                     // 273
+    "minecraft:block.candle.extinguish",                // 274
+    "minecraft:block.candle.fall",                      // 275
+    "minecraft:block.candle.hit",                       // 276
+    "minecraft:block.candle.place",                     // 277
+    "minecraft:block.candle.step",                      // 278
+    "minecraft:entity.baby_cat.ambient",                // 279
+    "minecraft:entity.baby_cat.stray_ambient",          // 280
+    "minecraft:entity.baby_cat.death",                  // 281
+    "minecraft:entity.baby_cat.eat",                    // 282
+    "minecraft:entity.baby_cat.hiss",                   // 283
+    "minecraft:entity.baby_cat.beg_for_food",           // 284
+    "minecraft:entity.baby_cat.hurt",                   // 285
+    "minecraft:entity.baby_cat.purr",                   // 286
+    "minecraft:entity.baby_cat.purreow",                // 287
+    "minecraft:entity.cat.ambient",                     // 288
+    "minecraft:entity.cat.stray_ambient",               // 289
+    "minecraft:entity.cat.hiss",                        // 290
+    "minecraft:entity.cat.hurt",                        // 291
+    "minecraft:entity.cat.death",                       // 292
+    "minecraft:entity.cat.eat",                         // 293
+    "minecraft:entity.cat.beg_for_food",                // 294
+    "minecraft:entity.cat.purr",                        // 295
+    "minecraft:entity.cat.purreow",                     // 296
+    "minecraft:entity.cat_royal.ambient",               // 297
+    "minecraft:entity.cat_royal.stray_ambient",         // 298
+    "minecraft:entity.cat_royal.hiss",                  // 299
+    "minecraft:entity.cat_royal.hurt",                  // 300
+    "minecraft:entity.cat_royal.death",                 // 301
+    "minecraft:entity.cat_royal.eat",                   // 302
+    "minecraft:entity.cat_royal.beg_for_food",          // 303
+    "minecraft:entity.cat_royal.purr",                  // 304
+    "minecraft:entity.cat_royal.purreow",               // 305
+    "minecraft:block.cave_vines.break",                 // 306
+    "minecraft:block.cave_vines.fall",                  // 307
+    "minecraft:block.cave_vines.hit",                   // 308
+    "minecraft:block.cave_vines.place",                 // 309
+    "minecraft:block.cave_vines.step",                  // 310
+    "minecraft:block.cave_vines.pick_berries",          // 311
+    "minecraft:block.chain.break",                      // 312
+    "minecraft:block.chain.fall",                       // 313
+    "minecraft:block.chain.hit",                        // 314
+    "minecraft:block.chain.place",                      // 315
+    "minecraft:block.chain.step",                       // 316
+    "minecraft:block.cherry_wood.break",                // 317
+    "minecraft:block.cherry_wood.fall",                 // 318
+    "minecraft:block.cherry_wood.hit",                  // 319
+    "minecraft:block.cherry_wood.place",                // 320
+    "minecraft:block.cherry_wood.step",                 // 321
+    "minecraft:block.cherry_sapling.break",             // 322
+    "minecraft:block.cherry_sapling.fall",              // 323
+    "minecraft:block.cherry_sapling.hit",               // 324
+    "minecraft:block.cherry_sapling.place",             // 325
+    "minecraft:block.cherry_sapling.step",              // 326
+    "minecraft:block.cherry_leaves.break",              // 327
+    "minecraft:block.cherry_leaves.fall",               // 328
+    "minecraft:block.cherry_leaves.hit",                // 329
+    "minecraft:block.cherry_leaves.place",              // 330
+    "minecraft:block.cherry_leaves.step",               // 331
+    "minecraft:block.cherry_wood_hanging_sign.step",    // 332
+    "minecraft:block.cherry_wood_hanging_sign.break",   // 333
+    "minecraft:block.cherry_wood_hanging_sign.fall",    // 334
+    "minecraft:block.cherry_wood_hanging_sign.hit",     // 335
+    "minecraft:block.cherry_wood_hanging_sign.place",   // 336
+    "minecraft:block.cherry_wood_door.close",           // 337
+    "minecraft:block.cherry_wood_door.open",            // 338
+    "minecraft:block.cherry_wood_trapdoor.close",       // 339
+    "minecraft:block.cherry_wood_trapdoor.open",        // 340
+    "minecraft:block.cherry_wood_button.click_off",     // 341
+    "minecraft:block.cherry_wood_button.click_on",      // 342
+    "minecraft:block.cherry_wood_pressure_plate.click_off", // 343
+    "minecraft:block.cherry_wood_pressure_plate.click_on", // 344
+    "minecraft:block.cherry_wood_fence_gate.close",     // 345
+    "minecraft:block.cherry_wood_fence_gate.open",      // 346
+    "minecraft:block.chest.close",                      // 347
+    "minecraft:block.chest.locked",                     // 348
+    "minecraft:block.chest.open",                       // 349
+    "minecraft:entity.baby_chicken.ambient",            // 350
+    "minecraft:entity.baby_chicken.death",              // 351
+    "minecraft:entity.chicken.egg",                     // 352
+    "minecraft:entity.baby_chicken.hurt",               // 353
+    "minecraft:entity.chicken.step",                    // 354
+    "minecraft:entity.baby_chicken.step",               // 355
+    "minecraft:entity.chicken.ambient",                 // 356
+    "minecraft:entity.chicken.hurt",                    // 357
+    "minecraft:entity.chicken.death",                   // 358
+    "minecraft:entity.chicken_picky.ambient",           // 359
+    "minecraft:entity.chicken_picky.hurt",              // 360
+    "minecraft:entity.chicken_picky.death",             // 361
+    "minecraft:block.chiseled_bookshelf.break",         // 362
+    "minecraft:block.chiseled_bookshelf.fall",          // 363
+    "minecraft:block.chiseled_bookshelf.hit",           // 364
+    "minecraft:block.chiseled_bookshelf.insert",        // 365
+    "minecraft:block.chiseled_bookshelf.insert.enchanted", // 366
+    "minecraft:block.chiseled_bookshelf.step",          // 367
+    "minecraft:block.chiseled_bookshelf.pickup",        // 368
+    "minecraft:block.chiseled_bookshelf.pickup.enchanted", // 369
+    "minecraft:block.chiseled_bookshelf.place",         // 370
+    "minecraft:block.chorus_flower.death",              // 371
+    "minecraft:block.chorus_flower.grow",               // 372
+    "minecraft:item.chorus_fruit.teleport",             // 373
+    "minecraft:block.cobweb.break",                     // 374
+    "minecraft:block.cobweb.step",                      // 375
+    "minecraft:block.cobweb.place",                     // 376
+    "minecraft:block.cobweb.hit",                       // 377
+    "minecraft:block.cobweb.fall",                      // 378
+    "minecraft:entity.cod.ambient",                     // 379
+    "minecraft:entity.cod.death",                       // 380
+    "minecraft:entity.cod.flop",                        // 381
+    "minecraft:entity.cod.hurt",                        // 382
+    "minecraft:block.comparator.click",                 // 383
+    "minecraft:block.composter.empty",                  // 384
+    "minecraft:block.composter.fill",                   // 385
+    "minecraft:block.composter.fill_success",           // 386
+    "minecraft:block.composter.ready",                  // 387
+    "minecraft:block.conduit.activate",                 // 388
+    "minecraft:block.conduit.ambient",                  // 389
+    "minecraft:block.conduit.ambient.short",            // 390
+    "minecraft:block.conduit.attack.target",            // 391
+    "minecraft:block.conduit.deactivate",               // 392
+    "minecraft:block.copper_bulb.break",                // 393
+    "minecraft:block.copper_bulb.step",                 // 394
+    "minecraft:block.copper_bulb.place",                // 395
+    "minecraft:block.copper_bulb.hit",                  // 396
+    "minecraft:block.copper_bulb.fall",                 // 397
+    "minecraft:block.copper_bulb.turn_on",              // 398
+    "minecraft:block.copper_bulb.turn_off",             // 399
+    "minecraft:block.copper.break",                     // 400
+    "minecraft:block.copper.step",                      // 401
+    "minecraft:block.copper.place",                     // 402
+    "minecraft:block.copper.hit",                       // 403
+    "minecraft:block.copper.fall",                      // 404
+    "minecraft:block.copper_chest.close",               // 405
+    "minecraft:block.copper_chest.open",                // 406
+    "minecraft:block.copper_chest_weathered.close",     // 407
+    "minecraft:block.copper_chest_weathered.open",      // 408
+    "minecraft:block.copper_chest_oxidized.close",      // 409
+    "minecraft:block.copper_chest_oxidized.open",       // 410
+    "minecraft:block.copper_door.close",                // 411
+    "minecraft:block.copper_door.open",                 // 412
+    "minecraft:entity.copper_golem.step",               // 413
+    "minecraft:entity.copper_golem.hurt",               // 414
+    "minecraft:entity.copper_golem.death",              // 415
+    "minecraft:entity.copper_golem_weathered.step",     // 416
+    "minecraft:entity.copper_golem_weathered.hurt",     // 417
+    "minecraft:entity.copper_golem_weathered.death",    // 418
+    "minecraft:entity.copper_golem_oxidized.step",      // 419
+    "minecraft:entity.copper_golem_oxidized.hurt",      // 420
+    "minecraft:entity.copper_golem_oxidized.death",     // 421
+    "minecraft:entity.copper_golem.spin",               // 422
+    "minecraft:entity.copper_golem_weathered.spin",     // 423
+    "minecraft:entity.copper_golem_oxidized.spin",      // 424
+    "minecraft:entity.copper_golem.no_item_get",        // 425
+    "minecraft:entity.copper_golem.no_item_no_get",     // 426
+    "minecraft:entity.copper_golem.item_drop",          // 427
+    "minecraft:entity.copper_golem.item_no_drop",       // 428
+    "minecraft:entity.copper_golem_become_statue",      // 429
+    "minecraft:block.copper_golem_statue.break",        // 430
+    "minecraft:block.copper_golem_statue.place",        // 431
+    "minecraft:block.copper_golem_statue.hit",          // 432
+    "minecraft:block.copper_golem_statue.step",         // 433
+    "minecraft:block.copper_golem_statue.fall",         // 434
+    "minecraft:entity.copper_golem.spawn",              // 435
+    "minecraft:entity.copper_golem.shear",              // 436
+    "minecraft:block.copper_grate.break",               // 437
+    "minecraft:block.copper_grate.step",                // 438
+    "minecraft:block.copper_grate.place",               // 439
+    "minecraft:block.copper_grate.hit",                 // 440
+    "minecraft:block.copper_grate.fall",                // 441
+    "minecraft:block.copper_trapdoor.close",            // 442
+    "minecraft:block.copper_trapdoor.open",             // 443
+    "minecraft:block.coral_block.break",                // 444
+    "minecraft:block.coral_block.fall",                 // 445
+    "minecraft:block.coral_block.hit",                  // 446
+    "minecraft:block.coral_block.place",                // 447
+    "minecraft:block.coral_block.step",                 // 448
+    "minecraft:entity.cow.milk",                        // 449
+    "minecraft:entity.cow.ambient",                     // 450
+    "minecraft:entity.cow.hurt",                        // 451
+    "minecraft:entity.cow.death",                       // 452
+    "minecraft:entity.cow.step",                        // 453
+    "minecraft:entity.cow_moody.ambient",               // 454
+    "minecraft:entity.cow_moody.hurt",                  // 455
+    "minecraft:entity.cow_moody.death",                 // 456
+    "minecraft:entity.cow_moody.step",                  // 457
+    "minecraft:block.crafter.craft",                    // 458
+    "minecraft:block.crafter.fail",                     // 459
+    "minecraft:entity.creaking.ambient",                // 460
+    "minecraft:entity.creaking.activate",               // 461
+    "minecraft:entity.creaking.deactivate",             // 462
+    "minecraft:entity.creaking.attack",                 // 463
+    "minecraft:entity.creaking.death",                  // 464
+    "minecraft:entity.creaking.step",                   // 465
+    "minecraft:entity.creaking.freeze",                 // 466
+    "minecraft:entity.creaking.unfreeze",               // 467
+    "minecraft:entity.creaking.spawn",                  // 468
+    "minecraft:entity.creaking.sway",                   // 469
+    "minecraft:entity.creaking.twitch",                 // 470
+    "minecraft:block.creaking_heart.break",             // 471
+    "minecraft:block.creaking_heart.fall",              // 472
+    "minecraft:block.creaking_heart.hit",               // 473
+    "minecraft:block.creaking_heart.hurt",              // 474
+    "minecraft:block.creaking_heart.place",             // 475
+    "minecraft:block.creaking_heart.step",              // 476
+    "minecraft:block.creaking_heart.idle",              // 477
+    "minecraft:block.creaking_heart.spawn",             // 478
+    "minecraft:entity.creeper.death",                   // 479
+    "minecraft:entity.creeper.hurt",                    // 480
+    "minecraft:entity.creeper.primed",                  // 481
+    "minecraft:block.crop.break",                       // 482
+    "minecraft:item.crop.plant",                        // 483
+    "minecraft:item.crossbow.hit",                      // 484
+    "minecraft:item.crossbow.loading_end",              // 485
+    "minecraft:item.crossbow.loading_middle",           // 486
+    "minecraft:item.crossbow.loading_start",            // 487
+    "minecraft:item.crossbow.quick_charge_1",           // 488
+    "minecraft:item.crossbow.quick_charge_2",           // 489
+    "minecraft:item.crossbow.quick_charge_3",           // 490
+    "minecraft:item.crossbow.shoot",                    // 491
+    "minecraft:block.deadbush.idle",                    // 492
+    "minecraft:block.decorated_pot.break",              // 493
+    "minecraft:block.decorated_pot.fall",               // 494
+    "minecraft:block.decorated_pot.hit",                // 495
+    "minecraft:block.decorated_pot.insert",             // 496
+    "minecraft:block.decorated_pot.insert_fail",        // 497
+    "minecraft:block.decorated_pot.step",               // 498
+    "minecraft:block.decorated_pot.place",              // 499
+    "minecraft:block.decorated_pot.shatter",            // 500
+    "minecraft:block.deepslate_bricks.break",           // 501
+    "minecraft:block.deepslate_bricks.fall",            // 502
+    "minecraft:block.deepslate_bricks.hit",             // 503
+    "minecraft:block.deepslate_bricks.place",           // 504
+    "minecraft:block.deepslate_bricks.step",            // 505
+    "minecraft:block.deepslate.break",                  // 506
+    "minecraft:block.deepslate.fall",                   // 507
+    "minecraft:block.deepslate.hit",                    // 508
+    "minecraft:block.deepslate.place",                  // 509
+    "minecraft:block.deepslate.step",                   // 510
+    "minecraft:block.deepslate_tiles.break",            // 511
+    "minecraft:block.deepslate_tiles.fall",             // 512
+    "minecraft:block.deepslate_tiles.hit",              // 513
+    "minecraft:block.deepslate_tiles.place",            // 514
+    "minecraft:block.deepslate_tiles.step",             // 515
+    "minecraft:block.dispenser.dispense",               // 516
+    "minecraft:block.dispenser.fail",                   // 517
+    "minecraft:block.dispenser.launch",                 // 518
+    "minecraft:entity.dolphin.ambient",                 // 519
+    "minecraft:entity.dolphin.ambient_water",           // 520
+    "minecraft:entity.dolphin.attack",                  // 521
+    "minecraft:entity.dolphin.death",                   // 522
+    "minecraft:entity.dolphin.eat",                     // 523
+    "minecraft:entity.dolphin.hurt",                    // 524
+    "minecraft:entity.dolphin.jump",                    // 525
+    "minecraft:entity.dolphin.play",                    // 526
+    "minecraft:entity.dolphin.splash",                  // 527
+    "minecraft:entity.dolphin.swim",                    // 528
+    "minecraft:entity.donkey.ambient",                  // 529
+    "minecraft:entity.donkey.angry",                    // 530
+    "minecraft:entity.donkey.chest",                    // 531
+    "minecraft:entity.donkey.death",                    // 532
+    "minecraft:entity.donkey.eat",                      // 533
+    "minecraft:entity.donkey.hurt",                     // 534
+    "minecraft:entity.donkey.jump",                     // 535
+    "minecraft:block.dried_ghast.break",                // 536
+    "minecraft:block.dried_ghast.step",                 // 537
+    "minecraft:block.dried_ghast.fall",                 // 538
+    "minecraft:block.dried_ghast.ambient",              // 539
+    "minecraft:block.dried_ghast.ambient_water",        // 540
+    "minecraft:block.dried_ghast.place",                // 541
+    "minecraft:block.dried_ghast.place_in_water",       // 542
+    "minecraft:block.dried_ghast.transition",           // 543
+    "minecraft:block.dripstone_block.break",            // 544
+    "minecraft:block.dripstone_block.step",             // 545
+    "minecraft:block.dripstone_block.place",            // 546
+    "minecraft:block.dripstone_block.hit",              // 547
+    "minecraft:block.dripstone_block.fall",             // 548
+    "minecraft:block.dry_grass.ambient",                // 549
+    "minecraft:block.pointed_dripstone.break",          // 550
+    "minecraft:block.pointed_dripstone.step",           // 551
+    "minecraft:block.pointed_dripstone.place",          // 552
+    "minecraft:block.pointed_dripstone.hit",            // 553
+    "minecraft:block.pointed_dripstone.fall",           // 554
+    "minecraft:block.pointed_dripstone.land",           // 555
+    "minecraft:block.pointed_dripstone.drip_lava",      // 556
+    "minecraft:block.pointed_dripstone.drip_water",     // 557
+    "minecraft:block.pointed_dripstone.drip_lava_into_cauldron", // 558
+    "minecraft:block.pointed_dripstone.drip_water_into_cauldron", // 559
+    "minecraft:block.big_dripleaf.tilt_down",           // 560
+    "minecraft:block.big_dripleaf.tilt_up",             // 561
+    "minecraft:entity.drowned.ambient",                 // 562
+    "minecraft:entity.drowned.ambient_water",           // 563
+    "minecraft:entity.drowned.death",                   // 564
+    "minecraft:entity.drowned.death_water",             // 565
+    "minecraft:entity.drowned.hurt",                    // 566
+    "minecraft:entity.drowned.hurt_water",              // 567
+    "minecraft:entity.drowned.shoot",                   // 568
+    "minecraft:entity.drowned.step",                    // 569
+    "minecraft:entity.drowned.swim",                    // 570
+    "minecraft:item.dye.use",                           // 571
+    "minecraft:entity.egg.throw",                       // 572
+    "minecraft:entity.elder_guardian.ambient",          // 573
+    "minecraft:entity.elder_guardian.ambient_land",     // 574
+    "minecraft:entity.elder_guardian.curse",            // 575
+    "minecraft:entity.elder_guardian.death",            // 576
+    "minecraft:entity.elder_guardian.death_land",       // 577
+    "minecraft:entity.elder_guardian.flop",             // 578
+    "minecraft:entity.elder_guardian.hurt",             // 579
+    "minecraft:entity.elder_guardian.hurt_land",        // 580
+    "minecraft:item.elytra.flying",                     // 581
+    "minecraft:block.enchantment_table.use",            // 582
+    "minecraft:block.ender_chest.close",                // 583
+    "minecraft:block.ender_chest.open",                 // 584
+    "minecraft:entity.ender_dragon.ambient",            // 585
+    "minecraft:entity.ender_dragon.death",              // 586
+    "minecraft:entity.dragon_fireball.explode",         // 587
+    "minecraft:entity.ender_dragon.flap",               // 588
+    "minecraft:entity.ender_dragon.growl",              // 589
+    "minecraft:entity.ender_dragon.hurt",               // 590
+    "minecraft:entity.ender_dragon.shoot",              // 591
+    "minecraft:entity.ender_eye.death",                 // 592
+    "minecraft:entity.ender_eye.launch",                // 593
+    "minecraft:entity.enderman.ambient",                // 594
+    "minecraft:entity.enderman.death",                  // 595
+    "minecraft:entity.enderman.hurt",                   // 596
+    "minecraft:entity.enderman.scream",                 // 597
+    "minecraft:entity.enderman.stare",                  // 598
+    "minecraft:entity.enderman.teleport",               // 599
+    "minecraft:entity.endermite.ambient",               // 600
+    "minecraft:entity.endermite.death",                 // 601
+    "minecraft:entity.endermite.hurt",                  // 602
+    "minecraft:entity.endermite.step",                  // 603
+    "minecraft:entity.ender_pearl.throw",               // 604
+    "minecraft:block.end_gateway.spawn",                // 605
+    "minecraft:block.end_portal_frame.fill",            // 606
+    "minecraft:block.end_portal.spawn",                 // 607
+    "minecraft:entity.evoker.ambient",                  // 608
+    "minecraft:entity.evoker.cast_spell",               // 609
+    "minecraft:entity.evoker.celebrate",                // 610
+    "minecraft:entity.evoker.death",                    // 611
+    "minecraft:entity.evoker_fangs.attack",             // 612
+    "minecraft:entity.evoker.hurt",                     // 613
+    "minecraft:entity.evoker.prepare_attack",           // 614
+    "minecraft:entity.evoker.prepare_summon",           // 615
+    "minecraft:entity.evoker.prepare_wololo",           // 616
+    "minecraft:entity.experience_bottle.throw",         // 617
+    "minecraft:entity.experience_orb.pickup",           // 618
+    "minecraft:block.eyeblossom.open_long",             // 619
+    "minecraft:block.eyeblossom.open",                  // 620
+    "minecraft:block.eyeblossom.close_long",            // 621
+    "minecraft:block.eyeblossom.close",                 // 622
+    "minecraft:block.eyeblossom.idle",                  // 623
+    "minecraft:block.fence_gate.close",                 // 624
+    "minecraft:block.fence_gate.open",                  // 625
+    "minecraft:item.firecharge.use",                    // 626
+    "minecraft:block.firefly_bush.idle",                // 627
+    "minecraft:entity.firework_rocket.blast",           // 628
+    "minecraft:entity.firework_rocket.blast_far",       // 629
+    "minecraft:entity.firework_rocket.large_blast",     // 630
+    "minecraft:entity.firework_rocket.large_blast_far", // 631
+    "minecraft:entity.firework_rocket.launch",          // 632
+    "minecraft:entity.firework_rocket.shoot",           // 633
+    "minecraft:entity.firework_rocket.twinkle",         // 634
+    "minecraft:entity.firework_rocket.twinkle_far",     // 635
+    "minecraft:block.fire.ambient",                     // 636
+    "minecraft:block.fire.extinguish",                  // 637
+    "minecraft:entity.fish.swim",                       // 638
+    "minecraft:entity.fishing_bobber.retrieve",         // 639
+    "minecraft:entity.fishing_bobber.splash",           // 640
+    "minecraft:entity.fishing_bobber.throw",            // 641
+    "minecraft:item.flintandsteel.use",                 // 642
+    "minecraft:block.flowering_azalea.break",           // 643
+    "minecraft:block.flowering_azalea.fall",            // 644
+    "minecraft:block.flowering_azalea.hit",             // 645
+    "minecraft:block.flowering_azalea.place",           // 646
+    "minecraft:block.flowering_azalea.step",            // 647
+    "minecraft:entity.fox.aggro",                       // 648
+    "minecraft:entity.fox.ambient",                     // 649
+    "minecraft:entity.fox.bite",                        // 650
+    "minecraft:entity.fox.death",                       // 651
+    "minecraft:entity.fox.eat",                         // 652
+    "minecraft:entity.fox.hurt",                        // 653
+    "minecraft:entity.fox.screech",                     // 654
+    "minecraft:entity.fox.sleep",                       // 655
+    "minecraft:entity.fox.sniff",                       // 656
+    "minecraft:entity.fox.spit",                        // 657
+    "minecraft:entity.fox.teleport",                    // 658
+    "minecraft:block.suspicious_sand.break",            // 659
+    "minecraft:block.suspicious_sand.step",             // 660
+    "minecraft:block.suspicious_sand.place",            // 661
+    "minecraft:block.suspicious_sand.hit",              // 662
+    "minecraft:block.suspicious_sand.fall",             // 663
+    "minecraft:block.suspicious_gravel.break",          // 664
+    "minecraft:block.suspicious_gravel.step",           // 665
+    "minecraft:block.suspicious_gravel.place",          // 666
+    "minecraft:block.suspicious_gravel.hit",            // 667
+    "minecraft:block.suspicious_gravel.fall",           // 668
+    "minecraft:block.froglight.break",                  // 669
+    "minecraft:block.froglight.fall",                   // 670
+    "minecraft:block.froglight.hit",                    // 671
+    "minecraft:block.froglight.place",                  // 672
+    "minecraft:block.froglight.step",                   // 673
+    "minecraft:block.frogspawn.step",                   // 674
+    "minecraft:block.frogspawn.break",                  // 675
+    "minecraft:block.frogspawn.fall",                   // 676
+    "minecraft:block.frogspawn.hatch",                  // 677
+    "minecraft:block.frogspawn.hit",                    // 678
+    "minecraft:block.frogspawn.place",                  // 679
+    "minecraft:entity.frog.ambient",                    // 680
+    "minecraft:entity.frog.death",                      // 681
+    "minecraft:entity.frog.eat",                        // 682
+    "minecraft:entity.frog.hurt",                       // 683
+    "minecraft:entity.frog.lay_spawn",                  // 684
+    "minecraft:entity.frog.long_jump",                  // 685
+    "minecraft:entity.frog.step",                       // 686
+    "minecraft:entity.frog.tongue",                     // 687
+    "minecraft:block.roots.break",                      // 688
+    "minecraft:block.roots.step",                       // 689
+    "minecraft:block.roots.place",                      // 690
+    "minecraft:block.roots.hit",                        // 691
+    "minecraft:block.roots.fall",                       // 692
+    "minecraft:block.furnace.fire_crackle",             // 693
+    "minecraft:entity.generic.big_fall",                // 694
+    "minecraft:entity.generic.burn",                    // 695
+    "minecraft:entity.generic.death",                   // 696
+    "minecraft:entity.generic.drink",                   // 697
+    "minecraft:entity.generic.eat",                     // 698
+    "minecraft:entity.generic.explode",                 // 699
+    "minecraft:entity.generic.extinguish_fire",         // 700
+    "minecraft:entity.generic.hurt",                    // 701
+    "minecraft:entity.generic.small_fall",              // 702
+    "minecraft:entity.generic.splash",                  // 703
+    "minecraft:entity.generic.swim",                    // 704
+    "minecraft:entity.ghast.ambient",                   // 705
+    "minecraft:entity.ghast.death",                     // 706
+    "minecraft:entity.ghast.hurt",                      // 707
+    "minecraft:entity.ghast.scream",                    // 708
+    "minecraft:entity.ghast.shoot",                     // 709
+    "minecraft:entity.ghast.warn",                      // 710
+    "minecraft:entity.ghastling.ambient",               // 711
+    "minecraft:entity.ghastling.death",                 // 712
+    "minecraft:entity.ghastling.hurt",                  // 713
+    "minecraft:entity.ghastling.spawn",                 // 714
+    "minecraft:block.gilded_blackstone.break",          // 715
+    "minecraft:block.gilded_blackstone.fall",           // 716
+    "minecraft:block.gilded_blackstone.hit",            // 717
+    "minecraft:block.gilded_blackstone.place",          // 718
+    "minecraft:block.gilded_blackstone.step",           // 719
+    "minecraft:block.glass.break",                      // 720
+    "minecraft:block.glass.fall",                       // 721
+    "minecraft:block.glass.hit",                        // 722
+    "minecraft:block.glass.place",                      // 723
+    "minecraft:block.glass.step",                       // 724
+    "minecraft:item.glow_ink_sac.use",                  // 725
+    "minecraft:entity.glow_item_frame.add_item",        // 726
+    "minecraft:entity.glow_item_frame.break",           // 727
+    "minecraft:entity.glow_item_frame.place",           // 728
+    "minecraft:entity.glow_item_frame.remove_item",     // 729
+    "minecraft:entity.glow_item_frame.rotate_item",     // 730
+    "minecraft:entity.glow_squid.ambient",              // 731
+    "minecraft:entity.glow_squid.death",                // 732
+    "minecraft:entity.glow_squid.hurt",                 // 733
+    "minecraft:entity.glow_squid.squirt",               // 734
+    "minecraft:entity.goat.ambient",                    // 735
+    "minecraft:entity.goat.death",                      // 736
+    "minecraft:entity.goat.eat",                        // 737
+    "minecraft:entity.goat.hurt",                       // 738
+    "minecraft:entity.goat.long_jump",                  // 739
+    "minecraft:entity.goat.milk",                       // 740
+    "minecraft:entity.goat.prepare_ram",                // 741
+    "minecraft:entity.goat.ram_impact",                 // 742
+    "minecraft:entity.goat.horn_break",                 // 743
+    "minecraft:entity.goat.screaming.ambient",          // 744
+    "minecraft:entity.goat.screaming.death",            // 745
+    "minecraft:entity.goat.screaming.eat",              // 746
+    "minecraft:entity.goat.screaming.hurt",             // 747
+    "minecraft:entity.goat.screaming.long_jump",        // 748
+    "minecraft:entity.goat.screaming.milk",             // 749
+    "minecraft:entity.goat.screaming.prepare_ram",      // 750
+    "minecraft:entity.goat.screaming.ram_impact",       // 751
+    "minecraft:entity.goat.step",                       // 752
+    "minecraft:item.golden_dandelion.use",              // 753
+    "minecraft:item.golden_dandelion.unuse",            // 754
+    "minecraft:block.grass.break",                      // 755
+    "minecraft:block.grass.fall",                       // 756
+    "minecraft:block.grass.hit",                        // 757
+    "minecraft:block.grass.place",                      // 758
+    "minecraft:block.grass.step",                       // 759
+    "minecraft:block.gravel.break",                     // 760
+    "minecraft:block.gravel.fall",                      // 761
+    "minecraft:block.gravel.hit",                       // 762
+    "minecraft:block.gravel.place",                     // 763
+    "minecraft:block.gravel.step",                      // 764
+    "minecraft:block.grindstone.use",                   // 765
+    "minecraft:block.growing_plant.crop",               // 766
+    "minecraft:entity.guardian.ambient",                // 767
+    "minecraft:entity.guardian.ambient_land",           // 768
+    "minecraft:entity.guardian.attack",                 // 769
+    "minecraft:entity.guardian.death",                  // 770
+    "minecraft:entity.guardian.death_land",             // 771
+    "minecraft:entity.guardian.flop",                   // 772
+    "minecraft:entity.guardian.hurt",                   // 773
+    "minecraft:entity.guardian.hurt_land",              // 774
+    "minecraft:block.hanging_roots.break",              // 775
+    "minecraft:block.hanging_roots.fall",               // 776
+    "minecraft:block.hanging_roots.hit",                // 777
+    "minecraft:block.hanging_roots.place",              // 778
+    "minecraft:block.hanging_roots.step",               // 779
+    "minecraft:block.hanging_sign.step",                // 780
+    "minecraft:block.hanging_sign.break",               // 781
+    "minecraft:block.hanging_sign.fall",                // 782
+    "minecraft:block.hanging_sign.hit",                 // 783
+    "minecraft:block.hanging_sign.place",               // 784
+    "minecraft:entity.happy_ghast.ambient",             // 785
+    "minecraft:entity.happy_ghast.death",               // 786
+    "minecraft:entity.happy_ghast.hurt",                // 787
+    "minecraft:entity.happy_ghast.riding",              // 788
+    "minecraft:block.heavy_core.break",                 // 789
+    "minecraft:block.heavy_core.fall",                  // 790
+    "minecraft:block.heavy_core.hit",                   // 791
+    "minecraft:block.heavy_core.place",                 // 792
+    "minecraft:block.heavy_core.step",                  // 793
+    "minecraft:block.nether_wood_hanging_sign.step",    // 794
+    "minecraft:block.nether_wood_hanging_sign.break",   // 795
+    "minecraft:block.nether_wood_hanging_sign.fall",    // 796
+    "minecraft:block.nether_wood_hanging_sign.hit",     // 797
+    "minecraft:block.nether_wood_hanging_sign.place",   // 798
+    "minecraft:block.bamboo_wood_hanging_sign.step",    // 799
+    "minecraft:block.bamboo_wood_hanging_sign.break",   // 800
+    "minecraft:block.bamboo_wood_hanging_sign.fall",    // 801
+    "minecraft:block.bamboo_wood_hanging_sign.hit",     // 802
+    "minecraft:block.bamboo_wood_hanging_sign.place",   // 803
+    "minecraft:block.trial_spawner.break",              // 804
+    "minecraft:block.trial_spawner.step",               // 805
+    "minecraft:block.trial_spawner.place",              // 806
+    "minecraft:block.trial_spawner.hit",                // 807
+    "minecraft:block.trial_spawner.fall",               // 808
+    "minecraft:block.trial_spawner.spawn_mob",          // 809
+    "minecraft:block.trial_spawner.about_to_spawn_item", // 810
+    "minecraft:block.trial_spawner.spawn_item",         // 811
+    "minecraft:block.trial_spawner.spawn_item_begin",   // 812
+    "minecraft:block.trial_spawner.detect_player",      // 813
+    "minecraft:block.trial_spawner.ominous_activate",   // 814
+    "minecraft:block.trial_spawner.ambient",            // 815
+    "minecraft:block.trial_spawner.ambient_ominous",    // 816
+    "minecraft:block.trial_spawner.open_shutter",       // 817
+    "minecraft:block.trial_spawner.close_shutter",      // 818
+    "minecraft:block.trial_spawner.eject_item",         // 819
+    "minecraft:entity.happy_ghast.equip",               // 820
+    "minecraft:entity.happy_ghast.unequip",             // 821
+    "minecraft:entity.happy_ghast.harness_goggles_up",  // 822
+    "minecraft:entity.happy_ghast.harness_goggles_down", // 823
+    "minecraft:item.hoe.till",                          // 824
+    "minecraft:entity.hoglin.ambient",                  // 825
+    "minecraft:entity.hoglin.angry",                    // 826
+    "minecraft:entity.hoglin.attack",                   // 827
+    "minecraft:entity.hoglin.converted_to_zombified",   // 828
+    "minecraft:entity.hoglin.death",                    // 829
+    "minecraft:entity.hoglin.hurt",                     // 830
+    "minecraft:entity.hoglin.retreat",                  // 831
+    "minecraft:entity.hoglin.step",                     // 832
+    "minecraft:block.honey_block.break",                // 833
+    "minecraft:block.honey_block.fall",                 // 834
+    "minecraft:block.honey_block.hit",                  // 835
+    "minecraft:block.honey_block.place",                // 836
+    "minecraft:block.honey_block.slide",                // 837
+    "minecraft:block.honey_block.step",                 // 838
+    "minecraft:item.honeycomb.wax_on",                  // 839
+    "minecraft:item.honey_bottle.drink",                // 840
+    "minecraft:item.goat_horn.sound.0",                 // 841
+    "minecraft:item.goat_horn.sound.1",                 // 842
+    "minecraft:item.goat_horn.sound.2",                 // 843
+    "minecraft:item.goat_horn.sound.3",                 // 844
+    "minecraft:item.goat_horn.sound.4",                 // 845
+    "minecraft:item.goat_horn.sound.5",                 // 846
+    "minecraft:item.goat_horn.sound.6",                 // 847
+    "minecraft:item.goat_horn.sound.7",                 // 848
+    "minecraft:entity.horse.ambient",                   // 849
+    "minecraft:entity.baby_horse.ambient",              // 850
+    "minecraft:entity.horse.angry",                     // 851
+    "minecraft:entity.baby_horse.angry",                // 852
+    "minecraft:entity.horse.armor",                     // 853
+    "minecraft:item.horse_armor.unequip",               // 854
+    "minecraft:entity.horse.breathe",                   // 855
+    "minecraft:entity.baby_horse.breathe",              // 856
+    "minecraft:entity.horse.death",                     // 857
+    "minecraft:entity.baby_horse.death",                // 858
+    "minecraft:entity.horse.eat",                       // 859
+    "minecraft:entity.baby_horse.eat",                  // 860
+    "minecraft:entity.horse.gallop",                    // 861
+    "minecraft:entity.horse.hurt",                      // 862
+    "minecraft:entity.baby_horse.hurt",                 // 863
+    "minecraft:entity.horse.jump",                      // 864
+    "minecraft:entity.horse.land",                      // 865
+    "minecraft:entity.baby_horse.land",                 // 866
+    "minecraft:entity.horse.saddle",                    // 867
+    "minecraft:entity.horse.step",                      // 868
+    "minecraft:entity.baby_horse.step",                 // 869
+    "minecraft:entity.horse.step_wood",                 // 870
+    "minecraft:entity.hostile.big_fall",                // 871
+    "minecraft:entity.hostile.death",                   // 872
+    "minecraft:entity.hostile.hurt",                    // 873
+    "minecraft:entity.hostile.small_fall",              // 874
+    "minecraft:entity.hostile.splash",                  // 875
+    "minecraft:entity.hostile.swim",                    // 876
+    "minecraft:entity.husk.ambient",                    // 877
+    "minecraft:entity.husk.converted_to_zombie",        // 878
+    "minecraft:entity.husk.death",                      // 879
+    "minecraft:entity.husk.hurt",                       // 880
+    "minecraft:entity.husk.step",                       // 881
+    "minecraft:entity.illusioner.ambient",              // 882
+    "minecraft:entity.illusioner.cast_spell",           // 883
+    "minecraft:entity.illusioner.death",                // 884
+    "minecraft:entity.illusioner.hurt",                 // 885
+    "minecraft:entity.illusioner.mirror_move",          // 886
+    "minecraft:entity.illusioner.prepare_blindness",    // 887
+    "minecraft:entity.illusioner.prepare_mirror",       // 888
+    "minecraft:item.ink_sac.use",                       // 889
+    "minecraft:block.iron.break",                       // 890
+    "minecraft:block.iron.step",                        // 891
+    "minecraft:block.iron.place",                       // 892
+    "minecraft:block.iron.hit",                         // 893
+    "minecraft:block.iron.fall",                        // 894
+    "minecraft:block.iron_door.close",                  // 895
+    "minecraft:block.iron_door.open",                   // 896
+    "minecraft:entity.iron_golem.attack",               // 897
+    "minecraft:entity.iron_golem.damage",               // 898
+    "minecraft:entity.iron_golem.death",                // 899
+    "minecraft:entity.iron_golem.hurt",                 // 900
+    "minecraft:entity.iron_golem.repair",               // 901
+    "minecraft:entity.iron_golem.step",                 // 902
+    "minecraft:block.iron_trapdoor.close",              // 903
+    "minecraft:block.iron_trapdoor.open",               // 904
+    "minecraft:entity.item_frame.add_item",             // 905
+    "minecraft:entity.item_frame.break",                // 906
+    "minecraft:entity.item_frame.place",                // 907
+    "minecraft:entity.item_frame.remove_item",          // 908
+    "minecraft:entity.item_frame.rotate_item",          // 909
+    "minecraft:entity.item.break",                      // 910
+    "minecraft:entity.item.pickup",                     // 911
+    "minecraft:block.ladder.break",                     // 912
+    "minecraft:block.ladder.fall",                      // 913
+    "minecraft:block.ladder.hit",                       // 914
+    "minecraft:block.ladder.place",                     // 915
+    "minecraft:block.ladder.step",                      // 916
+    "minecraft:block.lantern.break",                    // 917
+    "minecraft:block.lantern.fall",                     // 918
+    "minecraft:block.lantern.hit",                      // 919
+    "minecraft:block.lantern.place",                    // 920
+    "minecraft:block.lantern.step",                     // 921
+    "minecraft:block.large_amethyst_bud.break",         // 922
+    "minecraft:block.large_amethyst_bud.place",         // 923
+    "minecraft:block.lava.ambient",                     // 924
+    "minecraft:block.lava.extinguish",                  // 925
+    "minecraft:block.lava.pop",                         // 926
+    "minecraft:block.leaf_litter.break",                // 927
+    "minecraft:block.leaf_litter.step",                 // 928
+    "minecraft:block.leaf_litter.place",                // 929
+    "minecraft:block.leaf_litter.hit",                  // 930
+    "minecraft:block.leaf_litter.fall",                 // 931
+    "minecraft:item.lead.untied",                       // 932
+    "minecraft:item.lead.tied",                         // 933
+    "minecraft:item.lead.break",                        // 934
+    "minecraft:block.lever.click",                      // 935
+    "minecraft:entity.lightning_bolt.impact",           // 936
+    "minecraft:entity.lightning_bolt.thunder",          // 937
+    "minecraft:entity.lingering_potion.throw",          // 938
+    "minecraft:entity.llama.ambient",                   // 939
+    "minecraft:entity.llama.angry",                     // 940
+    "minecraft:entity.llama.chest",                     // 941
+    "minecraft:entity.llama.death",                     // 942
+    "minecraft:entity.llama.eat",                       // 943
+    "minecraft:entity.llama.hurt",                      // 944
+    "minecraft:entity.llama.spit",                      // 945
+    "minecraft:entity.llama.step",                      // 946
+    "minecraft:entity.llama.swag",                      // 947
+    "minecraft:item.llama_carpet.unequip",              // 948
+    "minecraft:entity.magma_cube.death_small",          // 949
+    "minecraft:block.lodestone.break",                  // 950
+    "minecraft:block.lodestone.step",                   // 951
+    "minecraft:block.lodestone.place",                  // 952
+    "minecraft:block.lodestone.hit",                    // 953
+    "minecraft:block.lodestone.fall",                   // 954
+    "minecraft:item.lodestone_compass.lock",            // 955
+    "minecraft:item.spear.lunge_1",                     // 956
+    "minecraft:item.spear.lunge_2",                     // 957
+    "minecraft:item.spear.lunge_3",                     // 958
+    "minecraft:item.mace.smash_air",                    // 959
+    "minecraft:item.mace.smash_ground",                 // 960
+    "minecraft:item.mace.smash_ground_heavy",           // 961
+    "minecraft:entity.magma_cube.death",                // 962
+    "minecraft:entity.magma_cube.hurt",                 // 963
+    "minecraft:entity.magma_cube.hurt_small",           // 964
+    "minecraft:entity.magma_cube.jump",                 // 965
+    "minecraft:entity.magma_cube.squish",               // 966
+    "minecraft:entity.magma_cube.squish_small",         // 967
+    "minecraft:block.mangrove_roots.break",             // 968
+    "minecraft:block.mangrove_roots.fall",              // 969
+    "minecraft:block.mangrove_roots.hit",               // 970
+    "minecraft:block.mangrove_roots.place",             // 971
+    "minecraft:block.mangrove_roots.step",              // 972
+    "minecraft:block.medium_amethyst_bud.break",        // 973
+    "minecraft:block.medium_amethyst_bud.place",        // 974
+    "minecraft:block.metal.break",                      // 975
+    "minecraft:block.metal.fall",                       // 976
+    "minecraft:block.metal.hit",                        // 977
+    "minecraft:block.metal.place",                      // 978
+    "minecraft:block.metal_pressure_plate.click_off",   // 979
+    "minecraft:block.metal_pressure_plate.click_on",    // 980
+    "minecraft:block.metal.step",                       // 981
+    "minecraft:entity.minecart.inside.underwater",      // 982
+    "minecraft:entity.minecart.inside",                 // 983
+    "minecraft:entity.minecart.riding",                 // 984
+    "minecraft:entity.mooshroom.convert",               // 985
+    "minecraft:entity.mooshroom.eat",                   // 986
+    "minecraft:entity.mooshroom.milk",                  // 987
+    "minecraft:entity.mooshroom.suspicious_milk",       // 988
+    "minecraft:entity.mooshroom.shear",                 // 989
+    "minecraft:block.moss_carpet.break",                // 990
+    "minecraft:block.moss_carpet.fall",                 // 991
+    "minecraft:block.moss_carpet.hit",                  // 992
+    "minecraft:block.moss_carpet.place",                // 993
+    "minecraft:block.moss_carpet.step",                 // 994
+    "minecraft:block.pink_petals.break",                // 995
+    "minecraft:block.pink_petals.fall",                 // 996
+    "minecraft:block.pink_petals.hit",                  // 997
+    "minecraft:block.pink_petals.place",                // 998
+    "minecraft:block.pink_petals.step",                 // 999
+    "minecraft:block.moss.break",                       // 1000
+    "minecraft:block.moss.fall",                        // 1001
+    "minecraft:block.moss.hit",                         // 1002
+    "minecraft:block.moss.place",                       // 1003
+    "minecraft:block.moss.step",                        // 1004
+    "minecraft:block.mud.break",                        // 1005
+    "minecraft:block.mud.fall",                         // 1006
+    "minecraft:block.mud.hit",                          // 1007
+    "minecraft:block.mud.place",                        // 1008
+    "minecraft:block.mud.step",                         // 1009
+    "minecraft:block.mud_bricks.break",                 // 1010
+    "minecraft:block.mud_bricks.fall",                  // 1011
+    "minecraft:block.mud_bricks.hit",                   // 1012
+    "minecraft:block.mud_bricks.place",                 // 1013
+    "minecraft:block.mud_bricks.step",                  // 1014
+    "minecraft:block.muddy_mangrove_roots.break",       // 1015
+    "minecraft:block.muddy_mangrove_roots.fall",        // 1016
+    "minecraft:block.muddy_mangrove_roots.hit",         // 1017
+    "minecraft:block.muddy_mangrove_roots.place",       // 1018
+    "minecraft:block.muddy_mangrove_roots.step",        // 1019
+    "minecraft:entity.mule.ambient",                    // 1020
+    "minecraft:entity.mule.angry",                      // 1021
+    "minecraft:entity.mule.chest",                      // 1022
+    "minecraft:entity.mule.death",                      // 1023
+    "minecraft:entity.mule.eat",                        // 1024
+    "minecraft:entity.mule.hurt",                       // 1025
+    "minecraft:entity.mule.jump",                       // 1026
+    "minecraft:music.creative",                         // 1027
+    "minecraft:music.credits",                          // 1028
+    "minecraft:music_disc.5",                           // 1029
+    "minecraft:music_disc.11",                          // 1030
+    "minecraft:music_disc.13",                          // 1031
+    "minecraft:music_disc.blocks",                      // 1032
+    "minecraft:music_disc.bounce",                      // 1033
+    "minecraft:music_disc.cat",                         // 1034
+    "minecraft:music_disc.chirp",                       // 1035
+    "minecraft:music_disc.far",                         // 1036
+    "minecraft:music_disc.lava_chicken",                // 1037
+    "minecraft:music_disc.mall",                        // 1038
+    "minecraft:music_disc.mellohi",                     // 1039
+    "minecraft:music_disc.pigstep",                     // 1040
+    "minecraft:music_disc.stal",                        // 1041
+    "minecraft:music_disc.strad",                       // 1042
+    "minecraft:music_disc.wait",                        // 1043
+    "minecraft:music_disc.ward",                        // 1044
+    "minecraft:music_disc.otherside",                   // 1045
+    "minecraft:music_disc.relic",                       // 1046
+    "minecraft:music_disc.creator",                     // 1047
+    "minecraft:music_disc.creator_music_box",           // 1048
+    "minecraft:music_disc.precipice",                   // 1049
+    "minecraft:music_disc.tears",                       // 1050
+    "minecraft:music.dragon",                           // 1051
+    "minecraft:music.end",                              // 1052
+    "minecraft:music.game",                             // 1053
+    "minecraft:music.menu",                             // 1054
+    "minecraft:music.nether.basalt_deltas",             // 1055
+    "minecraft:music.nether.crimson_forest",            // 1056
+    "minecraft:music.overworld.deep_dark",              // 1057
+    "minecraft:music.overworld.dripstone_caves",        // 1058
+    "minecraft:music.overworld.grove",                  // 1059
+    "minecraft:music.overworld.jagged_peaks",           // 1060
+    "minecraft:music.overworld.lush_caves",             // 1061
+    "minecraft:music.overworld.swamp",                  // 1062
+    "minecraft:music.overworld.forest",                 // 1063
+    "minecraft:music.overworld.old_growth_taiga",       // 1064
+    "minecraft:music.overworld.meadow",                 // 1065
+    "minecraft:music.overworld.cherry_grove",           // 1066
+    "minecraft:music.nether.nether_wastes",             // 1067
+    "minecraft:music.overworld.frozen_peaks",           // 1068
+    "minecraft:music.overworld.snowy_slopes",           // 1069
+    "minecraft:music.nether.soul_sand_valley",          // 1070
+    "minecraft:music.overworld.stony_peaks",            // 1071
+    "minecraft:music.nether.warped_forest",             // 1072
+    "minecraft:music.overworld.flower_forest",          // 1073
+    "minecraft:music.overworld.desert",                 // 1074
+    "minecraft:music.overworld.badlands",               // 1075
+    "minecraft:music.overworld.jungle",                 // 1076
+    "minecraft:music.overworld.sparse_jungle",          // 1077
+    "minecraft:music.overworld.bamboo_jungle",          // 1078
+    "minecraft:music.overworld.sulfur_caves",           // 1079
+    "minecraft:music.under_water",                      // 1080
+    "minecraft:entity.nautilus.ambient",                // 1081
+    "minecraft:entity.nautilus.ambient_land",           // 1082
+    "minecraft:entity.nautilus.dash",                   // 1083
+    "minecraft:entity.nautilus.dash_land",              // 1084
+    "minecraft:entity.nautilus.dash_ready",             // 1085
+    "minecraft:entity.nautilus.dash_ready_land",        // 1086
+    "minecraft:entity.nautilus.death",                  // 1087
+    "minecraft:entity.nautilus.death_land",             // 1088
+    "minecraft:entity.nautilus.eat",                    // 1089
+    "minecraft:entity.nautilus.hurt",                   // 1090
+    "minecraft:entity.nautilus.hurt_land",              // 1091
+    "minecraft:entity.nautilus.swim",                   // 1092
+    "minecraft:block.nether_bricks.break",              // 1093
+    "minecraft:block.nether_bricks.step",               // 1094
+    "minecraft:block.nether_bricks.place",              // 1095
+    "minecraft:block.nether_bricks.hit",                // 1096
+    "minecraft:block.nether_bricks.fall",               // 1097
+    "minecraft:block.nether_wart.break",                // 1098
+    "minecraft:item.nether_wart.plant",                 // 1099
+    "minecraft:block.nether_wood.break",                // 1100
+    "minecraft:block.nether_wood.fall",                 // 1101
+    "minecraft:block.nether_wood.hit",                  // 1102
+    "minecraft:block.nether_wood.place",                // 1103
+    "minecraft:block.nether_wood.step",                 // 1104
+    "minecraft:block.nether_wood_door.close",           // 1105
+    "minecraft:block.nether_wood_door.open",            // 1106
+    "minecraft:block.nether_wood_trapdoor.close",       // 1107
+    "minecraft:block.nether_wood_trapdoor.open",        // 1108
+    "minecraft:block.nether_wood_button.click_off",     // 1109
+    "minecraft:block.nether_wood_button.click_on",      // 1110
+    "minecraft:block.nether_wood_pressure_plate.click_off", // 1111
+    "minecraft:block.nether_wood_pressure_plate.click_on", // 1112
+    "minecraft:block.nether_wood_fence_gate.close",     // 1113
+    "minecraft:block.nether_wood_fence_gate.open",      // 1114
+    "minecraft:intentionally_empty",                    // 1115
+    "minecraft:block.packed_mud.break",                 // 1116
+    "minecraft:block.packed_mud.fall",                  // 1117
+    "minecraft:block.packed_mud.hit",                   // 1118
+    "minecraft:block.packed_mud.place",                 // 1119
+    "minecraft:block.packed_mud.step",                  // 1120
+    "minecraft:block.stem.break",                       // 1121
+    "minecraft:block.stem.step",                        // 1122
+    "minecraft:block.stem.place",                       // 1123
+    "minecraft:block.stem.hit",                         // 1124
+    "minecraft:block.stem.fall",                        // 1125
+    "minecraft:block.nylium.break",                     // 1126
+    "minecraft:block.nylium.step",                      // 1127
+    "minecraft:block.nylium.place",                     // 1128
+    "minecraft:block.nylium.hit",                       // 1129
+    "minecraft:block.nylium.fall",                      // 1130
+    "minecraft:block.nether_sprouts.break",             // 1131
+    "minecraft:block.nether_sprouts.step",              // 1132
+    "minecraft:block.nether_sprouts.place",             // 1133
+    "minecraft:block.nether_sprouts.hit",               // 1134
+    "minecraft:block.nether_sprouts.fall",              // 1135
+    "minecraft:block.fungus.break",                     // 1136
+    "minecraft:block.fungus.step",                      // 1137
+    "minecraft:block.fungus.place",                     // 1138
+    "minecraft:block.fungus.hit",                       // 1139
+    "minecraft:block.fungus.fall",                      // 1140
+    "minecraft:block.weeping_vines.break",              // 1141
+    "minecraft:block.weeping_vines.step",               // 1142
+    "minecraft:block.weeping_vines.place",              // 1143
+    "minecraft:block.weeping_vines.hit",                // 1144
+    "minecraft:block.weeping_vines.fall",               // 1145
+    "minecraft:block.wart_block.break",                 // 1146
+    "minecraft:block.wart_block.step",                  // 1147
+    "minecraft:block.wart_block.place",                 // 1148
+    "minecraft:block.wart_block.hit",                   // 1149
+    "minecraft:block.wart_block.fall",                  // 1150
+    "minecraft:block.netherite_block.break",            // 1151
+    "minecraft:block.netherite_block.step",             // 1152
+    "minecraft:block.netherite_block.place",            // 1153
+    "minecraft:block.netherite_block.hit",              // 1154
+    "minecraft:block.netherite_block.fall",             // 1155
+    "minecraft:block.netherrack.break",                 // 1156
+    "minecraft:block.netherrack.step",                  // 1157
+    "minecraft:block.netherrack.place",                 // 1158
+    "minecraft:block.netherrack.hit",                   // 1159
+    "minecraft:block.netherrack.fall",                  // 1160
+    "minecraft:block.note_block.basedrum",              // 1161
+    "minecraft:block.note_block.bass",                  // 1162
+    "minecraft:block.note_block.bell",                  // 1163
+    "minecraft:block.note_block.chime",                 // 1164
+    "minecraft:block.note_block.flute",                 // 1165
+    "minecraft:block.note_block.guitar",                // 1166
+    "minecraft:block.note_block.harp",                  // 1167
+    "minecraft:block.note_block.hat",                   // 1168
+    "minecraft:block.note_block.pling",                 // 1169
+    "minecraft:block.note_block.snare",                 // 1170
+    "minecraft:block.note_block.trumpet",               // 1171
+    "minecraft:block.note_block.trumpet_exposed",       // 1172
+    "minecraft:block.note_block.trumpet_oxidized",      // 1173
+    "minecraft:block.note_block.trumpet_weathered",     // 1174
+    "minecraft:block.note_block.xylophone",             // 1175
+    "minecraft:block.note_block.iron_xylophone",        // 1176
+    "minecraft:block.note_block.cow_bell",              // 1177
+    "minecraft:block.note_block.didgeridoo",            // 1178
+    "minecraft:block.note_block.bit",                   // 1179
+    "minecraft:block.note_block.banjo",                 // 1180
+    "minecraft:block.note_block.imitate.zombie",        // 1181
+    "minecraft:block.note_block.imitate.skeleton",      // 1182
+    "minecraft:block.note_block.imitate.creeper",       // 1183
+    "minecraft:block.note_block.imitate.ender_dragon",  // 1184
+    "minecraft:block.note_block.imitate.wither_skeleton", // 1185
+    "minecraft:block.note_block.imitate.piglin",        // 1186
+    "minecraft:entity.ocelot.hurt",                     // 1187
+    "minecraft:entity.ocelot.ambient",                  // 1188
+    "minecraft:entity.ocelot.death",                    // 1189
+    "minecraft:item.ominous_bottle.dispose",            // 1190
+    "minecraft:entity.painting.break",                  // 1191
+    "minecraft:entity.painting.place",                  // 1192
+    "minecraft:block.pale_hanging_moss.idle",           // 1193
+    "minecraft:entity.panda.pre_sneeze",                // 1194
+    "minecraft:entity.panda.sneeze",                    // 1195
+    "minecraft:entity.panda.ambient",                   // 1196
+    "minecraft:entity.panda.death",                     // 1197
+    "minecraft:entity.panda.eat",                       // 1198
+    "minecraft:entity.panda.step",                      // 1199
+    "minecraft:entity.panda.cant_breed",                // 1200
+    "minecraft:entity.panda.aggressive_ambient",        // 1201
+    "minecraft:entity.panda.worried_ambient",           // 1202
+    "minecraft:entity.panda.hurt",                      // 1203
+    "minecraft:entity.panda.bite",                      // 1204
+    "minecraft:entity.parched.ambient",                 // 1205
+    "minecraft:entity.parched.death",                   // 1206
+    "minecraft:entity.parched.hurt",                    // 1207
+    "minecraft:entity.parched.step",                    // 1208
+    "minecraft:entity.parrot.ambient",                  // 1209
+    "minecraft:entity.parrot.death",                    // 1210
+    "minecraft:entity.parrot.eat",                      // 1211
+    "minecraft:entity.parrot.fly",                      // 1212
+    "minecraft:entity.parrot.hurt",                     // 1213
+    "minecraft:entity.parrot.imitate.blaze",            // 1214
+    "minecraft:entity.parrot.imitate.bogged",           // 1215
+    "minecraft:entity.parrot.imitate.breeze",           // 1216
+    "minecraft:entity.parrot.imitate.camel_husk",       // 1217
+    "minecraft:entity.parrot.imitate.creaking",         // 1218
+    "minecraft:entity.parrot.imitate.creeper",          // 1219
+    "minecraft:entity.parrot.imitate.drowned",          // 1220
+    "minecraft:entity.parrot.imitate.elder_guardian",   // 1221
+    "minecraft:entity.parrot.imitate.ender_dragon",     // 1222
+    "minecraft:entity.parrot.imitate.endermite",        // 1223
+    "minecraft:entity.parrot.imitate.evoker",           // 1224
+    "minecraft:entity.parrot.imitate.ghast",            // 1225
+    "minecraft:entity.parrot.imitate.guardian",         // 1226
+    "minecraft:entity.parrot.imitate.hoglin",           // 1227
+    "minecraft:entity.parrot.imitate.husk",             // 1228
+    "minecraft:entity.parrot.imitate.illusioner",       // 1229
+    "minecraft:entity.parrot.imitate.magma_cube",       // 1230
+    "minecraft:entity.parrot.imitate.phantom",          // 1231
+    "minecraft:entity.parrot.imitate.parched",          // 1232
+    "minecraft:entity.parrot.imitate.piglin",           // 1233
+    "minecraft:entity.parrot.imitate.piglin_brute",     // 1234
+    "minecraft:entity.parrot.imitate.pillager",         // 1235
+    "minecraft:entity.parrot.imitate.ravager",          // 1236
+    "minecraft:entity.parrot.imitate.shulker",          // 1237
+    "minecraft:entity.parrot.imitate.silverfish",       // 1238
+    "minecraft:entity.parrot.imitate.skeleton",         // 1239
+    "minecraft:entity.parrot.imitate.slime",            // 1240
+    "minecraft:entity.parrot.imitate.spider",           // 1241
+    "minecraft:entity.parrot.imitate.stray",            // 1242
+    "minecraft:entity.parrot.imitate.vex",              // 1243
+    "minecraft:entity.parrot.imitate.vindicator",       // 1244
+    "minecraft:entity.parrot.imitate.warden",           // 1245
+    "minecraft:entity.parrot.imitate.witch",            // 1246
+    "minecraft:entity.parrot.imitate.wither",           // 1247
+    "minecraft:entity.parrot.imitate.wither_skeleton",  // 1248
+    "minecraft:entity.parrot.imitate.zoglin",           // 1249
+    "minecraft:entity.parrot.imitate.zombie",           // 1250
+    "minecraft:entity.parrot.imitate.zombie_horse",     // 1251
+    "minecraft:entity.parrot.imitate.zombie_nautilus",  // 1252
+    "minecraft:entity.parrot.imitate.zombie_villager",  // 1253
+    "minecraft:entity.parrot.step",                     // 1254
+    "minecraft:entity.phantom.ambient",                 // 1255
+    "minecraft:entity.phantom.bite",                    // 1256
+    "minecraft:entity.phantom.death",                   // 1257
+    "minecraft:entity.phantom.flap",                    // 1258
+    "minecraft:entity.phantom.hurt",                    // 1259
+    "minecraft:entity.phantom.swoop",                   // 1260
+    "minecraft:entity.pig.saddle",                      // 1261
+    "minecraft:entity.pig.step",                        // 1262
+    "minecraft:entity.baby_pig.step",                   // 1263
+    "minecraft:entity.baby_pig.ambient",                // 1264
+    "minecraft:entity.baby_pig.eat",                    // 1265
+    "minecraft:entity.baby_pig.hurt",                   // 1266
+    "minecraft:entity.baby_pig.death",                  // 1267
+    "minecraft:entity.pig.ambient",                     // 1268
+    "minecraft:entity.pig.hurt",                        // 1269
+    "minecraft:entity.pig.death",                       // 1270
+    "minecraft:entity.pig.eat",                         // 1271
+    "minecraft:entity.pig_mini.ambient",                // 1272
+    "minecraft:entity.pig_mini.hurt",                   // 1273
+    "minecraft:entity.pig_mini.death",                  // 1274
+    "minecraft:entity.pig_mini.eat",                    // 1275
+    "minecraft:entity.pig_big.ambient",                 // 1276
+    "minecraft:entity.pig_big.hurt",                    // 1277
+    "minecraft:entity.pig_big.death",                   // 1278
+    "minecraft:entity.pig_big.eat",                     // 1279
+    "minecraft:entity.piglin.admiring_item",            // 1280
+    "minecraft:entity.piglin.ambient",                  // 1281
+    "minecraft:entity.piglin.angry",                    // 1282
+    "minecraft:entity.piglin.celebrate",                // 1283
+    "minecraft:entity.piglin.death",                    // 1284
+    "minecraft:entity.piglin.jealous",                  // 1285
+    "minecraft:entity.piglin.hurt",                     // 1286
+    "minecraft:entity.piglin.retreat",                  // 1287
+    "minecraft:entity.piglin.step",                     // 1288
+    "minecraft:entity.piglin.converted_to_zombified",   // 1289
+    "minecraft:entity.piglin_brute.ambient",            // 1290
+    "minecraft:entity.piglin_brute.angry",              // 1291
+    "minecraft:entity.piglin_brute.death",              // 1292
+    "minecraft:entity.piglin_brute.hurt",               // 1293
+    "minecraft:entity.piglin_brute.step",               // 1294
+    "minecraft:entity.piglin_brute.converted_to_zombified", // 1295
+    "minecraft:entity.pillager.ambient",                // 1296
+    "minecraft:entity.pillager.celebrate",              // 1297
+    "minecraft:entity.pillager.death",                  // 1298
+    "minecraft:entity.pillager.hurt",                   // 1299
+    "minecraft:block.piston.contract",                  // 1300
+    "minecraft:block.piston.extend",                    // 1301
+    "minecraft:entity.player.attack.crit",              // 1302
+    "minecraft:entity.player.attack.knockback",         // 1303
+    "minecraft:entity.player.attack.nodamage",          // 1304
+    "minecraft:entity.player.attack.strong",            // 1305
+    "minecraft:entity.player.attack.sweep",             // 1306
+    "minecraft:entity.player.attack.weak",              // 1307
+    "minecraft:entity.player.big_fall",                 // 1308
+    "minecraft:entity.player.breath",                   // 1309
+    "minecraft:entity.player.burp",                     // 1310
+    "minecraft:entity.player.death",                    // 1311
+    "minecraft:entity.player.hurt",                     // 1312
+    "minecraft:entity.player.hurt_drown",               // 1313
+    "minecraft:entity.player.hurt_freeze",              // 1314
+    "minecraft:entity.player.hurt_on_fire",             // 1315
+    "minecraft:entity.player.hurt_sweet_berry_bush",    // 1316
+    "minecraft:entity.player.levelup",                  // 1317
+    "minecraft:entity.player.small_fall",               // 1318
+    "minecraft:entity.player.splash",                   // 1319
+    "minecraft:entity.player.splash.high_speed",        // 1320
+    "minecraft:entity.player.swim",                     // 1321
+    "minecraft:entity.player.teleport",                 // 1322
+    "minecraft:entity.polar_bear.ambient",              // 1323
+    "minecraft:entity.polar_bear.ambient_baby",         // 1324
+    "minecraft:entity.polar_bear.death",                // 1325
+    "minecraft:entity.polar_bear.hurt",                 // 1326
+    "minecraft:entity.polar_bear.step",                 // 1327
+    "minecraft:entity.polar_bear.warning",              // 1328
+    "minecraft:block.polished_deepslate.break",         // 1329
+    "minecraft:block.polished_deepslate.fall",          // 1330
+    "minecraft:block.polished_deepslate.hit",           // 1331
+    "minecraft:block.polished_deepslate.place",         // 1332
+    "minecraft:block.polished_deepslate.step",          // 1333
+    "minecraft:block.portal.ambient",                   // 1334
+    "minecraft:block.portal.travel",                    // 1335
+    "minecraft:block.portal.trigger",                   // 1336
+    "minecraft:block.powder_snow.break",                // 1337
+    "minecraft:block.powder_snow.fall",                 // 1338
+    "minecraft:block.powder_snow.hit",                  // 1339
+    "minecraft:block.powder_snow.place",                // 1340
+    "minecraft:block.powder_snow.step",                 // 1341
+    "minecraft:entity.puffer_fish.blow_out",            // 1342
+    "minecraft:entity.puffer_fish.blow_up",             // 1343
+    "minecraft:entity.puffer_fish.death",               // 1344
+    "minecraft:entity.puffer_fish.flop",                // 1345
+    "minecraft:entity.puffer_fish.hurt",                // 1346
+    "minecraft:entity.puffer_fish.sting",               // 1347
+    "minecraft:block.pumpkin.carve",                    // 1348
+    "minecraft:entity.rabbit.ambient",                  // 1349
+    "minecraft:entity.rabbit.attack",                   // 1350
+    "minecraft:entity.rabbit.death",                    // 1351
+    "minecraft:entity.rabbit.hurt",                     // 1352
+    "minecraft:entity.rabbit.jump",                     // 1353
+    "minecraft:event.raid.horn",                        // 1354
+    "minecraft:entity.ravager.ambient",                 // 1355
+    "minecraft:entity.ravager.attack",                  // 1356
+    "minecraft:entity.ravager.celebrate",               // 1357
+    "minecraft:entity.ravager.death",                   // 1358
+    "minecraft:entity.ravager.hurt",                    // 1359
+    "minecraft:entity.ravager.step",                    // 1360
+    "minecraft:entity.ravager.stunned",                 // 1361
+    "minecraft:entity.ravager.roar",                    // 1362
+    "minecraft:block.nether_gold_ore.break",            // 1363
+    "minecraft:block.nether_gold_ore.fall",             // 1364
+    "minecraft:block.nether_gold_ore.hit",              // 1365
+    "minecraft:block.nether_gold_ore.place",            // 1366
+    "minecraft:block.nether_gold_ore.step",             // 1367
+    "minecraft:block.nether_ore.break",                 // 1368
+    "minecraft:block.nether_ore.fall",                  // 1369
+    "minecraft:block.nether_ore.hit",                   // 1370
+    "minecraft:block.nether_ore.place",                 // 1371
+    "minecraft:block.nether_ore.step",                  // 1372
+    "minecraft:block.redstone_torch.burnout",           // 1373
+    "minecraft:block.resin.break",                      // 1374
+    "minecraft:block.resin.fall",                       // 1375
+    "minecraft:block.resin.place",                      // 1376
+    "minecraft:block.resin.step",                       // 1377
+    "minecraft:block.resin_bricks.break",               // 1378
+    "minecraft:block.resin_bricks.fall",                // 1379
+    "minecraft:block.resin_bricks.hit",                 // 1380
+    "minecraft:block.resin_bricks.place",               // 1381
+    "minecraft:block.resin_bricks.step",                // 1382
+    "minecraft:block.respawn_anchor.ambient",           // 1383
+    "minecraft:block.respawn_anchor.charge",            // 1384
+    "minecraft:block.respawn_anchor.deplete",           // 1385
+    "minecraft:block.respawn_anchor.set_spawn",         // 1386
+    "minecraft:block.rooted_dirt.break",                // 1387
+    "minecraft:block.rooted_dirt.fall",                 // 1388
+    "minecraft:block.rooted_dirt.hit",                  // 1389
+    "minecraft:block.rooted_dirt.place",                // 1390
+    "minecraft:block.rooted_dirt.step",                 // 1391
+    "minecraft:entity.salmon.ambient",                  // 1392
+    "minecraft:entity.salmon.death",                    // 1393
+    "minecraft:entity.salmon.flop",                     // 1394
+    "minecraft:entity.salmon.hurt",                     // 1395
+    "minecraft:block.sand.break",                       // 1396
+    "minecraft:block.sand.fall",                        // 1397
+    "minecraft:block.sand.hit",                         // 1398
+    "minecraft:block.sand.place",                       // 1399
+    "minecraft:block.sand.step",                        // 1400
+    "minecraft:block.sand.idle",                        // 1401
+    "minecraft:block.scaffolding.break",                // 1402
+    "minecraft:block.scaffolding.fall",                 // 1403
+    "minecraft:block.scaffolding.hit",                  // 1404
+    "minecraft:block.scaffolding.place",                // 1405
+    "minecraft:block.scaffolding.step",                 // 1406
+    "minecraft:block.sculk.spread",                     // 1407
+    "minecraft:block.sculk.charge",                     // 1408
+    "minecraft:block.sculk.break",                      // 1409
+    "minecraft:block.sculk.fall",                       // 1410
+    "minecraft:block.sculk.hit",                        // 1411
+    "minecraft:block.sculk.place",                      // 1412
+    "minecraft:block.sculk.step",                       // 1413
+    "minecraft:block.sculk_catalyst.bloom",             // 1414
+    "minecraft:block.sculk_catalyst.break",             // 1415
+    "minecraft:block.sculk_catalyst.fall",              // 1416
+    "minecraft:block.sculk_catalyst.hit",               // 1417
+    "minecraft:block.sculk_catalyst.place",             // 1418
+    "minecraft:block.sculk_catalyst.step",              // 1419
+    "minecraft:block.sculk_sensor.clicking",            // 1420
+    "minecraft:block.sculk_sensor.clicking_stop",       // 1421
+    "minecraft:block.sculk_sensor.break",               // 1422
+    "minecraft:block.sculk_sensor.fall",                // 1423
+    "minecraft:block.sculk_sensor.hit",                 // 1424
+    "minecraft:block.sculk_sensor.place",               // 1425
+    "minecraft:block.sculk_sensor.step",                // 1426
+    "minecraft:block.sculk_shrieker.break",             // 1427
+    "minecraft:block.sculk_shrieker.fall",              // 1428
+    "minecraft:block.sculk_shrieker.hit",               // 1429
+    "minecraft:block.sculk_shrieker.place",             // 1430
+    "minecraft:block.sculk_shrieker.shriek",            // 1431
+    "minecraft:block.sculk_shrieker.step",              // 1432
+    "minecraft:block.sculk_vein.break",                 // 1433
+    "minecraft:block.sculk_vein.fall",                  // 1434
+    "minecraft:block.sculk_vein.hit",                   // 1435
+    "minecraft:block.sculk_vein.place",                 // 1436
+    "minecraft:block.sculk_vein.step",                  // 1437
+    "minecraft:entity.sheep.ambient",                   // 1438
+    "minecraft:entity.sheep.death",                     // 1439
+    "minecraft:entity.sheep.hurt",                      // 1440
+    "minecraft:entity.sheep.shear",                     // 1441
+    "minecraft:entity.sheep.step",                      // 1442
+    "minecraft:item.shears.snip",                       // 1443
+    "minecraft:block.shelf.activate",                   // 1444
+    "minecraft:block.shelf.break",                      // 1445
+    "minecraft:block.shelf.deactivate",                 // 1446
+    "minecraft:block.shelf.fall",                       // 1447
+    "minecraft:block.shelf.hit",                        // 1448
+    "minecraft:block.shelf.multi_swap",                 // 1449
+    "minecraft:block.shelf.place",                      // 1450
+    "minecraft:block.shelf.place_item",                 // 1451
+    "minecraft:block.shelf.single_swap",                // 1452
+    "minecraft:block.shelf.step",                       // 1453
+    "minecraft:block.shelf.take_item",                  // 1454
+    "minecraft:item.shield.block",                      // 1455
+    "minecraft:item.shield.break",                      // 1456
+    "minecraft:block.shroomlight.break",                // 1457
+    "minecraft:block.shroomlight.step",                 // 1458
+    "minecraft:block.shroomlight.place",                // 1459
+    "minecraft:block.shroomlight.hit",                  // 1460
+    "minecraft:block.shroomlight.fall",                 // 1461
+    "minecraft:item.shovel.flatten",                    // 1462
+    "minecraft:entity.shulker.ambient",                 // 1463
+    "minecraft:block.shulker_box.close",                // 1464
+    "minecraft:block.shulker_box.open",                 // 1465
+    "minecraft:entity.shulker_bullet.hit",              // 1466
+    "minecraft:entity.shulker_bullet.hurt",             // 1467
+    "minecraft:entity.shulker.close",                   // 1468
+    "minecraft:entity.shulker.death",                   // 1469
+    "minecraft:entity.shulker.hurt",                    // 1470
+    "minecraft:entity.shulker.hurt_closed",             // 1471
+    "minecraft:entity.shulker.open",                    // 1472
+    "minecraft:entity.shulker.shoot",                   // 1473
+    "minecraft:entity.shulker.teleport",                // 1474
+    "minecraft:entity.silverfish.ambient",              // 1475
+    "minecraft:entity.silverfish.death",                // 1476
+    "minecraft:entity.silverfish.hurt",                 // 1477
+    "minecraft:entity.silverfish.step",                 // 1478
+    "minecraft:entity.skeleton.ambient",                // 1479
+    "minecraft:entity.skeleton.converted_to_stray",     // 1480
+    "minecraft:entity.skeleton.death",                  // 1481
+    "minecraft:entity.skeleton_horse.ambient",          // 1482
+    "minecraft:entity.skeleton_horse.death",            // 1483
+    "minecraft:entity.skeleton_horse.hurt",             // 1484
+    "minecraft:entity.skeleton_horse.swim",             // 1485
+    "minecraft:entity.skeleton_horse.ambient_water",    // 1486
+    "minecraft:entity.skeleton_horse.gallop_water",     // 1487
+    "minecraft:entity.skeleton_horse.jump_water",       // 1488
+    "minecraft:entity.skeleton_horse.step_water",       // 1489
+    "minecraft:entity.skeleton.hurt",                   // 1490
+    "minecraft:entity.skeleton.shoot",                  // 1491
+    "minecraft:entity.skeleton.step",                   // 1492
+    "minecraft:entity.slime.attack",                    // 1493
+    "minecraft:entity.slime.death",                     // 1494
+    "minecraft:entity.slime.hurt",                      // 1495
+    "minecraft:entity.slime.jump",                      // 1496
+    "minecraft:entity.slime.squish",                    // 1497
+    "minecraft:block.slime_block.break",                // 1498
+    "minecraft:block.slime_block.fall",                 // 1499
+    "minecraft:block.slime_block.hit",                  // 1500
+    "minecraft:block.slime_block.place",                // 1501
+    "minecraft:block.slime_block.step",                 // 1502
+    "minecraft:block.small_amethyst_bud.break",         // 1503
+    "minecraft:block.small_amethyst_bud.place",         // 1504
+    "minecraft:block.small_dripleaf.break",             // 1505
+    "minecraft:block.small_dripleaf.fall",              // 1506
+    "minecraft:block.small_dripleaf.hit",               // 1507
+    "minecraft:block.small_dripleaf.place",             // 1508
+    "minecraft:block.small_dripleaf.step",              // 1509
+    "minecraft:block.soul_sand.break",                  // 1510
+    "minecraft:block.soul_sand.step",                   // 1511
+    "minecraft:block.soul_sand.place",                  // 1512
+    "minecraft:block.soul_sand.hit",                    // 1513
+    "minecraft:block.soul_sand.fall",                   // 1514
+    "minecraft:block.soul_soil.break",                  // 1515
+    "minecraft:block.soul_soil.step",                   // 1516
+    "minecraft:block.soul_soil.place",                  // 1517
+    "minecraft:block.soul_soil.hit",                    // 1518
+    "minecraft:block.soul_soil.fall",                   // 1519
+    "minecraft:particle.soul_escape",                   // 1520
+    "minecraft:block.spawner.break",                    // 1521
+    "minecraft:block.spawner.fall",                     // 1522
+    "minecraft:block.spawner.hit",                      // 1523
+    "minecraft:block.spawner.place",                    // 1524
+    "minecraft:block.spawner.step",                     // 1525
+    "minecraft:item.spear.use",                         // 1526
+    "minecraft:item.spear.hit",                         // 1527
+    "minecraft:item.spear.attack",                      // 1528
+    "minecraft:item.spear_wood.use",                    // 1529
+    "minecraft:item.spear_wood.hit",                    // 1530
+    "minecraft:item.spear_wood.attack",                 // 1531
+    "minecraft:block.spore_blossom.break",              // 1532
+    "minecraft:block.spore_blossom.fall",               // 1533
+    "minecraft:block.spore_blossom.hit",                // 1534
+    "minecraft:block.spore_blossom.place",              // 1535
+    "minecraft:block.spore_blossom.step",               // 1536
+    "minecraft:entity.strider.ambient",                 // 1537
+    "minecraft:entity.strider.happy",                   // 1538
+    "minecraft:entity.strider.retreat",                 // 1539
+    "minecraft:entity.strider.death",                   // 1540
+    "minecraft:entity.strider.hurt",                    // 1541
+    "minecraft:entity.strider.step",                    // 1542
+    "minecraft:entity.strider.step_lava",               // 1543
+    "minecraft:entity.strider.eat",                     // 1544
+    "minecraft:entity.strider.saddle",                  // 1545
+    "minecraft:entity.slime.death_small",               // 1546
+    "minecraft:entity.slime.hurt_small",                // 1547
+    "minecraft:entity.slime.jump_small",                // 1548
+    "minecraft:entity.slime.squish_small",              // 1549
+    "minecraft:block.smithing_table.use",               // 1550
+    "minecraft:block.smoker.smoke",                     // 1551
+    "minecraft:entity.sniffer.step",                    // 1552
+    "minecraft:entity.sniffer.eat",                     // 1553
+    "minecraft:entity.sniffer.idle",                    // 1554
+    "minecraft:entity.sniffer.hurt",                    // 1555
+    "minecraft:entity.sniffer.death",                   // 1556
+    "minecraft:entity.sniffer.drop_seed",               // 1557
+    "minecraft:entity.sniffer.scenting",                // 1558
+    "minecraft:entity.sniffer.sniffing",                // 1559
+    "minecraft:entity.sniffer.searching",               // 1560
+    "minecraft:entity.sniffer.digging",                 // 1561
+    "minecraft:entity.sniffer.digging_stop",            // 1562
+    "minecraft:entity.sniffer.happy",                   // 1563
+    "minecraft:block.sniffer_egg.plop",                 // 1564
+    "minecraft:block.sniffer_egg.crack",                // 1565
+    "minecraft:block.sniffer_egg.hatch",                // 1566
+    "minecraft:entity.snowball.throw",                  // 1567
+    "minecraft:block.snow.break",                       // 1568
+    "minecraft:block.snow.fall",                        // 1569
+    "minecraft:entity.snow_golem.ambient",              // 1570
+    "minecraft:entity.snow_golem.death",                // 1571
+    "minecraft:entity.snow_golem.hurt",                 // 1572
+    "minecraft:entity.snow_golem.shoot",                // 1573
+    "minecraft:entity.snow_golem.shear",                // 1574
+    "minecraft:block.snow.hit",                         // 1575
+    "minecraft:block.snow.place",                       // 1576
+    "minecraft:block.snow.step",                        // 1577
+    "minecraft:entity.spider.ambient",                  // 1578
+    "minecraft:entity.spider.death",                    // 1579
+    "minecraft:entity.spider.hurt",                     // 1580
+    "minecraft:entity.spider.step",                     // 1581
+    "minecraft:entity.splash_potion.break",             // 1582
+    "minecraft:entity.splash_potion.throw",             // 1583
+    "minecraft:block.sponge.break",                     // 1584
+    "minecraft:block.sponge.fall",                      // 1585
+    "minecraft:block.sponge.hit",                       // 1586
+    "minecraft:block.sponge.place",                     // 1587
+    "minecraft:block.sponge.step",                      // 1588
+    "minecraft:block.sponge.absorb",                    // 1589
+    "minecraft:item.spyglass.use",                      // 1590
+    "minecraft:item.spyglass.stop_using",               // 1591
+    "minecraft:entity.squid.ambient",                   // 1592
+    "minecraft:entity.squid.death",                     // 1593
+    "minecraft:entity.squid.hurt",                      // 1594
+    "minecraft:entity.squid.squirt",                    // 1595
+    "minecraft:block.stone.break",                      // 1596
+    "minecraft:block.stone_button.click_off",           // 1597
+    "minecraft:block.stone_button.click_on",            // 1598
+    "minecraft:block.stone.fall",                       // 1599
+    "minecraft:block.stone.hit",                        // 1600
+    "minecraft:block.stone.place",                      // 1601
+    "minecraft:block.stone_pressure_plate.click_off",   // 1602
+    "minecraft:block.stone_pressure_plate.click_on",    // 1603
+    "minecraft:block.stone.step",                       // 1604
+    "minecraft:entity.stray.ambient",                   // 1605
+    "minecraft:entity.stray.death",                     // 1606
+    "minecraft:entity.stray.hurt",                      // 1607
+    "minecraft:entity.stray.step",                      // 1608
+    "minecraft:block.sulfur_spike.break",               // 1609
+    "minecraft:block.sulfur_spike.step",                // 1610
+    "minecraft:block.sulfur_spike.place",               // 1611
+    "minecraft:block.sulfur_spike.hit",                 // 1612
+    "minecraft:block.sulfur_spike.fall",                // 1613
+    "minecraft:block.sulfur_spike.land",                // 1614
+    "minecraft:block.sweet_berry_bush.break",           // 1615
+    "minecraft:block.sweet_berry_bush.place",           // 1616
+    "minecraft:block.sweet_berry_bush.pick_berries",    // 1617
+    "minecraft:entity.tadpole.death",                   // 1618
+    "minecraft:entity.tadpole.flop",                    // 1619
+    "minecraft:entity.tadpole.grow_up",                 // 1620
+    "minecraft:entity.tadpole.hurt",                    // 1621
+    "minecraft:enchant.thorns.hit",                     // 1622
+    "minecraft:entity.tnt.primed",                      // 1623
+    "minecraft:item.totem.use",                         // 1624
+    "minecraft:item.trident.hit",                       // 1625
+    "minecraft:item.trident.hit_ground",                // 1626
+    "minecraft:item.trident.return",                    // 1627
+    "minecraft:item.trident.riptide_1",                 // 1628
+    "minecraft:item.trident.riptide_2",                 // 1629
+    "minecraft:item.trident.riptide_3",                 // 1630
+    "minecraft:item.trident.throw",                     // 1631
+    "minecraft:item.trident.thunder",                   // 1632
+    "minecraft:block.tripwire.attach",                  // 1633
+    "minecraft:block.tripwire.click_off",               // 1634
+    "minecraft:block.tripwire.click_on",                // 1635
+    "minecraft:block.tripwire.detach",                  // 1636
+    "minecraft:entity.tropical_fish.ambient",           // 1637
+    "minecraft:entity.tropical_fish.death",             // 1638
+    "minecraft:entity.tropical_fish.flop",              // 1639
+    "minecraft:entity.tropical_fish.hurt",              // 1640
+    "minecraft:block.tuff.break",                       // 1641
+    "minecraft:block.tuff.step",                        // 1642
+    "minecraft:block.tuff.place",                       // 1643
+    "minecraft:block.tuff.hit",                         // 1644
+    "minecraft:block.tuff.fall",                        // 1645
+    "minecraft:block.tuff_bricks.break",                // 1646
+    "minecraft:block.tuff_bricks.fall",                 // 1647
+    "minecraft:block.tuff_bricks.hit",                  // 1648
+    "minecraft:block.tuff_bricks.place",                // 1649
+    "minecraft:block.tuff_bricks.step",                 // 1650
+    "minecraft:block.polished_tuff.break",              // 1651
+    "minecraft:block.polished_tuff.fall",               // 1652
+    "minecraft:block.polished_tuff.hit",                // 1653
+    "minecraft:block.polished_tuff.place",              // 1654
+    "minecraft:block.polished_tuff.step",               // 1655
+    "minecraft:entity.turtle.ambient_land",             // 1656
+    "minecraft:entity.turtle.death",                    // 1657
+    "minecraft:entity.turtle.death_baby",               // 1658
+    "minecraft:entity.turtle.egg_break",                // 1659
+    "minecraft:entity.turtle.egg_crack",                // 1660
+    "minecraft:entity.turtle.egg_hatch",                // 1661
+    "minecraft:entity.turtle.hurt",                     // 1662
+    "minecraft:entity.turtle.hurt_baby",                // 1663
+    "minecraft:entity.turtle.lay_egg",                  // 1664
+    "minecraft:entity.turtle.shamble",                  // 1665
+    "minecraft:entity.turtle.shamble_baby",             // 1666
+    "minecraft:entity.turtle.swim",                     // 1667
+    "minecraft:ui.button.click",                        // 1668
+    "minecraft:ui.loom.select_pattern",                 // 1669
+    "minecraft:ui.loom.take_result",                    // 1670
+    "minecraft:ui.cartography_table.take_result",       // 1671
+    "minecraft:ui.stonecutter.take_result",             // 1672
+    "minecraft:ui.stonecutter.select_recipe",           // 1673
+    "minecraft:ui.toast.challenge_complete",            // 1674
+    "minecraft:ui.toast.in",                            // 1675
+    "minecraft:ui.toast.out",                           // 1676
+    "minecraft:block.vault.activate",                   // 1677
+    "minecraft:block.vault.ambient",                    // 1678
+    "minecraft:block.vault.break",                      // 1679
+    "minecraft:block.vault.close_shutter",              // 1680
+    "minecraft:block.vault.deactivate",                 // 1681
+    "minecraft:block.vault.eject_item",                 // 1682
+    "minecraft:block.vault.reject_rewarded_player",     // 1683
+    "minecraft:block.vault.fall",                       // 1684
+    "minecraft:block.vault.hit",                        // 1685
+    "minecraft:block.vault.insert_item",                // 1686
+    "minecraft:block.vault.insert_item_fail",           // 1687
+    "minecraft:block.vault.open_shutter",               // 1688
+    "minecraft:block.vault.place",                      // 1689
+    "minecraft:block.vault.step",                       // 1690
+    "minecraft:entity.vex.ambient",                     // 1691
+    "minecraft:entity.vex.charge",                      // 1692
+    "minecraft:entity.vex.death",                       // 1693
+    "minecraft:entity.vex.hurt",                        // 1694
+    "minecraft:entity.villager.ambient",                // 1695
+    "minecraft:entity.villager.celebrate",              // 1696
+    "minecraft:entity.villager.death",                  // 1697
+    "minecraft:entity.villager.hurt",                   // 1698
+    "minecraft:entity.villager.no",                     // 1699
+    "minecraft:entity.villager.trade",                  // 1700
+    "minecraft:entity.villager.yes",                    // 1701
+    "minecraft:entity.villager.work_armorer",           // 1702
+    "minecraft:entity.villager.work_butcher",           // 1703
+    "minecraft:entity.villager.work_cartographer",      // 1704
+    "minecraft:entity.villager.work_cleric",            // 1705
+    "minecraft:entity.villager.work_farmer",            // 1706
+    "minecraft:entity.villager.work_fisherman",         // 1707
+    "minecraft:entity.villager.work_fletcher",          // 1708
+    "minecraft:entity.villager.work_leatherworker",     // 1709
+    "minecraft:entity.villager.work_librarian",         // 1710
+    "minecraft:entity.villager.work_mason",             // 1711
+    "minecraft:entity.villager.work_shepherd",          // 1712
+    "minecraft:entity.villager.work_toolsmith",         // 1713
+    "minecraft:entity.villager.work_weaponsmith",       // 1714
+    "minecraft:entity.vindicator.ambient",              // 1715
+    "minecraft:entity.vindicator.celebrate",            // 1716
+    "minecraft:entity.vindicator.death",                // 1717
+    "minecraft:entity.vindicator.hurt",                 // 1718
+    "minecraft:block.vine.break",                       // 1719
+    "minecraft:block.vine.fall",                        // 1720
+    "minecraft:block.vine.hit",                         // 1721
+    "minecraft:block.vine.place",                       // 1722
+    "minecraft:block.vine.step",                        // 1723
+    "minecraft:block.lily_pad.place",                   // 1724
+    "minecraft:entity.wandering_trader.ambient",        // 1725
+    "minecraft:entity.wandering_trader.death",          // 1726
+    "minecraft:entity.wandering_trader.disappeared",    // 1727
+    "minecraft:entity.wandering_trader.drink_milk",     // 1728
+    "minecraft:entity.wandering_trader.drink_potion",   // 1729
+    "minecraft:entity.wandering_trader.hurt",           // 1730
+    "minecraft:entity.wandering_trader.no",             // 1731
+    "minecraft:entity.wandering_trader.reappeared",     // 1732
+    "minecraft:entity.wandering_trader.trade",          // 1733
+    "minecraft:entity.wandering_trader.yes",            // 1734
+    "minecraft:entity.warden.agitated",                 // 1735
+    "minecraft:entity.warden.ambient",                  // 1736
+    "minecraft:entity.warden.angry",                    // 1737
+    "minecraft:entity.warden.attack_impact",            // 1738
+    "minecraft:entity.warden.death",                    // 1739
+    "minecraft:entity.warden.dig",                      // 1740
+    "minecraft:entity.warden.emerge",                   // 1741
+    "minecraft:entity.warden.heartbeat",                // 1742
+    "minecraft:entity.warden.hurt",                     // 1743
+    "minecraft:entity.warden.listening",                // 1744
+    "minecraft:entity.warden.listening_angry",          // 1745
+    "minecraft:entity.warden.nearby_close",             // 1746
+    "minecraft:entity.warden.nearby_closer",            // 1747
+    "minecraft:entity.warden.nearby_closest",           // 1748
+    "minecraft:entity.warden.roar",                     // 1749
+    "minecraft:entity.warden.sniff",                    // 1750
+    "minecraft:entity.warden.sonic_boom",               // 1751
+    "minecraft:entity.warden.sonic_charge",             // 1752
+    "minecraft:entity.warden.step",                     // 1753
+    "minecraft:entity.warden.tendril_clicks",           // 1754
+    "minecraft:block.hanging_sign.waxed_interact_fail", // 1755
+    "minecraft:block.sign.waxed_interact_fail",         // 1756
+    "minecraft:block.water.ambient",                    // 1757
+    "minecraft:weather.end_flash",                      // 1758
+    "minecraft:weather.rain",                           // 1759
+    "minecraft:weather.rain.above",                     // 1760
+    "minecraft:block.wet_grass.break",                  // 1761
+    "minecraft:block.wet_grass.fall",                   // 1762
+    "minecraft:block.wet_grass.hit",                    // 1763
+    "minecraft:block.wet_grass.place",                  // 1764
+    "minecraft:block.wet_grass.step",                   // 1765
+    "minecraft:block.wet_sponge.break",                 // 1766
+    "minecraft:block.wet_sponge.dries",                 // 1767
+    "minecraft:block.wet_sponge.fall",                  // 1768
+    "minecraft:block.wet_sponge.hit",                   // 1769
+    "minecraft:block.wet_sponge.place",                 // 1770
+    "minecraft:block.wet_sponge.step",                  // 1771
+    "minecraft:entity.wind_charge.wind_burst",          // 1772
+    "minecraft:entity.wind_charge.throw",               // 1773
+    "minecraft:entity.witch.ambient",                   // 1774
+    "minecraft:entity.witch.celebrate",                 // 1775
+    "minecraft:entity.witch.death",                     // 1776
+    "minecraft:entity.witch.drink",                     // 1777
+    "minecraft:entity.witch.hurt",                      // 1778
+    "minecraft:entity.witch.throw",                     // 1779
+    "minecraft:entity.wither.ambient",                  // 1780
+    "minecraft:entity.wither.break_block",              // 1781
+    "minecraft:entity.wither.death",                    // 1782
+    "minecraft:entity.wither.hurt",                     // 1783
+    "minecraft:entity.wither.shoot",                    // 1784
+    "minecraft:entity.wither_skeleton.ambient",         // 1785
+    "minecraft:entity.wither_skeleton.death",           // 1786
+    "minecraft:entity.wither_skeleton.hurt",            // 1787
+    "minecraft:entity.wither_skeleton.step",            // 1788
+    "minecraft:entity.wither.spawn",                    // 1789
+    "minecraft:item.wolf_armor.break",                  // 1790
+    "minecraft:entity.baby_wolf.ambient",               // 1791
+    "minecraft:item.wolf_armor.crack",                  // 1792
+    "minecraft:item.wolf_armor.damage",                 // 1793
+    "minecraft:item.wolf_armor.repair",                 // 1794
+    "minecraft:entity.baby_wolf.death",                 // 1795
+    "minecraft:entity.baby_wolf.growl",                 // 1796
+    "minecraft:entity.baby_wolf.hurt",                  // 1797
+    "minecraft:entity.baby_wolf.pant",                  // 1798
+    "minecraft:entity.wolf.shake",                      // 1799
+    "minecraft:entity.wolf.step",                       // 1800
+    "minecraft:entity.baby_wolf.step",                  // 1801
+    "minecraft:entity.baby_wolf.whine",                 // 1802
+    "minecraft:entity.wolf.ambient",                    // 1803
+    "minecraft:entity.wolf.death",                      // 1804
+    "minecraft:entity.wolf.growl",                      // 1805
+    "minecraft:entity.wolf.hurt",                       // 1806
+    "minecraft:entity.wolf.pant",                       // 1807
+    "minecraft:entity.wolf.whine",                      // 1808
+    "minecraft:entity.wolf_puglin.ambient",             // 1809
+    "minecraft:entity.wolf_puglin.death",               // 1810
+    "minecraft:entity.wolf_puglin.growl",               // 1811
+    "minecraft:entity.wolf_puglin.hurt",                // 1812
+    "minecraft:entity.wolf_puglin.pant",                // 1813
+    "minecraft:entity.wolf_puglin.whine",               // 1814
+    "minecraft:entity.wolf_sad.ambient",                // 1815
+    "minecraft:entity.wolf_sad.death",                  // 1816
+    "minecraft:entity.wolf_sad.growl",                  // 1817
+    "minecraft:entity.wolf_sad.hurt",                   // 1818
+    "minecraft:entity.wolf_sad.pant",                   // 1819
+    "minecraft:entity.wolf_sad.whine",                  // 1820
+    "minecraft:entity.wolf_angry.ambient",              // 1821
+    "minecraft:entity.wolf_angry.death",                // 1822
+    "minecraft:entity.wolf_angry.growl",                // 1823
+    "minecraft:entity.wolf_angry.hurt",                 // 1824
+    "minecraft:entity.wolf_angry.pant",                 // 1825
+    "minecraft:entity.wolf_angry.whine",                // 1826
+    "minecraft:entity.wolf_grumpy.ambient",             // 1827
+    "minecraft:entity.wolf_grumpy.death",               // 1828
+    "minecraft:entity.wolf_grumpy.growl",               // 1829
+    "minecraft:entity.wolf_grumpy.hurt",                // 1830
+    "minecraft:entity.wolf_grumpy.pant",                // 1831
+    "minecraft:entity.wolf_grumpy.whine",               // 1832
+    "minecraft:entity.wolf_big.ambient",                // 1833
+    "minecraft:entity.wolf_big.death",                  // 1834
+    "minecraft:entity.wolf_big.growl",                  // 1835
+    "minecraft:entity.wolf_big.hurt",                   // 1836
+    "minecraft:entity.wolf_big.pant",                   // 1837
+    "minecraft:entity.wolf_big.whine",                  // 1838
+    "minecraft:entity.wolf_cute.ambient",               // 1839
+    "minecraft:entity.wolf_cute.death",                 // 1840
+    "minecraft:entity.wolf_cute.growl",                 // 1841
+    "minecraft:entity.wolf_cute.hurt",                  // 1842
+    "minecraft:entity.wolf_cute.pant",                  // 1843
+    "minecraft:entity.wolf_cute.whine",                 // 1844
+    "minecraft:block.wooden_door.close",                // 1845
+    "minecraft:block.wooden_door.open",                 // 1846
+    "minecraft:block.wooden_trapdoor.close",            // 1847
+    "minecraft:block.wooden_trapdoor.open",             // 1848
+    "minecraft:block.wooden_button.click_off",          // 1849
+    "minecraft:block.wooden_button.click_on",           // 1850
+    "minecraft:block.wooden_pressure_plate.click_off",  // 1851
+    "minecraft:block.wooden_pressure_plate.click_on",   // 1852
+    "minecraft:block.wood.break",                       // 1853
+    "minecraft:block.wood.fall",                        // 1854
+    "minecraft:block.wood.hit",                         // 1855
+    "minecraft:block.wood.place",                       // 1856
+    "minecraft:block.wood.step",                        // 1857
+    "minecraft:block.wool.break",                       // 1858
+    "minecraft:block.wool.fall",                        // 1859
+    "minecraft:block.wool.hit",                         // 1860
+    "minecraft:block.wool.place",                       // 1861
+    "minecraft:block.wool.step",                        // 1862
+    "minecraft:entity.zoglin.ambient",                  // 1863
+    "minecraft:entity.zoglin.angry",                    // 1864
+    "minecraft:entity.zoglin.attack",                   // 1865
+    "minecraft:entity.zoglin.death",                    // 1866
+    "minecraft:entity.zoglin.hurt",                     // 1867
+    "minecraft:entity.zoglin.step",                     // 1868
+    "minecraft:entity.zombie.ambient",                  // 1869
+    "minecraft:entity.zombie.attack_wooden_door",       // 1870
+    "minecraft:entity.zombie.attack_iron_door",         // 1871
+    "minecraft:entity.zombie.break_wooden_door",        // 1872
+    "minecraft:entity.zombie.converted_to_drowned",     // 1873
+    "minecraft:entity.zombie.death",                    // 1874
+    "minecraft:entity.zombie.destroy_egg",              // 1875
+    "minecraft:entity.zombie_horse.ambient",            // 1876
+    "minecraft:entity.zombie_horse.angry",              // 1877
+    "minecraft:entity.zombie_horse.death",              // 1878
+    "minecraft:entity.zombie_horse.eat",                // 1879
+    "minecraft:entity.zombie_horse.hurt",               // 1880
+    "minecraft:entity.zombie.hurt",                     // 1881
+    "minecraft:entity.zombie.infect",                   // 1882
+    "minecraft:entity.zombie_nautilus.ambient",         // 1883
+    "minecraft:entity.zombie_nautilus.ambient_land",    // 1884
+    "minecraft:entity.zombie_nautilus.dash",            // 1885
+    "minecraft:entity.zombie_nautilus.dash_land",       // 1886
+    "minecraft:entity.zombie_nautilus.dash_ready",      // 1887
+    "minecraft:entity.zombie_nautilus.dash_ready_land", // 1888
+    "minecraft:entity.zombie_nautilus.death",           // 1889
+    "minecraft:entity.zombie_nautilus.death_land",      // 1890
+    "minecraft:entity.zombie_nautilus.eat",             // 1891
+    "minecraft:entity.zombie_nautilus.hurt",            // 1892
+    "minecraft:entity.zombie_nautilus.hurt_land",       // 1893
+    "minecraft:entity.zombie_nautilus.swim",            // 1894
+    "minecraft:entity.zombified_piglin.ambient",        // 1895
+    "minecraft:entity.zombified_piglin.angry",          // 1896
+    "minecraft:entity.zombified_piglin.death",          // 1897
+    "minecraft:entity.zombified_piglin.hurt",           // 1898
+    "minecraft:entity.zombie.step",                     // 1899
+    "minecraft:entity.zombie_villager.ambient",         // 1900
+    "minecraft:entity.zombie_villager.converted",       // 1901
+    "minecraft:entity.zombie_villager.cure",            // 1902
+    "minecraft:entity.zombie_villager.death",           // 1903
+    "minecraft:entity.zombie_villager.hurt",            // 1904
+    "minecraft:entity.zombie_villager.step",            // 1905
+    "minecraft:event.mob_effect.bad_omen",              // 1906
+    "minecraft:event.mob_effect.trial_omen",            // 1907
+    "minecraft:event.mob_effect.raid_omen",             // 1908
+    "minecraft:item.saddle.unequip",                    // 1909
+    "minecraft:item.nautilus_saddle_underwater_equip",  // 1910
+    "minecraft:item.nautilus_saddle_equip",             // 1911
+    "minecraft:block.sulfur.break",                     // 1912
+    "minecraft:block.sulfur.step",                      // 1913
+    "minecraft:block.sulfur.place",                     // 1914
+    "minecraft:block.sulfur.hit",                       // 1915
+    "minecraft:block.sulfur.fall",                      // 1916
+    "minecraft:block.potent_sulfur.break",              // 1917
+    "minecraft:block.potent_sulfur.step",               // 1918
+    "minecraft:block.potent_sulfur.place",              // 1919
+    "minecraft:block.potent_sulfur.hit",                // 1920
+    "minecraft:block.potent_sulfur.fall",               // 1921
+    "minecraft:block.potent_sulfur.geyser_eruption",    // 1922
+    "minecraft:block.potent_sulfur.geyser_eruption_active", // 1923
+    "minecraft:block.potent_sulfur.geyser_continuous_eruption", // 1924
+    "minecraft:block.potent_sulfur.geyser_continuous_eruption_active", // 1925
+    "minecraft:block.cinnabar.break",                   // 1926
+    "minecraft:block.cinnabar.step",                    // 1927
+    "minecraft:block.cinnabar.place",                   // 1928
+    "minecraft:block.cinnabar.hit",                     // 1929
+    "minecraft:block.cinnabar.fall",                    // 1930
+    "minecraft:entity.sulfur_cube.absorb",              // 1931
+    "minecraft:entity.sulfur_cube.bounce",              // 1932
+    "minecraft:entity.sulfur_cube.death",               // 1933
+    "minecraft:entity.sulfur_cube.eject",               // 1934
+    "minecraft:entity.sulfur_cube.hurt",                // 1935
+    "minecraft:entity.sulfur_cube.jump",                // 1936
+    "minecraft:entity.sulfur_cube.regular.hit",         // 1937
+    "minecraft:entity.sulfur_cube.regular.push",        // 1938
+    "minecraft:entity.sulfur_cube.bouncy.hit",          // 1939
+    "minecraft:entity.sulfur_cube.bouncy.push",         // 1940
+    "minecraft:entity.sulfur_cube.slow_bouncy.hit",     // 1941
+    "minecraft:entity.sulfur_cube.slow_bouncy.push",    // 1942
+    "minecraft:entity.sulfur_cube.slow_flat.hit",       // 1943
+    "minecraft:entity.sulfur_cube.slow_flat.push",      // 1944
+    "minecraft:entity.sulfur_cube.fast_flat.hit",       // 1945
+    "minecraft:entity.sulfur_cube.fast_flat.push",      // 1946
+    "minecraft:entity.sulfur_cube.light.hit",           // 1947
+    "minecraft:entity.sulfur_cube.light.push",          // 1948
+    "minecraft:entity.sulfur_cube.fast_sliding.hit",    // 1949
+    "minecraft:entity.sulfur_cube.fast_sliding.push",   // 1950
+    "minecraft:entity.sulfur_cube.slow_sliding.hit",    // 1951
+    "minecraft:entity.sulfur_cube.slow_sliding.push",   // 1952
+    "minecraft:entity.sulfur_cube.sticky.hit",          // 1953
+    "minecraft:entity.sulfur_cube.sticky.push",         // 1954
+    "minecraft:entity.sulfur_cube.high_resistance.hit", // 1955
+    "minecraft:entity.sulfur_cube.high_resistance.push", // 1956
+    "minecraft:entity.sulfur_cube.explosive.hit",       // 1957
+    "minecraft:entity.sulfur_cube.explosive.push",      // 1958
+    "minecraft:entity.sulfur_cube.hot.hit",             // 1959
+    "minecraft:entity.sulfur_cube.hot.push",            // 1960
+    "minecraft:entity.sulfur_cube.squish",              // 1961
+    "minecraft:block.potent_sulfur.noxious_gas",        // 1962
+    "minecraft:entity.small_sulfur_cube.death",         // 1963
+    "minecraft:entity.small_sulfur_cube.hurt",          // 1964
+    "minecraft:entity.small_sulfur_cube.jump",          // 1965
+    "minecraft:entity.small_sulfur_cube.squish",        // 1966
+    "minecraft:entity.small_sulfur_cube.eat",           // 1967
+];
+
+/// `minecraft:sound_event` has no defaulted element (a plain `Registry`, not a
+/// `DefaultedRegistry`); lookups of missing names return `None`.
+pub static SOUND_EVENT_DEFAULT: Option<&str> = None;
+
+/// `minecraft:attribute` — element name -> registry id (dense `0..40`).
+pub static ATTRIBUTE_BY_NAME: phf::Map<&'static str, u16> = phf::phf_map! {
+    "minecraft:air_drag_modifier" => 0u16,
+    "minecraft:armor" => 1u16,
+    "minecraft:armor_toughness" => 2u16,
+    "minecraft:attack_damage" => 3u16,
+    "minecraft:attack_knockback" => 4u16,
+    "minecraft:attack_speed" => 5u16,
+    "minecraft:below_name_distance" => 6u16,
+    "minecraft:block_break_speed" => 7u16,
+    "minecraft:block_interaction_range" => 8u16,
+    "minecraft:bounciness" => 9u16,
+    "minecraft:burning_time" => 10u16,
+    "minecraft:camera_distance" => 11u16,
+    "minecraft:explosion_knockback_resistance" => 12u16,
+    "minecraft:entity_interaction_range" => 13u16,
+    "minecraft:fall_damage_multiplier" => 14u16,
+    "minecraft:flying_speed" => 15u16,
+    "minecraft:follow_range" => 16u16,
+    "minecraft:friction_modifier" => 17u16,
+    "minecraft:gravity" => 18u16,
+    "minecraft:jump_strength" => 19u16,
+    "minecraft:knockback_resistance" => 20u16,
+    "minecraft:luck" => 21u16,
+    "minecraft:max_absorption" => 22u16,
+    "minecraft:max_health" => 23u16,
+    "minecraft:mining_efficiency" => 24u16,
+    "minecraft:movement_efficiency" => 25u16,
+    "minecraft:movement_speed" => 26u16,
+    "minecraft:name_tag_distance" => 27u16,
+    "minecraft:oxygen_bonus" => 28u16,
+    "minecraft:safe_fall_distance" => 29u16,
+    "minecraft:scale" => 30u16,
+    "minecraft:sneaking_speed" => 31u16,
+    "minecraft:spawn_reinforcements" => 32u16,
+    "minecraft:step_height" => 33u16,
+    "minecraft:submerged_mining_speed" => 34u16,
+    "minecraft:sweeping_damage_ratio" => 35u16,
+    "minecraft:tempt_range" => 36u16,
+    "minecraft:water_movement_efficiency" => 37u16,
+    "minecraft:waypoint_transmit_range" => 38u16,
+    "minecraft:waypoint_receive_range" => 39u16,
+};
+
+/// `minecraft:attribute` — element names indexed by registry id (id == index).
+pub static ATTRIBUTE_BY_ID: &[&str] = &[
+    "minecraft:air_drag_modifier",              // 0
+    "minecraft:armor",                          // 1
+    "minecraft:armor_toughness",                // 2
+    "minecraft:attack_damage",                  // 3
+    "minecraft:attack_knockback",               // 4
+    "minecraft:attack_speed",                   // 5
+    "minecraft:below_name_distance",            // 6
+    "minecraft:block_break_speed",              // 7
+    "minecraft:block_interaction_range",        // 8
+    "minecraft:bounciness",                     // 9
+    "minecraft:burning_time",                   // 10
+    "minecraft:camera_distance",                // 11
+    "minecraft:explosion_knockback_resistance", // 12
+    "minecraft:entity_interaction_range",       // 13
+    "minecraft:fall_damage_multiplier",         // 14
+    "minecraft:flying_speed",                   // 15
+    "minecraft:follow_range",                   // 16
+    "minecraft:friction_modifier",              // 17
+    "minecraft:gravity",                        // 18
+    "minecraft:jump_strength",                  // 19
+    "minecraft:knockback_resistance",           // 20
+    "minecraft:luck",                           // 21
+    "minecraft:max_absorption",                 // 22
+    "minecraft:max_health",                     // 23
+    "minecraft:mining_efficiency",              // 24
+    "minecraft:movement_efficiency",            // 25
+    "minecraft:movement_speed",                 // 26
+    "minecraft:name_tag_distance",              // 27
+    "minecraft:oxygen_bonus",                   // 28
+    "minecraft:safe_fall_distance",             // 29
+    "minecraft:scale",                          // 30
+    "minecraft:sneaking_speed",                 // 31
+    "minecraft:spawn_reinforcements",           // 32
+    "minecraft:step_height",                    // 33
+    "minecraft:submerged_mining_speed",         // 34
+    "minecraft:sweeping_damage_ratio",          // 35
+    "minecraft:tempt_range",                    // 36
+    "minecraft:water_movement_efficiency",      // 37
+    "minecraft:waypoint_transmit_range",        // 38
+    "minecraft:waypoint_receive_range",         // 39
+];
+
+/// `minecraft:attribute` has no defaulted element (a plain `Registry`, not a
+/// `DefaultedRegistry`); lookups of missing names return `None`.
+pub static ATTRIBUTE_DEFAULT: Option<&str> = None;
+
+/// `minecraft:map_decoration_type` — element name -> registry id (dense `0..35`).
+pub static MAP_DECORATION_TYPE_BY_NAME: phf::Map<&'static str, u16> = phf::phf_map! {
+    "minecraft:player" => 0u16,
+    "minecraft:frame" => 1u16,
+    "minecraft:red_marker" => 2u16,
+    "minecraft:blue_marker" => 3u16,
+    "minecraft:target_x" => 4u16,
+    "minecraft:target_point" => 5u16,
+    "minecraft:player_off_map" => 6u16,
+    "minecraft:player_off_limits" => 7u16,
+    "minecraft:mansion" => 8u16,
+    "minecraft:monument" => 9u16,
+    "minecraft:banner_white" => 10u16,
+    "minecraft:banner_orange" => 11u16,
+    "minecraft:banner_magenta" => 12u16,
+    "minecraft:banner_light_blue" => 13u16,
+    "minecraft:banner_yellow" => 14u16,
+    "minecraft:banner_lime" => 15u16,
+    "minecraft:banner_pink" => 16u16,
+    "minecraft:banner_gray" => 17u16,
+    "minecraft:banner_light_gray" => 18u16,
+    "minecraft:banner_cyan" => 19u16,
+    "minecraft:banner_purple" => 20u16,
+    "minecraft:banner_blue" => 21u16,
+    "minecraft:banner_brown" => 22u16,
+    "minecraft:banner_green" => 23u16,
+    "minecraft:banner_red" => 24u16,
+    "minecraft:banner_black" => 25u16,
+    "minecraft:red_x" => 26u16,
+    "minecraft:village_desert" => 27u16,
+    "minecraft:village_plains" => 28u16,
+    "minecraft:village_savanna" => 29u16,
+    "minecraft:village_snowy" => 30u16,
+    "minecraft:village_taiga" => 31u16,
+    "minecraft:jungle_temple" => 32u16,
+    "minecraft:swamp_hut" => 33u16,
+    "minecraft:trial_chambers" => 34u16,
+};
+
+/// `minecraft:map_decoration_type` — element names indexed by registry id (id == index).
+pub static MAP_DECORATION_TYPE_BY_ID: &[&str] = &[
+    "minecraft:player",            // 0
+    "minecraft:frame",             // 1
+    "minecraft:red_marker",        // 2
+    "minecraft:blue_marker",       // 3
+    "minecraft:target_x",          // 4
+    "minecraft:target_point",      // 5
+    "minecraft:player_off_map",    // 6
+    "minecraft:player_off_limits", // 7
+    "minecraft:mansion",           // 8
+    "minecraft:monument",          // 9
+    "minecraft:banner_white",      // 10
+    "minecraft:banner_orange",     // 11
+    "minecraft:banner_magenta",    // 12
+    "minecraft:banner_light_blue", // 13
+    "minecraft:banner_yellow",     // 14
+    "minecraft:banner_lime",       // 15
+    "minecraft:banner_pink",       // 16
+    "minecraft:banner_gray",       // 17
+    "minecraft:banner_light_gray", // 18
+    "minecraft:banner_cyan",       // 19
+    "minecraft:banner_purple",     // 20
+    "minecraft:banner_blue",       // 21
+    "minecraft:banner_brown",      // 22
+    "minecraft:banner_green",      // 23
+    "minecraft:banner_red",        // 24
+    "minecraft:banner_black",      // 25
+    "minecraft:red_x",             // 26
+    "minecraft:village_desert",    // 27
+    "minecraft:village_plains",    // 28
+    "minecraft:village_savanna",   // 29
+    "minecraft:village_snowy",     // 30
+    "minecraft:village_taiga",     // 31
+    "minecraft:jungle_temple",     // 32
+    "minecraft:swamp_hut",         // 33
+    "minecraft:trial_chambers",    // 34
+];
+
+/// `minecraft:map_decoration_type` has no defaulted element (a plain `Registry`, not a
+/// `DefaultedRegistry`); lookups of missing names return `None`.
+pub static MAP_DECORATION_TYPE_DEFAULT: Option<&str> = None;
+
+// RegistryComponentsReport (data/reports/item_components.json).
+const ITEM_SET_0: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_1: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_2: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_3: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:container\":[],\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_4: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:allay\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_5: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:amethyst\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_6: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_7: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_8: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":4,\"saturation\":2.4},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_9: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:armadillo\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_10: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:bucket_entity_data\":{},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_11: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:axolotl\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_12: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":5,\"saturation\":6.0},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_13: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_14: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:bat\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_15: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_16: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:bees\":[],\"minecraft:block_state\":{\"honey_level\":\"0\"},\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_17: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:bee\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_18: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":3,\"saturation\":1.8000001},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_19: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":1.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_20: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":6,\"saturation\":7.2000003},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:bowl\"}}";
+const ITEM_SET_21: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:banner_patterns\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_22: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:bundle_contents\":[],\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_23: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:black_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_24: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"black\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_25: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:black_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_26: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:container\":[],\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_27: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:blaze\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_28: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:blue_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_29: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"blue\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_30: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:chicken/variant\":\"minecraft:cold\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_31: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:blue_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_32: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:bogged\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_33: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantable\":{\"value\":1},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_34: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/bordure_indented\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_35: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":1},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":384,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_36: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:breeze\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_37: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:brown_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_38: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"brown\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_39: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:chicken/variant\":\"minecraft:warm\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_40: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:brown_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_41: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":64,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_42: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:camel_husk\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_43: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:camel\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_44: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":3,\"saturation\":3.6000001},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_45: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":25,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_46: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":-1.0,\"display\":{\"type\":\"hidden\"},\"id\":\"minecraft:waypoint_transmit_range_hide\",\"operation\":\"add_multiplied_total\",\"slot\":\"head\",\"type\":\"minecraft:waypoint_transmit_range\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"camera_overlay\":\"minecraft:misc/pumpkinblur\",\"slot\":\"head\",\"swappable\":false},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_47: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:cat\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_48: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:cave_spider\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_49: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":12},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:chainmail\",\"equip_sound\":\"minecraft:item.armor.equip_chain\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":195,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_chain_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_50: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":12},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:chainmail\",\"equip_sound\":\"minecraft:item.armor.equip_chain\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":240,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_chain_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_51: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":12},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:chainmail\",\"equip_sound\":\"minecraft:item.armor.equip_chain\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":165,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_chain_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_52: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":12},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:chainmail\",\"equip_sound\":\"minecraft:item.armor.equip_chain\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":225,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_chain_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_53: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"duration\":600,\"id\":\"minecraft:hunger\",\"show_icon\":true}],\"probability\":0.3,\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":1.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_54: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:chicken\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_55: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"type\":\"minecraft:teleport_randomly\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"can_always_eat\":true,\"nutrition\":4,\"saturation\":2.4},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_cooldown\":{\"seconds\":1.0},\"minecraft:use_effects\":{}}";
+const ITEM_SET_56: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":0.4},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_57: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:bucket_entity_data\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":0.4},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_58: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:cod\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_59: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_60: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":8,\"saturation\":12.8},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_61: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":6,\"saturation\":7.2000003},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_62: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":6,\"saturation\":9.6},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_63: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.200000047683716,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_copper_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":5.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_64: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":8},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:copper\",\"equip_sound\":\"minecraft:item.armor.equip_copper\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":143,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_copper_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_65: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":8},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:copper\",\"equip_sound\":\"minecraft:item.armor.equip_copper\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":176,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_copper_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_66: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:copper_golem\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_67: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:block_state\":{\"copper_golem_pose\":\"standing\"},\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_68: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":8},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:copper\",\"equip_sound\":\"minecraft:item.armor.equip_copper\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":121,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_copper_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_69: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_copper_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":5.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_70: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:copper\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_71: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:copper\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_72: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":8},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:copper\",\"equip_sound\":\"minecraft:item.armor.equip_copper\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":165,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_copper_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_73: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_nautilus_armor\",\"asset_id\":\"minecraft:copper\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:item.armor.equip_nautilus\",\"shearing_sound\":\"minecraft:item.armor.unequip_nautilus\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_74: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_copper_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":5.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_75: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_copper_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":5.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_76: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.8235294818878174,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":250,\"min_relative_speed\":4.6},\"damage_multiplier\":0.82,\"delay_ticks\":13,\"dismount_conditions\":{\"max_duration_ticks\":80,\"min_speed\":12.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":165,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":17,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_77: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":13},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":190,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:copper_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_78: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:cow\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_79: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:creaking\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_80: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/creeper\",\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_81: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":-1.0,\"display\":{\"type\":\"hidden\"},\"id\":\"minecraft:waypoint_transmit_range_hide\",\"operation\":\"add_multiplied_total\",\"slot\":\"head\",\"type\":\"minecraft:waypoint_transmit_range\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"slot\":\"head\",\"swappable\":false},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_82: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:creeper\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_83: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:charged_projectiles\":[],\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":1},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":465,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_84: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:cyan_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_85: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"cyan\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_86: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:cyan_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_87: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:debug_stick_state\":{},\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_88: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:container\":[],\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:pot_decorations\":[\"minecraft:brick\",\"minecraft:brick\",\"minecraft:brick\",\"minecraft:brick\"],\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_89: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:diamond\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_90: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_diamond_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":8.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_91: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:diamond\",\"equip_sound\":\"minecraft:item.armor.equip_diamond\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":429,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_diamond_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_92: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:diamond\",\"equip_sound\":\"minecraft:item.armor.equip_diamond\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":528,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_diamond_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_93: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:diamond\",\"equip_sound\":\"minecraft:item.armor.equip_diamond\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":363,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_diamond_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_94: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":0.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_diamond_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":8.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_95: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":11.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:diamond\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_96: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:diamond\",\"equip_sound\":\"minecraft:item.armor.equip_diamond\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":495,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_diamond_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_97: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":11.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":2.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_nautilus_armor\",\"asset_id\":\"minecraft:diamond\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:item.armor.equip_nautilus\",\"shearing_sound\":\"minecraft:item.armor.unequip_nautilus\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_98: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_diamond_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":8.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_99: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_diamond_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":8.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_100: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0476189851760864,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":200,\"min_relative_speed\":4.6},\"damage_multiplier\":1.075,\"delay_ticks\":10,\"dismount_conditions\":{\"max_duration_ticks\":60,\"min_speed\":10.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":130,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":21,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_101: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":10},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":1561,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:diamond_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_102: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:dolphin\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_103: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:donkey\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_104: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":-1.0,\"display\":{\"type\":\"hidden\"},\"id\":\"minecraft:waypoint_transmit_range_hide\",\"operation\":\"add_multiplied_total\",\"slot\":\"head\",\"type\":\"minecraft:waypoint_transmit_range\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"slot\":\"head\",\"swappable\":false},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_105: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"consume_seconds\":0.8},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":0.6},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_106: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:drowned\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_107: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:chicken/variant\":\"minecraft:temperate\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_108: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:elder_guardian\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_109: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:elytra\",\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:item.armor.equip_elytra\",\"slot\":\"chest\"},\"minecraft:glider\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":432,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"minecraft:phantom_membrane\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_110: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:emerald\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_111: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:stored_enchantments\":{},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_112: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"amplifier\":1,\"duration\":400,\"id\":\"minecraft:regeneration\",\"show_icon\":true},{\"duration\":6000,\"id\":\"minecraft:resistance\",\"show_icon\":true},{\"duration\":6000,\"id\":\"minecraft:fire_resistance\",\"show_icon\":true},{\"amplifier\":3,\"duration\":2400,\"id\":\"minecraft:absorption\",\"show_icon\":true}],\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:food\":{\"can_always_eat\":true,\"nutrition\":4,\"saturation\":9.6},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_113: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_114: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:ender_dragon\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_115: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_cooldown\":{\"seconds\":1.0},\"minecraft:use_effects\":{}}";
+const ITEM_SET_116: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:enderman\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_117: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:endermite\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_118: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:evoker\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_119: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_120: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/field_masoned\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_121: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:map_color\":4603950,\"minecraft:map_decorations\":{},\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_122: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:fireworks\":{\"flight_duration\":1},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_123: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":1},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":64,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_124: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/flow\",\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_125: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/flower\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_126: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:fox\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_127: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:frog\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_128: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:ghast\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_129: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/globe\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_130: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:glow_squid\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_131: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:instrument\":\"minecraft:ponder_goat_horn\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_132: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:goat\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_133: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:gold\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_134: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"amplifier\":1,\"duration\":100,\"id\":\"minecraft:regeneration\",\"show_icon\":true},{\"duration\":2400,\"id\":\"minecraft:absorption\",\"show_icon\":true}],\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"can_always_eat\":true,\"nutrition\":4,\"saturation\":9.6},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_135: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_gold_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":12.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_136: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":25},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:gold\",\"equip_sound\":\"minecraft:item.armor.equip_gold\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":91,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_gold_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_137: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":6,\"saturation\":14.400001},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_138: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":25},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:gold\",\"equip_sound\":\"minecraft:item.armor.equip_gold\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":112,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_gold_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_139: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":25},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:gold\",\"equip_sound\":\"minecraft:item.armor.equip_gold\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":77,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_gold_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_140: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_gold_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":12.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_141: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":7.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:gold\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_142: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":25},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:gold\",\"equip_sound\":\"minecraft:item.armor.equip_gold\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":105,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_gold_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_143: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":7.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_nautilus_armor\",\"asset_id\":\"minecraft:gold\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:item.armor.equip_nautilus\",\"shearing_sound\":\"minecraft:item.armor.unequip_nautilus\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_144: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_gold_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":12.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_145: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_gold_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":12.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_146: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.9473683834075928,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":275,\"min_relative_speed\":4.6},\"damage_multiplier\":0.7,\"delay_ticks\":14,\"dismount_conditions\":{\"max_duration_ticks\":70,\"min_speed\":13.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":170,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":19,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_147: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":22},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":32,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:gold_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_148: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:gray_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_149: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"gray\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_150: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:gray_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_151: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:green_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_152: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"green\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_153: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:green_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_154: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:guardian\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_155: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/guster\",\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_156: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:happy_ghast\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_157: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:hoglin\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_158: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"animation\":\"drink\",\"consume_seconds\":2.0,\"has_consume_particles\":false,\"on_consume_effects\":[{\"effects\":\"minecraft:poison\",\"type\":\"minecraft:remove_effects\"}],\"sound\":\"minecraft:item.honey_bottle.drink\"},\"minecraft:enchantments\":{},\"minecraft:food\":{\"can_always_eat\":true,\"nutrition\":6,\"saturation\":1.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:glass_bottle\"}}";
+const ITEM_SET_159: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:horse\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_160: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:husk\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_161: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0999999046325684,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_iron_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":6.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_162: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":9},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:iron\",\"equip_sound\":\"minecraft:item.armor.equip_iron\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":195,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_iron_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_163: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":9},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:iron\",\"equip_sound\":\"minecraft:item.armor.equip_iron\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":240,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_iron_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_164: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:iron_golem\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_165: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":9},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:iron\",\"equip_sound\":\"minecraft:item.armor.equip_iron\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":165,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_iron_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_166: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-1.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_iron_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":6.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_167: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:iron\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_168: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:iron\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_169: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":9},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:iron\",\"equip_sound\":\"minecraft:item.armor.equip_iron\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":225,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_iron_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_170: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_nautilus_armor\",\"asset_id\":\"minecraft:iron\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:item.armor.equip_nautilus\",\"shearing_sound\":\"minecraft:item.armor.unequip_nautilus\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_171: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_iron_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":6.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_172: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_iron_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":6.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_173: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.9473683834075928,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":225,\"min_relative_speed\":4.6},\"damage_multiplier\":0.95,\"delay_ticks\":12,\"dismount_conditions\":{\"max_duration_ticks\":50,\"min_speed\":11.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":135,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":19,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_174: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":14},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:iron_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_175: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"epic\",\"minecraft:recipes\":[],\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_176: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:lapis\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_177: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:leather\",\"equip_sound\":\"minecraft:item.armor.equip_leather\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":65,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_leather_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_178: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:leather\",\"equip_sound\":\"minecraft:item.armor.equip_leather\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":80,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_leather_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_179: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:leather\",\"equip_sound\":\"minecraft:item.armor.equip_leather\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":55,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_leather_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_180: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:leather\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_181: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:leather\",\"equip_sound\":\"minecraft:item.armor.equip_leather\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":75,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_leather_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_182: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:block_state\":{\"level\":\"15\"},\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_183: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:light_blue_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_184: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"light_blue\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_185: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:light_blue_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_186: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:light_gray_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_187: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"light_gray\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_188: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:light_gray_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_189: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:lime_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_190: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"lime\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_191: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:lime_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_192: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:potion_contents\":{},\"minecraft:potion_duration_scale\":0.25,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_193: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:llama\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_194: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":500,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"minecraft:breeze_rod\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_195: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:magenta_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_196: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"magenta\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_197: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:magenta_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_198: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:magma_cube\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_199: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":1.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_200: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"animation\":\"drink\",\"has_consume_particles\":false,\"on_consume_effects\":[{\"type\":\"minecraft:clear_all_effects\"}],\"sound\":\"minecraft:entity.generic.drink\"},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:bucket\"}}";
+const ITEM_SET_201: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/mojang\",\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_202: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:mooshroom\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_203: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:mule\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_204: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:11\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_205: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:13\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_206: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:5\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_207: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:blocks\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_208: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:bounce\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_209: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:cat\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_210: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:chirp\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_211: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:creator\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_212: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:creator_music_box\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_213: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:far\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_214: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:lava_chicken\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_215: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:mall\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_216: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:mellohi\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_217: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:otherside\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_218: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:pigstep\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_219: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:precipice\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_220: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:relic\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_221: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:stal\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_222: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:strad\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_223: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:tears\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_224: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:wait\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_225: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:jukebox_playable\":\"minecraft:ward\",\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_226: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:nautilus\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_227: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_explosion\"},\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_228: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":9.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_netherite_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":9.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_229: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.boots\",\"operation\":\"add_value\",\"slot\":\"feet\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:netherite\",\"equip_sound\":\"minecraft:item.armor.equip_netherite\",\"slot\":\"feet\"},\"minecraft:lore\":[],\"minecraft:max_damage\":481,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_netherite_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_230: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.chestplate\",\"operation\":\"add_value\",\"slot\":\"chest\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:netherite\",\"equip_sound\":\"minecraft:item.armor.equip_netherite\",\"slot\":\"chest\"},\"minecraft:lore\":[],\"minecraft:max_damage\":592,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_netherite_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_231: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:netherite\",\"equip_sound\":\"minecraft:item.armor.equip_netherite\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":407,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_netherite_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_232: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":0.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_netherite_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":9.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_233: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":19.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_horse_armor\",\"asset_id\":\"minecraft:netherite\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_sound\":\"minecraft:entity.horse.armor\",\"shearing_sound\":\"minecraft:item.horse_armor.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_234: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:netherite\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_235: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.leggings\",\"operation\":\"add_value\",\"slot\":\"legs\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:netherite\",\"equip_sound\":\"minecraft:item.armor.equip_netherite\",\"slot\":\"legs\"},\"minecraft:lore\":[],\"minecraft:max_damage\":555,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_netherite_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_236: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":19.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":3.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"},{\"amount\":0.10000000149011612,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:knockback_resistance\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_wear_nautilus_armor\",\"asset_id\":\"minecraft:netherite\",\"can_be_sheared\":true,\"damage_on_hurt\":false,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:item.armor.equip_nautilus\",\"shearing_sound\":\"minecraft:item.armor.unequip_nautilus\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_237: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_netherite_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":9.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_238: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":5.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_netherite_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":9.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_239: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.13043475151062,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":175,\"min_relative_speed\":4.6},\"damage_multiplier\":1.2,\"delay_ticks\":8,\"dismount_conditions\":{\"max_duration_ticks\":50,\"min_speed\":9.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":110,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":23,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_240: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":7.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_resistant\":{\"types\":\"#minecraft:is_fire\"},\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":2031,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:netherite_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_241: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:ocelot\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_242: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"animation\":\"drink\",\"has_consume_particles\":false,\"on_consume_effects\":[{\"sound\":\"minecraft:item.ominous_bottle.dispose\",\"type\":\"minecraft:play_sound\"}],\"sound\":\"minecraft:entity.generic.drink\"},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:ominous_bottle_amplifier\":0,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_243: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:orange_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_244: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"orange\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_245: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:orange_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_246: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:panda\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_247: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:parched\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_248: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:parrot\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_249: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:phantom\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_250: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:pig\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_251: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/piglin\",\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_252: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:piglin_brute\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_253: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:piglin\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_254: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:pillager\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_255: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:pink_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_256: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"pink\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_257: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:pink_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_258: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"duration\":100,\"id\":\"minecraft:poison\",\"show_icon\":true}],\"probability\":0.6,\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":1.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_259: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:polar_bear\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_260: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":0.6},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_261: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"animation\":\"drink\",\"has_consume_particles\":false,\"sound\":\"minecraft:entity.generic.drink\"},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:potion_contents\":{},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:glass_bottle\"}}";
+const ITEM_SET_262: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"amplifier\":1,\"duration\":1200,\"id\":\"minecraft:poison\",\"show_icon\":true},{\"amplifier\":2,\"duration\":300,\"id\":\"minecraft:hunger\",\"show_icon\":true},{\"duration\":300,\"id\":\"minecraft:nausea\",\"show_icon\":true}],\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":0.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_263: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:bucket_entity_data\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":0.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_264: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:pufferfish\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_265: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":8,\"saturation\":4.8},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_266: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:purple_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_267: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"purple\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_268: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:purple_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_269: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:quartz\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_270: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:rabbit\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_271: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":10,\"saturation\":12.0},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:bowl\"}}";
+const ITEM_SET_272: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:ravager\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_273: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:red_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_274: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"red\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_275: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:red_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_276: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:redstone\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_277: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:provides_trim_material\":\"minecraft:resin\",\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_278: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"duration\":600,\"id\":\"minecraft:hunger\",\"show_icon\":true}],\"probability\":0.8,\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":4,\"saturation\":0.8},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_279: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_saddle\",\"asset_id\":\"minecraft:saddle\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.horse.saddle\",\"shearing_sound\":\"minecraft:item.saddle.unequip\",\"slot\":\"saddle\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_280: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:salmon\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_281: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":238,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:shears_extreme_breaking_speed\",\"speed\":15.0},{\"blocks\":\"#minecraft:shears_major_breaking_speed\",\"speed\":5.0},{\"blocks\":\"#minecraft:shears_minor_breaking_speed\",\"speed\":2.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_282: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:sheep\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_283: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:banner_patterns\":[],\"minecraft:blocks_attacks\":{\"block_delay_seconds\":0.25,\"block_sound\":\"minecraft:item.shield.block\",\"bypassed_by\":\"#minecraft:bypasses_shield\",\"disabled_sound\":\"minecraft:item.shield.break\",\"item_damage\":{\"base\":1.0,\"factor\":1.0,\"threshold\":3.0}},\"minecraft:break_sound\":\"minecraft:item.shield.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"slot\":\"offhand\",\"swappable\":false},\"minecraft:lore\":[],\"minecraft:max_damage\":336,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_284: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:shulker\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_285: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:silverfish\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_286: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:skeleton_horse\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_287: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:skeleton\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_288: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:provides_banner_patterns\":\"#minecraft:pattern_item/skull\",\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_289: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:slime\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_290: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:sniffer\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_291: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:snow_golem\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_292: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{\"on_consume_effects\":[{\"effects\":[{\"duration\":100,\"id\":\"minecraft:poison\",\"show_icon\":true}],\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":2,\"saturation\":3.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_293: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:spider\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_294: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:potion_contents\":{},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_295: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:squid\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_296: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.200000047683716,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_stone_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":4.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_297: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_stone_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":4.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_298: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_stone_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":4.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_299: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_stone_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":4.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_300: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.666666626930237,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":275,\"min_relative_speed\":4.6},\"damage_multiplier\":0.82,\"delay_ticks\":14,\"dismount_conditions\":{\"max_duration_ticks\":90,\"min_speed\":13.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear.hit\",\"knockback_conditions\":{\"max_duration_ticks\":180,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear.hit\",\"sound\":\"minecraft:item.spear.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":15,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_301: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":4.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":5},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":131,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:stone_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_302: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:stray\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_303: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:strider\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_304: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:sulfur_cube\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_305: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"can_always_eat\":true,\"nutrition\":6,\"saturation\":7.2000003},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:suspicious_stew_effects\":[],\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:use_remainder\":{\"id\":\"minecraft:bowl\"}}";
+const ITEM_SET_306: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:tadpole\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_307: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:block_state\":{\"mode\":\"start\"},\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"epic\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_308: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:potion_contents\":{},\"minecraft:potion_duration_scale\":0.125,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_309: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:death_protection\":{\"death_effects\":[{\"type\":\"minecraft:clear_all_effects\"},{\"effects\":[{\"amplifier\":1,\"duration\":900,\"id\":\"minecraft:regeneration\",\"show_icon\":true},{\"amplifier\":1,\"duration\":100,\"id\":\"minecraft:absorption\",\"show_icon\":true},{\"duration\":800,\"id\":\"minecraft:fire_resistance\",\"show_icon\":true}],\"type\":\"minecraft:apply_effects\"}]},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"uncommon\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_310: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:trader_llama\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_311: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":8.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.9000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":1},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":250,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_312: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:consumable\":{},\"minecraft:enchantments\":{},\"minecraft:food\":{\"nutrition\":1,\"saturation\":0.2},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_313: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:tropical_fish\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_314: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":2.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.helmet\",\"operation\":\"add_value\",\"slot\":\"head\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":9},\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"asset_id\":\"minecraft:turtle_scute\",\"equip_sound\":\"minecraft:item.armor.equip_turtle\",\"slot\":\"head\"},\"minecraft:lore\":[],\"minecraft:max_damage\":275,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_turtle_helmet\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_315: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:turtle\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_316: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:vex\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_317: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:villager\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_318: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:vindicator\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_319: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:wandering_trader\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_320: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:warden\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_321: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":100,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_322: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:white_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_323: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"white\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_324: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:white_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_325: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_cooldown\":{\"seconds\":0.5},\"minecraft:use_effects\":{}}";
+const ITEM_SET_326: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:witch\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_327: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":-1.0,\"display\":{\"type\":\"hidden\"},\"id\":\"minecraft:waypoint_transmit_range_hide\",\"operation\":\"add_multiplied_total\",\"slot\":\"head\",\"type\":\"minecraft:waypoint_transmit_range\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"slot\":\"head\",\"swappable\":false},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"rare\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_328: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:wither_skeleton\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_329: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:wither\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_330: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":11.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor\"},{\"amount\":0.0,\"id\":\"minecraft:armor.body\",\"operation\":\"add_value\",\"slot\":\"body\",\"type\":\"minecraft:armor_toughness\"}],\"minecraft:break_sound\":\"minecraft:item.wolf_armor.break\",\"minecraft:damage\":0,\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"minecraft:wolf\",\"asset_id\":\"minecraft:armadillo_scute\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:item.armor.equip_wolf\",\"shearing_sound\":\"minecraft:item.armor.unequip_wolf\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_damage\":64,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:repairs_wolf_armor\"},\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_331: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:wolf\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_332: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":6.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.200000047683716,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_wooden_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/axe\",\"correct_for_drops\":true,\"speed\":2.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"disable_blocking_for_seconds\":5.0,\"item_damage_per_attack\":2}}";
+const ITEM_SET_333: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_wooden_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/hoe\",\"correct_for_drops\":true,\"speed\":2.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_334: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.799999952316284,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_wooden_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/pickaxe\",\"correct_for_drops\":true,\"speed\":2.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_335: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":1.5,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-3.0,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"rules\":[{\"blocks\":\"#minecraft:incorrect_for_wooden_tool\",\"correct_for_drops\":false},{\"blocks\":\"#minecraft:mineable/shovel\",\"correct_for_drops\":true,\"speed\":2.0}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{\"item_damage_per_attack\":2}}";
+const ITEM_SET_336: &str = "{\"minecraft:attack_range\":{\"hitbox_margin\":0.125,\"max_creative_reach\":6.5,\"max_reach\":4.5,\"min_creative_reach\":2.0,\"min_reach\":2.0,\"mob_factor\":0.5},\"minecraft:attribute_modifiers\":[{\"amount\":0.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4615384340286255,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:damage_type\":\"minecraft:spear\",\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:kinetic_weapon\":{\"damage_conditions\":{\"max_duration_ticks\":300,\"min_relative_speed\":4.6},\"damage_multiplier\":0.7,\"delay_ticks\":15,\"dismount_conditions\":{\"max_duration_ticks\":100,\"min_speed\":14.0},\"forward_movement\":0.38,\"hit_sound\":\"minecraft:item.spear_wood.hit\",\"knockback_conditions\":{\"max_duration_ticks\":200,\"min_speed\":5.1},\"sound\":\"minecraft:item.spear_wood.use\"},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:minimum_attack_charge\":1.0,\"minecraft:piercing_weapon\":{\"hit_sound\":\"minecraft:item.spear_wood.hit\",\"sound\":\"minecraft:item.spear_wood.attack\"},\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{\"duration\":13,\"type\":\"stab\"},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{\"can_sprint\":true,\"interact_vibrations\":false,\"speed_multiplier\":1.0},\"minecraft:weapon\":{}}";
+const ITEM_SET_337: &str = "{\"minecraft:attribute_modifiers\":[{\"amount\":3.0,\"id\":\"minecraft:base_attack_damage\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_damage\"},{\"amount\":-2.4000000953674316,\"id\":\"minecraft:base_attack_speed\",\"operation\":\"add_value\",\"slot\":\"mainhand\",\"type\":\"minecraft:attack_speed\"}],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:damage\":0,\"minecraft:enchantable\":{\"value\":15},\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_damage\":59,\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:repairable\":{\"items\":\"#minecraft:wooden_tool_materials\"},\"minecraft:swing_animation\":{},\"minecraft:tool\":{\"can_destroy_blocks_in_creative\":false,\"damage_per_block\":2,\"rules\":[{\"blocks\":\"minecraft:cobweb\",\"correct_for_drops\":true,\"speed\":15.0},{\"blocks\":\"#minecraft:sword_instantly_mines\",\"speed\":3.4028235e+38},{\"blocks\":\"#minecraft:sword_efficient\",\"speed\":1.5}]},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:weapon\":{}}";
+const ITEM_SET_338: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{},\"minecraft:writable_book_content\":{}}";
+const ITEM_SET_339: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantment_glint_override\":true,\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":16,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_340: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":[\"minecraft:llama\",\"minecraft:trader_llama\"],\"asset_id\":\"minecraft:yellow_carpet\",\"can_be_sheared\":true,\"equip_sound\":\"minecraft:entity.llama.swag\",\"shearing_sound\":\"minecraft:item.llama_carpet.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_341: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:dye\":\"yellow\",\"minecraft:enchantments\":{},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_342: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:equippable\":{\"allowed_entities\":\"#minecraft:can_equip_harness\",\"asset_id\":\"minecraft:yellow_harness\",\"can_be_sheared\":true,\"equip_on_interact\":true,\"equip_sound\":\"minecraft:entity.happy_ghast.equip\",\"shearing_sound\":\"minecraft:entity.happy_ghast.unequip\",\"slot\":\"body\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":1,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_343: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zoglin\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_344: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zombie_horse\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_345: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zombie_nautilus\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_346: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zombie\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_347: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zombie_villager\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+const ITEM_SET_348: &str = "{\"minecraft:attribute_modifiers\":[],\"minecraft:break_sound\":\"minecraft:entity.item.break\",\"minecraft:enchantments\":{},\"minecraft:entity_data\":{\"id\":\"minecraft:zombified_piglin\"},\"minecraft:lore\":[],\"minecraft:max_stack_size\":64,\"minecraft:rarity\":\"common\",\"minecraft:repair_cost\":0,\"minecraft:swing_animation\":{},\"minecraft:tooltip_display\":{},\"minecraft:use_effects\":{}}";
+/// Item name translation key and persistent components excluding item_name and item_model.
+pub static ITEM_COMPONENTS_BY_ID: [(&str, &str); ITEM_BY_ID.len()] = [
+    ("block.minecraft.air", ITEM_SET_1),
+    ("block.minecraft.stone", ITEM_SET_1),
+    ("block.minecraft.granite", ITEM_SET_1),
+    ("block.minecraft.polished_granite", ITEM_SET_1),
+    ("block.minecraft.diorite", ITEM_SET_1),
+    ("block.minecraft.polished_diorite", ITEM_SET_1),
+    ("block.minecraft.andesite", ITEM_SET_1),
+    ("block.minecraft.polished_andesite", ITEM_SET_1),
+    ("block.minecraft.deepslate", ITEM_SET_1),
+    ("block.minecraft.cobbled_deepslate", ITEM_SET_1),
+    ("block.minecraft.polished_deepslate", ITEM_SET_1),
+    ("block.minecraft.calcite", ITEM_SET_1),
+    ("block.minecraft.tuff", ITEM_SET_1),
+    ("block.minecraft.tuff_slab", ITEM_SET_1),
+    ("block.minecraft.tuff_stairs", ITEM_SET_1),
+    ("block.minecraft.tuff_wall", ITEM_SET_1),
+    ("block.minecraft.chiseled_tuff", ITEM_SET_1),
+    ("block.minecraft.polished_tuff", ITEM_SET_1),
+    ("block.minecraft.polished_tuff_slab", ITEM_SET_1),
+    ("block.minecraft.polished_tuff_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_tuff_wall", ITEM_SET_1),
+    ("block.minecraft.tuff_bricks", ITEM_SET_1),
+    ("block.minecraft.tuff_brick_slab", ITEM_SET_1),
+    ("block.minecraft.tuff_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.tuff_brick_wall", ITEM_SET_1),
+    ("block.minecraft.chiseled_tuff_bricks", ITEM_SET_1),
+    ("block.minecraft.sulfur", ITEM_SET_1),
+    ("block.minecraft.potent_sulfur", ITEM_SET_1),
+    ("block.minecraft.sulfur_slab", ITEM_SET_1),
+    ("block.minecraft.sulfur_stairs", ITEM_SET_1),
+    ("block.minecraft.sulfur_wall", ITEM_SET_1),
+    ("block.minecraft.polished_sulfur", ITEM_SET_1),
+    ("block.minecraft.polished_sulfur_slab", ITEM_SET_1),
+    ("block.minecraft.polished_sulfur_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_sulfur_wall", ITEM_SET_1),
+    ("block.minecraft.sulfur_bricks", ITEM_SET_1),
+    ("block.minecraft.sulfur_brick_slab", ITEM_SET_1),
+    ("block.minecraft.sulfur_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.sulfur_brick_wall", ITEM_SET_1),
+    ("block.minecraft.chiseled_sulfur", ITEM_SET_1),
+    ("block.minecraft.cinnabar", ITEM_SET_1),
+    ("block.minecraft.cinnabar_slab", ITEM_SET_1),
+    ("block.minecraft.cinnabar_stairs", ITEM_SET_1),
+    ("block.minecraft.cinnabar_wall", ITEM_SET_1),
+    ("block.minecraft.polished_cinnabar", ITEM_SET_1),
+    ("block.minecraft.polished_cinnabar_slab", ITEM_SET_1),
+    ("block.minecraft.polished_cinnabar_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_cinnabar_wall", ITEM_SET_1),
+    ("block.minecraft.cinnabar_bricks", ITEM_SET_1),
+    ("block.minecraft.cinnabar_brick_slab", ITEM_SET_1),
+    ("block.minecraft.cinnabar_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.cinnabar_brick_wall", ITEM_SET_1),
+    ("block.minecraft.chiseled_cinnabar", ITEM_SET_1),
+    ("block.minecraft.dripstone_block", ITEM_SET_1),
+    ("block.minecraft.grass_block", ITEM_SET_1),
+    ("block.minecraft.dirt", ITEM_SET_1),
+    ("block.minecraft.coarse_dirt", ITEM_SET_1),
+    ("block.minecraft.podzol", ITEM_SET_1),
+    ("block.minecraft.rooted_dirt", ITEM_SET_1),
+    ("block.minecraft.mud", ITEM_SET_1),
+    ("block.minecraft.crimson_nylium", ITEM_SET_1),
+    ("block.minecraft.warped_nylium", ITEM_SET_1),
+    ("block.minecraft.cobblestone", ITEM_SET_1),
+    ("block.minecraft.oak_planks", ITEM_SET_1),
+    ("block.minecraft.spruce_planks", ITEM_SET_1),
+    ("block.minecraft.birch_planks", ITEM_SET_1),
+    ("block.minecraft.jungle_planks", ITEM_SET_1),
+    ("block.minecraft.acacia_planks", ITEM_SET_1),
+    ("block.minecraft.cherry_planks", ITEM_SET_1),
+    ("block.minecraft.dark_oak_planks", ITEM_SET_1),
+    ("block.minecraft.pale_oak_planks", ITEM_SET_1),
+    ("block.minecraft.mangrove_planks", ITEM_SET_1),
+    ("block.minecraft.bamboo_planks", ITEM_SET_1),
+    ("block.minecraft.crimson_planks", ITEM_SET_1),
+    ("block.minecraft.warped_planks", ITEM_SET_1),
+    ("block.minecraft.bamboo_mosaic", ITEM_SET_1),
+    ("block.minecraft.oak_sapling", ITEM_SET_1),
+    ("block.minecraft.spruce_sapling", ITEM_SET_1),
+    ("block.minecraft.birch_sapling", ITEM_SET_1),
+    ("block.minecraft.jungle_sapling", ITEM_SET_1),
+    ("block.minecraft.acacia_sapling", ITEM_SET_1),
+    ("block.minecraft.cherry_sapling", ITEM_SET_1),
+    ("block.minecraft.dark_oak_sapling", ITEM_SET_1),
+    ("block.minecraft.pale_oak_sapling", ITEM_SET_1),
+    ("block.minecraft.mangrove_propagule", ITEM_SET_1),
+    ("block.minecraft.bedrock", ITEM_SET_1),
+    ("block.minecraft.sand", ITEM_SET_1),
+    ("block.minecraft.suspicious_sand", ITEM_SET_1),
+    ("block.minecraft.suspicious_gravel", ITEM_SET_1),
+    ("block.minecraft.red_sand", ITEM_SET_1),
+    ("block.minecraft.gravel", ITEM_SET_1),
+    ("block.minecraft.coal_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_coal_ore", ITEM_SET_1),
+    ("block.minecraft.iron_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_iron_ore", ITEM_SET_1),
+    ("block.minecraft.copper_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_copper_ore", ITEM_SET_1),
+    ("block.minecraft.gold_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_gold_ore", ITEM_SET_1),
+    ("block.minecraft.redstone_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_redstone_ore", ITEM_SET_1),
+    ("block.minecraft.emerald_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_emerald_ore", ITEM_SET_1),
+    ("block.minecraft.lapis_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_lapis_ore", ITEM_SET_1),
+    ("block.minecraft.diamond_ore", ITEM_SET_1),
+    ("block.minecraft.deepslate_diamond_ore", ITEM_SET_1),
+    ("block.minecraft.nether_gold_ore", ITEM_SET_1),
+    ("block.minecraft.nether_quartz_ore", ITEM_SET_1),
+    ("block.minecraft.ancient_debris", ITEM_SET_6),
+    ("block.minecraft.coal_block", ITEM_SET_1),
+    ("block.minecraft.raw_iron_block", ITEM_SET_1),
+    ("block.minecraft.raw_copper_block", ITEM_SET_1),
+    ("block.minecraft.raw_gold_block", ITEM_SET_1),
+    ("block.minecraft.heavy_core", ITEM_SET_13),
+    ("block.minecraft.amethyst_block", ITEM_SET_1),
+    ("block.minecraft.budding_amethyst", ITEM_SET_1),
+    ("block.minecraft.iron_block", ITEM_SET_1),
+    ("block.minecraft.copper_block", ITEM_SET_1),
+    ("block.minecraft.exposed_copper", ITEM_SET_1),
+    ("block.minecraft.weathered_copper", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_block", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper", ITEM_SET_1),
+    ("block.minecraft.gold_block", ITEM_SET_1),
+    ("block.minecraft.diamond_block", ITEM_SET_1),
+    ("block.minecraft.netherite_block", ITEM_SET_6),
+    ("block.minecraft.chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.exposed_chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.weathered_chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.oxidized_chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_chiseled_copper", ITEM_SET_1),
+    (
+        "block.minecraft.waxed_weathered_chiseled_copper",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.waxed_oxidized_chiseled_copper", ITEM_SET_1),
+    ("block.minecraft.cut_copper", ITEM_SET_1),
+    ("block.minecraft.exposed_cut_copper", ITEM_SET_1),
+    ("block.minecraft.weathered_cut_copper", ITEM_SET_1),
+    ("block.minecraft.oxidized_cut_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_cut_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_cut_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_cut_copper", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_cut_copper", ITEM_SET_1),
+    ("block.minecraft.cut_copper_stairs", ITEM_SET_1),
+    ("block.minecraft.exposed_cut_copper_stairs", ITEM_SET_1),
+    ("block.minecraft.weathered_cut_copper_stairs", ITEM_SET_1),
+    ("block.minecraft.oxidized_cut_copper_stairs", ITEM_SET_1),
+    ("block.minecraft.waxed_cut_copper_stairs", ITEM_SET_1),
+    (
+        "block.minecraft.waxed_exposed_cut_copper_stairs",
+        ITEM_SET_1,
+    ),
+    (
+        "block.minecraft.waxed_weathered_cut_copper_stairs",
+        ITEM_SET_1,
+    ),
+    (
+        "block.minecraft.waxed_oxidized_cut_copper_stairs",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.exposed_cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.weathered_cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.oxidized_cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.waxed_cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_cut_copper_slab", ITEM_SET_1),
+    (
+        "block.minecraft.waxed_weathered_cut_copper_slab",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.waxed_oxidized_cut_copper_slab", ITEM_SET_1),
+    ("block.minecraft.oak_log", ITEM_SET_1),
+    ("block.minecraft.spruce_log", ITEM_SET_1),
+    ("block.minecraft.birch_log", ITEM_SET_1),
+    ("block.minecraft.jungle_log", ITEM_SET_1),
+    ("block.minecraft.acacia_log", ITEM_SET_1),
+    ("block.minecraft.cherry_log", ITEM_SET_1),
+    ("block.minecraft.pale_oak_log", ITEM_SET_1),
+    ("block.minecraft.dark_oak_log", ITEM_SET_1),
+    ("block.minecraft.mangrove_log", ITEM_SET_1),
+    ("block.minecraft.mangrove_roots", ITEM_SET_1),
+    ("block.minecraft.muddy_mangrove_roots", ITEM_SET_1),
+    ("block.minecraft.crimson_stem", ITEM_SET_1),
+    ("block.minecraft.warped_stem", ITEM_SET_1),
+    ("block.minecraft.bamboo_block", ITEM_SET_1),
+    ("block.minecraft.stripped_oak_log", ITEM_SET_1),
+    ("block.minecraft.stripped_spruce_log", ITEM_SET_1),
+    ("block.minecraft.stripped_birch_log", ITEM_SET_1),
+    ("block.minecraft.stripped_jungle_log", ITEM_SET_1),
+    ("block.minecraft.stripped_acacia_log", ITEM_SET_1),
+    ("block.minecraft.stripped_cherry_log", ITEM_SET_1),
+    ("block.minecraft.stripped_dark_oak_log", ITEM_SET_1),
+    ("block.minecraft.stripped_pale_oak_log", ITEM_SET_1),
+    ("block.minecraft.stripped_mangrove_log", ITEM_SET_1),
+    ("block.minecraft.stripped_crimson_stem", ITEM_SET_1),
+    ("block.minecraft.stripped_warped_stem", ITEM_SET_1),
+    ("block.minecraft.stripped_oak_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_spruce_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_birch_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_jungle_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_acacia_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_cherry_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_dark_oak_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_pale_oak_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_mangrove_wood", ITEM_SET_1),
+    ("block.minecraft.stripped_crimson_hyphae", ITEM_SET_1),
+    ("block.minecraft.stripped_warped_hyphae", ITEM_SET_1),
+    ("block.minecraft.stripped_bamboo_block", ITEM_SET_1),
+    ("block.minecraft.oak_wood", ITEM_SET_1),
+    ("block.minecraft.spruce_wood", ITEM_SET_1),
+    ("block.minecraft.birch_wood", ITEM_SET_1),
+    ("block.minecraft.jungle_wood", ITEM_SET_1),
+    ("block.minecraft.acacia_wood", ITEM_SET_1),
+    ("block.minecraft.cherry_wood", ITEM_SET_1),
+    ("block.minecraft.pale_oak_wood", ITEM_SET_1),
+    ("block.minecraft.dark_oak_wood", ITEM_SET_1),
+    ("block.minecraft.mangrove_wood", ITEM_SET_1),
+    ("block.minecraft.crimson_hyphae", ITEM_SET_1),
+    ("block.minecraft.warped_hyphae", ITEM_SET_1),
+    ("block.minecraft.oak_leaves", ITEM_SET_1),
+    ("block.minecraft.spruce_leaves", ITEM_SET_1),
+    ("block.minecraft.birch_leaves", ITEM_SET_1),
+    ("block.minecraft.jungle_leaves", ITEM_SET_1),
+    ("block.minecraft.acacia_leaves", ITEM_SET_1),
+    ("block.minecraft.cherry_leaves", ITEM_SET_1),
+    ("block.minecraft.dark_oak_leaves", ITEM_SET_1),
+    ("block.minecraft.pale_oak_leaves", ITEM_SET_1),
+    ("block.minecraft.mangrove_leaves", ITEM_SET_1),
+    ("block.minecraft.azalea_leaves", ITEM_SET_1),
+    ("block.minecraft.flowering_azalea_leaves", ITEM_SET_1),
+    ("block.minecraft.sponge", ITEM_SET_1),
+    ("block.minecraft.wet_sponge", ITEM_SET_1),
+    ("block.minecraft.glass", ITEM_SET_1),
+    ("block.minecraft.tinted_glass", ITEM_SET_1),
+    ("block.minecraft.lapis_block", ITEM_SET_1),
+    ("block.minecraft.sandstone", ITEM_SET_1),
+    ("block.minecraft.chiseled_sandstone", ITEM_SET_1),
+    ("block.minecraft.cut_sandstone", ITEM_SET_1),
+    ("block.minecraft.cobweb", ITEM_SET_1),
+    ("block.minecraft.short_grass", ITEM_SET_1),
+    ("block.minecraft.fern", ITEM_SET_1),
+    ("block.minecraft.bush", ITEM_SET_1),
+    ("block.minecraft.azalea", ITEM_SET_1),
+    ("block.minecraft.flowering_azalea", ITEM_SET_1),
+    ("block.minecraft.dead_bush", ITEM_SET_1),
+    ("block.minecraft.firefly_bush", ITEM_SET_1),
+    ("block.minecraft.short_dry_grass", ITEM_SET_1),
+    ("block.minecraft.tall_dry_grass", ITEM_SET_1),
+    ("block.minecraft.seagrass", ITEM_SET_1),
+    ("block.minecraft.sea_pickle", ITEM_SET_1),
+    ("block.minecraft.white_wool", ITEM_SET_1),
+    ("block.minecraft.orange_wool", ITEM_SET_1),
+    ("block.minecraft.magenta_wool", ITEM_SET_1),
+    ("block.minecraft.light_blue_wool", ITEM_SET_1),
+    ("block.minecraft.yellow_wool", ITEM_SET_1),
+    ("block.minecraft.lime_wool", ITEM_SET_1),
+    ("block.minecraft.pink_wool", ITEM_SET_1),
+    ("block.minecraft.gray_wool", ITEM_SET_1),
+    ("block.minecraft.light_gray_wool", ITEM_SET_1),
+    ("block.minecraft.cyan_wool", ITEM_SET_1),
+    ("block.minecraft.purple_wool", ITEM_SET_1),
+    ("block.minecraft.blue_wool", ITEM_SET_1),
+    ("block.minecraft.brown_wool", ITEM_SET_1),
+    ("block.minecraft.green_wool", ITEM_SET_1),
+    ("block.minecraft.red_wool", ITEM_SET_1),
+    ("block.minecraft.black_wool", ITEM_SET_1),
+    ("block.minecraft.dandelion", ITEM_SET_1),
+    ("block.minecraft.golden_dandelion", ITEM_SET_1),
+    ("block.minecraft.open_eyeblossom", ITEM_SET_1),
+    ("block.minecraft.closed_eyeblossom", ITEM_SET_1),
+    ("block.minecraft.poppy", ITEM_SET_1),
+    ("block.minecraft.blue_orchid", ITEM_SET_1),
+    ("block.minecraft.allium", ITEM_SET_1),
+    ("block.minecraft.azure_bluet", ITEM_SET_1),
+    ("block.minecraft.red_tulip", ITEM_SET_1),
+    ("block.minecraft.orange_tulip", ITEM_SET_1),
+    ("block.minecraft.white_tulip", ITEM_SET_1),
+    ("block.minecraft.pink_tulip", ITEM_SET_1),
+    ("block.minecraft.oxeye_daisy", ITEM_SET_1),
+    ("block.minecraft.cornflower", ITEM_SET_1),
+    ("block.minecraft.lily_of_the_valley", ITEM_SET_1),
+    ("block.minecraft.wither_rose", ITEM_SET_1),
+    ("block.minecraft.torchflower", ITEM_SET_1),
+    ("block.minecraft.pitcher_plant", ITEM_SET_1),
+    ("block.minecraft.spore_blossom", ITEM_SET_1),
+    ("block.minecraft.brown_mushroom", ITEM_SET_1),
+    ("block.minecraft.red_mushroom", ITEM_SET_1),
+    ("block.minecraft.crimson_fungus", ITEM_SET_1),
+    ("block.minecraft.warped_fungus", ITEM_SET_1),
+    ("block.minecraft.crimson_roots", ITEM_SET_1),
+    ("block.minecraft.warped_roots", ITEM_SET_1),
+    ("block.minecraft.nether_sprouts", ITEM_SET_1),
+    ("block.minecraft.weeping_vines", ITEM_SET_1),
+    ("block.minecraft.twisting_vines", ITEM_SET_1),
+    ("block.minecraft.sugar_cane", ITEM_SET_1),
+    ("block.minecraft.kelp", ITEM_SET_1),
+    ("block.minecraft.pink_petals", ITEM_SET_1),
+    ("block.minecraft.wildflowers", ITEM_SET_1),
+    ("block.minecraft.leaf_litter", ITEM_SET_1),
+    ("block.minecraft.moss_carpet", ITEM_SET_1),
+    ("block.minecraft.moss_block", ITEM_SET_1),
+    ("block.minecraft.pale_moss_carpet", ITEM_SET_1),
+    ("block.minecraft.pale_hanging_moss", ITEM_SET_1),
+    ("block.minecraft.pale_moss_block", ITEM_SET_1),
+    ("block.minecraft.hanging_roots", ITEM_SET_1),
+    ("block.minecraft.big_dripleaf", ITEM_SET_1),
+    ("block.minecraft.small_dripleaf", ITEM_SET_1),
+    ("block.minecraft.bamboo", ITEM_SET_1),
+    ("block.minecraft.oak_slab", ITEM_SET_1),
+    ("block.minecraft.spruce_slab", ITEM_SET_1),
+    ("block.minecraft.birch_slab", ITEM_SET_1),
+    ("block.minecraft.jungle_slab", ITEM_SET_1),
+    ("block.minecraft.acacia_slab", ITEM_SET_1),
+    ("block.minecraft.cherry_slab", ITEM_SET_1),
+    ("block.minecraft.dark_oak_slab", ITEM_SET_1),
+    ("block.minecraft.pale_oak_slab", ITEM_SET_1),
+    ("block.minecraft.mangrove_slab", ITEM_SET_1),
+    ("block.minecraft.bamboo_slab", ITEM_SET_1),
+    ("block.minecraft.bamboo_mosaic_slab", ITEM_SET_1),
+    ("block.minecraft.crimson_slab", ITEM_SET_1),
+    ("block.minecraft.warped_slab", ITEM_SET_1),
+    ("block.minecraft.stone_slab", ITEM_SET_1),
+    ("block.minecraft.smooth_stone_slab", ITEM_SET_1),
+    ("block.minecraft.sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.cut_sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.petrified_oak_slab", ITEM_SET_1),
+    ("block.minecraft.cobblestone_slab", ITEM_SET_1),
+    ("block.minecraft.brick_slab", ITEM_SET_1),
+    ("block.minecraft.stone_brick_slab", ITEM_SET_1),
+    ("block.minecraft.mud_brick_slab", ITEM_SET_1),
+    ("block.minecraft.nether_brick_slab", ITEM_SET_1),
+    ("block.minecraft.quartz_slab", ITEM_SET_1),
+    ("block.minecraft.red_sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.cut_red_sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.purpur_slab", ITEM_SET_1),
+    ("block.minecraft.prismarine_slab", ITEM_SET_1),
+    ("block.minecraft.prismarine_brick_slab", ITEM_SET_1),
+    ("block.minecraft.dark_prismarine_slab", ITEM_SET_1),
+    ("block.minecraft.smooth_quartz", ITEM_SET_1),
+    ("block.minecraft.smooth_red_sandstone", ITEM_SET_1),
+    ("block.minecraft.smooth_sandstone", ITEM_SET_1),
+    ("block.minecraft.smooth_stone", ITEM_SET_1),
+    ("block.minecraft.bricks", ITEM_SET_1),
+    ("block.minecraft.acacia_shelf", ITEM_SET_3),
+    ("block.minecraft.bamboo_shelf", ITEM_SET_3),
+    ("block.minecraft.birch_shelf", ITEM_SET_3),
+    ("block.minecraft.cherry_shelf", ITEM_SET_3),
+    ("block.minecraft.crimson_shelf", ITEM_SET_3),
+    ("block.minecraft.dark_oak_shelf", ITEM_SET_3),
+    ("block.minecraft.jungle_shelf", ITEM_SET_3),
+    ("block.minecraft.mangrove_shelf", ITEM_SET_3),
+    ("block.minecraft.oak_shelf", ITEM_SET_3),
+    ("block.minecraft.pale_oak_shelf", ITEM_SET_3),
+    ("block.minecraft.spruce_shelf", ITEM_SET_3),
+    ("block.minecraft.warped_shelf", ITEM_SET_3),
+    ("block.minecraft.bookshelf", ITEM_SET_1),
+    ("block.minecraft.chiseled_bookshelf", ITEM_SET_3),
+    ("block.minecraft.decorated_pot", ITEM_SET_88),
+    ("block.minecraft.mossy_cobblestone", ITEM_SET_1),
+    ("block.minecraft.obsidian", ITEM_SET_1),
+    ("block.minecraft.torch", ITEM_SET_1),
+    ("block.minecraft.end_rod", ITEM_SET_1),
+    ("block.minecraft.chorus_plant", ITEM_SET_1),
+    ("block.minecraft.chorus_flower", ITEM_SET_1),
+    ("block.minecraft.purpur_block", ITEM_SET_1),
+    ("block.minecraft.purpur_pillar", ITEM_SET_1),
+    ("block.minecraft.purpur_stairs", ITEM_SET_1),
+    ("block.minecraft.spawner", ITEM_SET_1),
+    ("block.minecraft.creaking_heart", ITEM_SET_1),
+    ("block.minecraft.chest", ITEM_SET_3),
+    ("block.minecraft.crafting_table", ITEM_SET_1),
+    ("block.minecraft.farmland", ITEM_SET_1),
+    ("block.minecraft.furnace", ITEM_SET_3),
+    ("block.minecraft.ladder", ITEM_SET_1),
+    ("block.minecraft.cobblestone_stairs", ITEM_SET_1),
+    ("block.minecraft.snow", ITEM_SET_1),
+    ("block.minecraft.ice", ITEM_SET_1),
+    ("block.minecraft.snow_block", ITEM_SET_1),
+    ("block.minecraft.cactus", ITEM_SET_1),
+    ("block.minecraft.cactus_flower", ITEM_SET_1),
+    ("block.minecraft.clay", ITEM_SET_1),
+    ("block.minecraft.jukebox", ITEM_SET_1),
+    ("block.minecraft.oak_fence", ITEM_SET_1),
+    ("block.minecraft.spruce_fence", ITEM_SET_1),
+    ("block.minecraft.birch_fence", ITEM_SET_1),
+    ("block.minecraft.jungle_fence", ITEM_SET_1),
+    ("block.minecraft.acacia_fence", ITEM_SET_1),
+    ("block.minecraft.cherry_fence", ITEM_SET_1),
+    ("block.minecraft.dark_oak_fence", ITEM_SET_1),
+    ("block.minecraft.pale_oak_fence", ITEM_SET_1),
+    ("block.minecraft.mangrove_fence", ITEM_SET_1),
+    ("block.minecraft.bamboo_fence", ITEM_SET_1),
+    ("block.minecraft.crimson_fence", ITEM_SET_1),
+    ("block.minecraft.warped_fence", ITEM_SET_1),
+    ("block.minecraft.pumpkin", ITEM_SET_1),
+    ("block.minecraft.carved_pumpkin", ITEM_SET_46),
+    ("block.minecraft.jack_o_lantern", ITEM_SET_1),
+    ("block.minecraft.netherrack", ITEM_SET_1),
+    ("block.minecraft.soul_sand", ITEM_SET_1),
+    ("block.minecraft.soul_soil", ITEM_SET_1),
+    ("block.minecraft.basalt", ITEM_SET_1),
+    ("block.minecraft.polished_basalt", ITEM_SET_1),
+    ("block.minecraft.smooth_basalt", ITEM_SET_1),
+    ("block.minecraft.soul_torch", ITEM_SET_1),
+    ("block.minecraft.copper_torch", ITEM_SET_1),
+    ("block.minecraft.glowstone", ITEM_SET_1),
+    ("block.minecraft.infested_stone", ITEM_SET_1),
+    ("block.minecraft.infested_cobblestone", ITEM_SET_1),
+    ("block.minecraft.infested_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.infested_mossy_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.infested_cracked_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.infested_chiseled_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.infested_deepslate", ITEM_SET_1),
+    ("block.minecraft.stone_bricks", ITEM_SET_1),
+    ("block.minecraft.mossy_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.cracked_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.chiseled_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.packed_mud", ITEM_SET_1),
+    ("block.minecraft.mud_bricks", ITEM_SET_1),
+    ("block.minecraft.deepslate_bricks", ITEM_SET_1),
+    ("block.minecraft.cracked_deepslate_bricks", ITEM_SET_1),
+    ("block.minecraft.deepslate_tiles", ITEM_SET_1),
+    ("block.minecraft.cracked_deepslate_tiles", ITEM_SET_1),
+    ("block.minecraft.chiseled_deepslate", ITEM_SET_1),
+    ("block.minecraft.reinforced_deepslate", ITEM_SET_1),
+    ("block.minecraft.brown_mushroom_block", ITEM_SET_1),
+    ("block.minecraft.red_mushroom_block", ITEM_SET_1),
+    ("block.minecraft.mushroom_stem", ITEM_SET_1),
+    ("block.minecraft.iron_bars", ITEM_SET_1),
+    ("block.minecraft.copper_bars", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_bars", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_bars", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_bars", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_bars", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_bars", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_bars", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_bars", ITEM_SET_1),
+    ("block.minecraft.iron_chain", ITEM_SET_1),
+    ("block.minecraft.copper_chain", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_chain", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_chain", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_chain", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_chain", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_chain", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_chain", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_chain", ITEM_SET_1),
+    ("block.minecraft.glass_pane", ITEM_SET_1),
+    ("block.minecraft.melon", ITEM_SET_1),
+    ("block.minecraft.vine", ITEM_SET_1),
+    ("block.minecraft.glow_lichen", ITEM_SET_1),
+    ("item.minecraft.resin_clump", ITEM_SET_1),
+    ("block.minecraft.resin_block", ITEM_SET_1),
+    ("block.minecraft.resin_bricks", ITEM_SET_1),
+    ("block.minecraft.resin_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.resin_brick_slab", ITEM_SET_1),
+    ("block.minecraft.resin_brick_wall", ITEM_SET_1),
+    ("block.minecraft.chiseled_resin_bricks", ITEM_SET_1),
+    ("block.minecraft.brick_stairs", ITEM_SET_1),
+    ("block.minecraft.stone_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.mud_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.mycelium", ITEM_SET_1),
+    ("block.minecraft.lily_pad", ITEM_SET_1),
+    ("block.minecraft.nether_bricks", ITEM_SET_1),
+    ("block.minecraft.cracked_nether_bricks", ITEM_SET_1),
+    ("block.minecraft.chiseled_nether_bricks", ITEM_SET_1),
+    ("block.minecraft.nether_brick_fence", ITEM_SET_1),
+    ("block.minecraft.nether_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.sculk", ITEM_SET_1),
+    ("block.minecraft.sculk_vein", ITEM_SET_1),
+    ("block.minecraft.sculk_catalyst", ITEM_SET_1),
+    ("block.minecraft.sculk_shrieker", ITEM_SET_1),
+    ("block.minecraft.enchanting_table", ITEM_SET_1),
+    ("block.minecraft.end_portal_frame", ITEM_SET_1),
+    ("block.minecraft.end_stone", ITEM_SET_1),
+    ("block.minecraft.end_stone_bricks", ITEM_SET_1),
+    ("block.minecraft.dragon_egg", ITEM_SET_13),
+    ("block.minecraft.sandstone_stairs", ITEM_SET_1),
+    ("block.minecraft.ender_chest", ITEM_SET_1),
+    ("block.minecraft.emerald_block", ITEM_SET_1),
+    ("block.minecraft.oak_stairs", ITEM_SET_1),
+    ("block.minecraft.spruce_stairs", ITEM_SET_1),
+    ("block.minecraft.birch_stairs", ITEM_SET_1),
+    ("block.minecraft.jungle_stairs", ITEM_SET_1),
+    ("block.minecraft.acacia_stairs", ITEM_SET_1),
+    ("block.minecraft.cherry_stairs", ITEM_SET_1),
+    ("block.minecraft.dark_oak_stairs", ITEM_SET_1),
+    ("block.minecraft.pale_oak_stairs", ITEM_SET_1),
+    ("block.minecraft.mangrove_stairs", ITEM_SET_1),
+    ("block.minecraft.bamboo_stairs", ITEM_SET_1),
+    ("block.minecraft.bamboo_mosaic_stairs", ITEM_SET_1),
+    ("block.minecraft.crimson_stairs", ITEM_SET_1),
+    ("block.minecraft.warped_stairs", ITEM_SET_1),
+    ("block.minecraft.command_block", ITEM_SET_13),
+    ("block.minecraft.beacon", ITEM_SET_15),
+    ("block.minecraft.cobblestone_wall", ITEM_SET_1),
+    ("block.minecraft.mossy_cobblestone_wall", ITEM_SET_1),
+    ("block.minecraft.brick_wall", ITEM_SET_1),
+    ("block.minecraft.prismarine_wall", ITEM_SET_1),
+    ("block.minecraft.red_sandstone_wall", ITEM_SET_1),
+    ("block.minecraft.mossy_stone_brick_wall", ITEM_SET_1),
+    ("block.minecraft.granite_wall", ITEM_SET_1),
+    ("block.minecraft.stone_brick_wall", ITEM_SET_1),
+    ("block.minecraft.mud_brick_wall", ITEM_SET_1),
+    ("block.minecraft.nether_brick_wall", ITEM_SET_1),
+    ("block.minecraft.andesite_wall", ITEM_SET_1),
+    ("block.minecraft.red_nether_brick_wall", ITEM_SET_1),
+    ("block.minecraft.sandstone_wall", ITEM_SET_1),
+    ("block.minecraft.end_stone_brick_wall", ITEM_SET_1),
+    ("block.minecraft.diorite_wall", ITEM_SET_1),
+    ("block.minecraft.blackstone_wall", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_wall", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_brick_wall", ITEM_SET_1),
+    ("block.minecraft.cobbled_deepslate_wall", ITEM_SET_1),
+    ("block.minecraft.polished_deepslate_wall", ITEM_SET_1),
+    ("block.minecraft.deepslate_brick_wall", ITEM_SET_1),
+    ("block.minecraft.deepslate_tile_wall", ITEM_SET_1),
+    ("block.minecraft.anvil", ITEM_SET_1),
+    ("block.minecraft.chipped_anvil", ITEM_SET_1),
+    ("block.minecraft.damaged_anvil", ITEM_SET_1),
+    ("block.minecraft.chiseled_quartz_block", ITEM_SET_1),
+    ("block.minecraft.quartz_block", ITEM_SET_1),
+    ("block.minecraft.quartz_bricks", ITEM_SET_1),
+    ("block.minecraft.quartz_pillar", ITEM_SET_1),
+    ("block.minecraft.quartz_stairs", ITEM_SET_1),
+    ("block.minecraft.white_terracotta", ITEM_SET_1),
+    ("block.minecraft.orange_terracotta", ITEM_SET_1),
+    ("block.minecraft.magenta_terracotta", ITEM_SET_1),
+    ("block.minecraft.light_blue_terracotta", ITEM_SET_1),
+    ("block.minecraft.yellow_terracotta", ITEM_SET_1),
+    ("block.minecraft.lime_terracotta", ITEM_SET_1),
+    ("block.minecraft.pink_terracotta", ITEM_SET_1),
+    ("block.minecraft.gray_terracotta", ITEM_SET_1),
+    ("block.minecraft.light_gray_terracotta", ITEM_SET_1),
+    ("block.minecraft.cyan_terracotta", ITEM_SET_1),
+    ("block.minecraft.purple_terracotta", ITEM_SET_1),
+    ("block.minecraft.blue_terracotta", ITEM_SET_1),
+    ("block.minecraft.brown_terracotta", ITEM_SET_1),
+    ("block.minecraft.green_terracotta", ITEM_SET_1),
+    ("block.minecraft.red_terracotta", ITEM_SET_1),
+    ("block.minecraft.black_terracotta", ITEM_SET_1),
+    ("block.minecraft.barrier", ITEM_SET_13),
+    ("block.minecraft.light", ITEM_SET_182),
+    ("block.minecraft.hay_block", ITEM_SET_1),
+    ("block.minecraft.white_carpet", ITEM_SET_322),
+    ("block.minecraft.orange_carpet", ITEM_SET_243),
+    ("block.minecraft.magenta_carpet", ITEM_SET_195),
+    ("block.minecraft.light_blue_carpet", ITEM_SET_183),
+    ("block.minecraft.yellow_carpet", ITEM_SET_340),
+    ("block.minecraft.lime_carpet", ITEM_SET_189),
+    ("block.minecraft.pink_carpet", ITEM_SET_255),
+    ("block.minecraft.gray_carpet", ITEM_SET_148),
+    ("block.minecraft.light_gray_carpet", ITEM_SET_186),
+    ("block.minecraft.cyan_carpet", ITEM_SET_84),
+    ("block.minecraft.purple_carpet", ITEM_SET_266),
+    ("block.minecraft.blue_carpet", ITEM_SET_28),
+    ("block.minecraft.brown_carpet", ITEM_SET_37),
+    ("block.minecraft.green_carpet", ITEM_SET_151),
+    ("block.minecraft.red_carpet", ITEM_SET_273),
+    ("block.minecraft.black_carpet", ITEM_SET_23),
+    ("block.minecraft.terracotta", ITEM_SET_1),
+    ("block.minecraft.packed_ice", ITEM_SET_1),
+    ("block.minecraft.dirt_path", ITEM_SET_1),
+    ("block.minecraft.sunflower", ITEM_SET_1),
+    ("block.minecraft.lilac", ITEM_SET_1),
+    ("block.minecraft.rose_bush", ITEM_SET_1),
+    ("block.minecraft.peony", ITEM_SET_1),
+    ("block.minecraft.tall_grass", ITEM_SET_1),
+    ("block.minecraft.large_fern", ITEM_SET_1),
+    ("block.minecraft.white_stained_glass", ITEM_SET_1),
+    ("block.minecraft.orange_stained_glass", ITEM_SET_1),
+    ("block.minecraft.magenta_stained_glass", ITEM_SET_1),
+    ("block.minecraft.light_blue_stained_glass", ITEM_SET_1),
+    ("block.minecraft.yellow_stained_glass", ITEM_SET_1),
+    ("block.minecraft.lime_stained_glass", ITEM_SET_1),
+    ("block.minecraft.pink_stained_glass", ITEM_SET_1),
+    ("block.minecraft.gray_stained_glass", ITEM_SET_1),
+    ("block.minecraft.light_gray_stained_glass", ITEM_SET_1),
+    ("block.minecraft.cyan_stained_glass", ITEM_SET_1),
+    ("block.minecraft.purple_stained_glass", ITEM_SET_1),
+    ("block.minecraft.blue_stained_glass", ITEM_SET_1),
+    ("block.minecraft.brown_stained_glass", ITEM_SET_1),
+    ("block.minecraft.green_stained_glass", ITEM_SET_1),
+    ("block.minecraft.red_stained_glass", ITEM_SET_1),
+    ("block.minecraft.black_stained_glass", ITEM_SET_1),
+    ("block.minecraft.white_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.orange_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.magenta_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.light_blue_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.yellow_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.lime_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.pink_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.gray_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.light_gray_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.cyan_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.purple_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.blue_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.brown_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.green_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.red_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.black_stained_glass_pane", ITEM_SET_1),
+    ("block.minecraft.prismarine", ITEM_SET_1),
+    ("block.minecraft.prismarine_bricks", ITEM_SET_1),
+    ("block.minecraft.dark_prismarine", ITEM_SET_1),
+    ("block.minecraft.prismarine_stairs", ITEM_SET_1),
+    ("block.minecraft.prismarine_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.dark_prismarine_stairs", ITEM_SET_1),
+    ("block.minecraft.sea_lantern", ITEM_SET_1),
+    ("block.minecraft.red_sandstone", ITEM_SET_1),
+    ("block.minecraft.chiseled_red_sandstone", ITEM_SET_1),
+    ("block.minecraft.cut_red_sandstone", ITEM_SET_1),
+    ("block.minecraft.red_sandstone_stairs", ITEM_SET_1),
+    ("block.minecraft.repeating_command_block", ITEM_SET_13),
+    ("block.minecraft.chain_command_block", ITEM_SET_13),
+    ("block.minecraft.magma_block", ITEM_SET_1),
+    ("block.minecraft.nether_wart_block", ITEM_SET_1),
+    ("block.minecraft.warped_wart_block", ITEM_SET_1),
+    ("block.minecraft.red_nether_bricks", ITEM_SET_1),
+    ("block.minecraft.bone_block", ITEM_SET_1),
+    ("block.minecraft.structure_void", ITEM_SET_13),
+    ("block.minecraft.shulker_box", ITEM_SET_26),
+    ("block.minecraft.white_shulker_box", ITEM_SET_26),
+    ("block.minecraft.orange_shulker_box", ITEM_SET_26),
+    ("block.minecraft.magenta_shulker_box", ITEM_SET_26),
+    ("block.minecraft.light_blue_shulker_box", ITEM_SET_26),
+    ("block.minecraft.yellow_shulker_box", ITEM_SET_26),
+    ("block.minecraft.lime_shulker_box", ITEM_SET_26),
+    ("block.minecraft.pink_shulker_box", ITEM_SET_26),
+    ("block.minecraft.gray_shulker_box", ITEM_SET_26),
+    ("block.minecraft.light_gray_shulker_box", ITEM_SET_26),
+    ("block.minecraft.cyan_shulker_box", ITEM_SET_26),
+    ("block.minecraft.purple_shulker_box", ITEM_SET_26),
+    ("block.minecraft.blue_shulker_box", ITEM_SET_26),
+    ("block.minecraft.brown_shulker_box", ITEM_SET_26),
+    ("block.minecraft.green_shulker_box", ITEM_SET_26),
+    ("block.minecraft.red_shulker_box", ITEM_SET_26),
+    ("block.minecraft.black_shulker_box", ITEM_SET_26),
+    ("block.minecraft.white_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.orange_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.magenta_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.light_blue_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.yellow_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.lime_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.pink_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.gray_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.light_gray_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.cyan_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.purple_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.blue_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.brown_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.green_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.red_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.black_glazed_terracotta", ITEM_SET_1),
+    ("block.minecraft.white_concrete", ITEM_SET_1),
+    ("block.minecraft.orange_concrete", ITEM_SET_1),
+    ("block.minecraft.magenta_concrete", ITEM_SET_1),
+    ("block.minecraft.light_blue_concrete", ITEM_SET_1),
+    ("block.minecraft.yellow_concrete", ITEM_SET_1),
+    ("block.minecraft.lime_concrete", ITEM_SET_1),
+    ("block.minecraft.pink_concrete", ITEM_SET_1),
+    ("block.minecraft.gray_concrete", ITEM_SET_1),
+    ("block.minecraft.light_gray_concrete", ITEM_SET_1),
+    ("block.minecraft.cyan_concrete", ITEM_SET_1),
+    ("block.minecraft.purple_concrete", ITEM_SET_1),
+    ("block.minecraft.blue_concrete", ITEM_SET_1),
+    ("block.minecraft.brown_concrete", ITEM_SET_1),
+    ("block.minecraft.green_concrete", ITEM_SET_1),
+    ("block.minecraft.red_concrete", ITEM_SET_1),
+    ("block.minecraft.black_concrete", ITEM_SET_1),
+    ("block.minecraft.white_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.orange_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.magenta_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.light_blue_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.yellow_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.lime_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.pink_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.gray_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.light_gray_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.cyan_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.purple_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.blue_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.brown_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.green_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.red_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.black_concrete_powder", ITEM_SET_1),
+    ("block.minecraft.turtle_egg", ITEM_SET_1),
+    ("block.minecraft.sniffer_egg", ITEM_SET_7),
+    ("block.minecraft.dried_ghast", ITEM_SET_1),
+    ("block.minecraft.dead_tube_coral_block", ITEM_SET_1),
+    ("block.minecraft.dead_brain_coral_block", ITEM_SET_1),
+    ("block.minecraft.dead_bubble_coral_block", ITEM_SET_1),
+    ("block.minecraft.dead_fire_coral_block", ITEM_SET_1),
+    ("block.minecraft.dead_horn_coral_block", ITEM_SET_1),
+    ("block.minecraft.tube_coral_block", ITEM_SET_1),
+    ("block.minecraft.brain_coral_block", ITEM_SET_1),
+    ("block.minecraft.bubble_coral_block", ITEM_SET_1),
+    ("block.minecraft.fire_coral_block", ITEM_SET_1),
+    ("block.minecraft.horn_coral_block", ITEM_SET_1),
+    ("block.minecraft.tube_coral", ITEM_SET_1),
+    ("block.minecraft.brain_coral", ITEM_SET_1),
+    ("block.minecraft.bubble_coral", ITEM_SET_1),
+    ("block.minecraft.fire_coral", ITEM_SET_1),
+    ("block.minecraft.horn_coral", ITEM_SET_1),
+    ("block.minecraft.dead_brain_coral", ITEM_SET_1),
+    ("block.minecraft.dead_bubble_coral", ITEM_SET_1),
+    ("block.minecraft.dead_fire_coral", ITEM_SET_1),
+    ("block.minecraft.dead_horn_coral", ITEM_SET_1),
+    ("block.minecraft.dead_tube_coral", ITEM_SET_1),
+    ("block.minecraft.tube_coral_fan", ITEM_SET_1),
+    ("block.minecraft.brain_coral_fan", ITEM_SET_1),
+    ("block.minecraft.bubble_coral_fan", ITEM_SET_1),
+    ("block.minecraft.fire_coral_fan", ITEM_SET_1),
+    ("block.minecraft.horn_coral_fan", ITEM_SET_1),
+    ("block.minecraft.dead_tube_coral_fan", ITEM_SET_1),
+    ("block.minecraft.dead_brain_coral_fan", ITEM_SET_1),
+    ("block.minecraft.dead_bubble_coral_fan", ITEM_SET_1),
+    ("block.minecraft.dead_fire_coral_fan", ITEM_SET_1),
+    ("block.minecraft.dead_horn_coral_fan", ITEM_SET_1),
+    ("block.minecraft.blue_ice", ITEM_SET_1),
+    ("block.minecraft.conduit", ITEM_SET_7),
+    ("block.minecraft.polished_granite_stairs", ITEM_SET_1),
+    ("block.minecraft.smooth_red_sandstone_stairs", ITEM_SET_1),
+    ("block.minecraft.mossy_stone_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_diorite_stairs", ITEM_SET_1),
+    ("block.minecraft.mossy_cobblestone_stairs", ITEM_SET_1),
+    ("block.minecraft.end_stone_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.stone_stairs", ITEM_SET_1),
+    ("block.minecraft.smooth_sandstone_stairs", ITEM_SET_1),
+    ("block.minecraft.smooth_quartz_stairs", ITEM_SET_1),
+    ("block.minecraft.granite_stairs", ITEM_SET_1),
+    ("block.minecraft.andesite_stairs", ITEM_SET_1),
+    ("block.minecraft.red_nether_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_andesite_stairs", ITEM_SET_1),
+    ("block.minecraft.diorite_stairs", ITEM_SET_1),
+    ("block.minecraft.cobbled_deepslate_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_deepslate_stairs", ITEM_SET_1),
+    ("block.minecraft.deepslate_brick_stairs", ITEM_SET_1),
+    ("block.minecraft.deepslate_tile_stairs", ITEM_SET_1),
+    ("block.minecraft.polished_granite_slab", ITEM_SET_1),
+    ("block.minecraft.smooth_red_sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.mossy_stone_brick_slab", ITEM_SET_1),
+    ("block.minecraft.polished_diorite_slab", ITEM_SET_1),
+    ("block.minecraft.mossy_cobblestone_slab", ITEM_SET_1),
+    ("block.minecraft.end_stone_brick_slab", ITEM_SET_1),
+    ("block.minecraft.smooth_sandstone_slab", ITEM_SET_1),
+    ("block.minecraft.smooth_quartz_slab", ITEM_SET_1),
+    ("block.minecraft.granite_slab", ITEM_SET_1),
+    ("block.minecraft.andesite_slab", ITEM_SET_1),
+    ("block.minecraft.red_nether_brick_slab", ITEM_SET_1),
+    ("block.minecraft.polished_andesite_slab", ITEM_SET_1),
+    ("block.minecraft.diorite_slab", ITEM_SET_1),
+    ("block.minecraft.cobbled_deepslate_slab", ITEM_SET_1),
+    ("block.minecraft.polished_deepslate_slab", ITEM_SET_1),
+    ("block.minecraft.deepslate_brick_slab", ITEM_SET_1),
+    ("block.minecraft.deepslate_tile_slab", ITEM_SET_1),
+    ("block.minecraft.scaffolding", ITEM_SET_1),
+    ("item.minecraft.redstone", ITEM_SET_276),
+    ("block.minecraft.redstone_torch", ITEM_SET_1),
+    ("block.minecraft.redstone_block", ITEM_SET_1),
+    ("block.minecraft.repeater", ITEM_SET_1),
+    ("block.minecraft.comparator", ITEM_SET_1),
+    ("block.minecraft.piston", ITEM_SET_1),
+    ("block.minecraft.sticky_piston", ITEM_SET_1),
+    ("block.minecraft.slime_block", ITEM_SET_1),
+    ("block.minecraft.honey_block", ITEM_SET_1),
+    ("block.minecraft.observer", ITEM_SET_1),
+    ("block.minecraft.hopper", ITEM_SET_3),
+    ("block.minecraft.dispenser", ITEM_SET_3),
+    ("block.minecraft.dropper", ITEM_SET_3),
+    ("block.minecraft.lectern", ITEM_SET_1),
+    ("block.minecraft.target", ITEM_SET_1),
+    ("block.minecraft.lever", ITEM_SET_1),
+    ("block.minecraft.lightning_rod", ITEM_SET_1),
+    ("block.minecraft.exposed_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.weathered_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.oxidized_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.waxed_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_lightning_rod", ITEM_SET_1),
+    ("block.minecraft.daylight_detector", ITEM_SET_1),
+    ("block.minecraft.sculk_sensor", ITEM_SET_1),
+    ("block.minecraft.calibrated_sculk_sensor", ITEM_SET_1),
+    ("block.minecraft.tripwire_hook", ITEM_SET_1),
+    ("block.minecraft.trapped_chest", ITEM_SET_3),
+    ("block.minecraft.tnt", ITEM_SET_1),
+    ("block.minecraft.redstone_lamp", ITEM_SET_1),
+    ("block.minecraft.note_block", ITEM_SET_1),
+    ("block.minecraft.stone_button", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_button", ITEM_SET_1),
+    ("block.minecraft.oak_button", ITEM_SET_1),
+    ("block.minecraft.spruce_button", ITEM_SET_1),
+    ("block.minecraft.birch_button", ITEM_SET_1),
+    ("block.minecraft.jungle_button", ITEM_SET_1),
+    ("block.minecraft.acacia_button", ITEM_SET_1),
+    ("block.minecraft.cherry_button", ITEM_SET_1),
+    ("block.minecraft.dark_oak_button", ITEM_SET_1),
+    ("block.minecraft.pale_oak_button", ITEM_SET_1),
+    ("block.minecraft.mangrove_button", ITEM_SET_1),
+    ("block.minecraft.bamboo_button", ITEM_SET_1),
+    ("block.minecraft.crimson_button", ITEM_SET_1),
+    ("block.minecraft.warped_button", ITEM_SET_1),
+    ("block.minecraft.stone_pressure_plate", ITEM_SET_1),
+    (
+        "block.minecraft.polished_blackstone_pressure_plate",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.light_weighted_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.heavy_weighted_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.oak_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.spruce_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.birch_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.jungle_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.acacia_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.cherry_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.dark_oak_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.pale_oak_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.mangrove_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.bamboo_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.crimson_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.warped_pressure_plate", ITEM_SET_1),
+    ("block.minecraft.iron_door", ITEM_SET_1),
+    ("block.minecraft.oak_door", ITEM_SET_1),
+    ("block.minecraft.spruce_door", ITEM_SET_1),
+    ("block.minecraft.birch_door", ITEM_SET_1),
+    ("block.minecraft.jungle_door", ITEM_SET_1),
+    ("block.minecraft.acacia_door", ITEM_SET_1),
+    ("block.minecraft.cherry_door", ITEM_SET_1),
+    ("block.minecraft.dark_oak_door", ITEM_SET_1),
+    ("block.minecraft.pale_oak_door", ITEM_SET_1),
+    ("block.minecraft.mangrove_door", ITEM_SET_1),
+    ("block.minecraft.bamboo_door", ITEM_SET_1),
+    ("block.minecraft.crimson_door", ITEM_SET_1),
+    ("block.minecraft.warped_door", ITEM_SET_1),
+    ("block.minecraft.copper_door", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_door", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_door", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_door", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_door", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_door", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_door", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_door", ITEM_SET_1),
+    ("block.minecraft.iron_trapdoor", ITEM_SET_1),
+    ("block.minecraft.oak_trapdoor", ITEM_SET_1),
+    ("block.minecraft.spruce_trapdoor", ITEM_SET_1),
+    ("block.minecraft.birch_trapdoor", ITEM_SET_1),
+    ("block.minecraft.jungle_trapdoor", ITEM_SET_1),
+    ("block.minecraft.acacia_trapdoor", ITEM_SET_1),
+    ("block.minecraft.cherry_trapdoor", ITEM_SET_1),
+    ("block.minecraft.dark_oak_trapdoor", ITEM_SET_1),
+    ("block.minecraft.pale_oak_trapdoor", ITEM_SET_1),
+    ("block.minecraft.mangrove_trapdoor", ITEM_SET_1),
+    ("block.minecraft.bamboo_trapdoor", ITEM_SET_1),
+    ("block.minecraft.crimson_trapdoor", ITEM_SET_1),
+    ("block.minecraft.warped_trapdoor", ITEM_SET_1),
+    ("block.minecraft.copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_trapdoor", ITEM_SET_1),
+    (
+        "block.minecraft.waxed_weathered_copper_trapdoor",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.waxed_oxidized_copper_trapdoor", ITEM_SET_1),
+    ("block.minecraft.oak_fence_gate", ITEM_SET_1),
+    ("block.minecraft.spruce_fence_gate", ITEM_SET_1),
+    ("block.minecraft.birch_fence_gate", ITEM_SET_1),
+    ("block.minecraft.jungle_fence_gate", ITEM_SET_1),
+    ("block.minecraft.acacia_fence_gate", ITEM_SET_1),
+    ("block.minecraft.cherry_fence_gate", ITEM_SET_1),
+    ("block.minecraft.dark_oak_fence_gate", ITEM_SET_1),
+    ("block.minecraft.pale_oak_fence_gate", ITEM_SET_1),
+    ("block.minecraft.mangrove_fence_gate", ITEM_SET_1),
+    ("block.minecraft.bamboo_fence_gate", ITEM_SET_1),
+    ("block.minecraft.crimson_fence_gate", ITEM_SET_1),
+    ("block.minecraft.warped_fence_gate", ITEM_SET_1),
+    ("block.minecraft.powered_rail", ITEM_SET_1),
+    ("block.minecraft.detector_rail", ITEM_SET_1),
+    ("block.minecraft.rail", ITEM_SET_1),
+    ("block.minecraft.activator_rail", ITEM_SET_1),
+    ("item.minecraft.saddle", ITEM_SET_279),
+    ("item.minecraft.white_harness", ITEM_SET_324),
+    ("item.minecraft.orange_harness", ITEM_SET_245),
+    ("item.minecraft.magenta_harness", ITEM_SET_197),
+    ("item.minecraft.light_blue_harness", ITEM_SET_185),
+    ("item.minecraft.yellow_harness", ITEM_SET_342),
+    ("item.minecraft.lime_harness", ITEM_SET_191),
+    ("item.minecraft.pink_harness", ITEM_SET_257),
+    ("item.minecraft.gray_harness", ITEM_SET_150),
+    ("item.minecraft.light_gray_harness", ITEM_SET_188),
+    ("item.minecraft.cyan_harness", ITEM_SET_86),
+    ("item.minecraft.purple_harness", ITEM_SET_268),
+    ("item.minecraft.blue_harness", ITEM_SET_31),
+    ("item.minecraft.brown_harness", ITEM_SET_40),
+    ("item.minecraft.green_harness", ITEM_SET_153),
+    ("item.minecraft.red_harness", ITEM_SET_275),
+    ("item.minecraft.black_harness", ITEM_SET_25),
+    ("item.minecraft.minecart", ITEM_SET_0),
+    ("item.minecraft.chest_minecart", ITEM_SET_0),
+    ("item.minecraft.furnace_minecart", ITEM_SET_0),
+    ("item.minecraft.tnt_minecart", ITEM_SET_0),
+    ("item.minecraft.hopper_minecart", ITEM_SET_0),
+    ("item.minecraft.carrot_on_a_stick", ITEM_SET_45),
+    ("item.minecraft.warped_fungus_on_a_stick", ITEM_SET_321),
+    ("item.minecraft.phantom_membrane", ITEM_SET_1),
+    ("item.minecraft.elytra", ITEM_SET_109),
+    ("item.minecraft.oak_boat", ITEM_SET_0),
+    ("item.minecraft.oak_chest_boat", ITEM_SET_0),
+    ("item.minecraft.spruce_boat", ITEM_SET_0),
+    ("item.minecraft.spruce_chest_boat", ITEM_SET_0),
+    ("item.minecraft.birch_boat", ITEM_SET_0),
+    ("item.minecraft.birch_chest_boat", ITEM_SET_0),
+    ("item.minecraft.jungle_boat", ITEM_SET_0),
+    ("item.minecraft.jungle_chest_boat", ITEM_SET_0),
+    ("item.minecraft.acacia_boat", ITEM_SET_0),
+    ("item.minecraft.acacia_chest_boat", ITEM_SET_0),
+    ("item.minecraft.cherry_boat", ITEM_SET_0),
+    ("item.minecraft.cherry_chest_boat", ITEM_SET_0),
+    ("item.minecraft.dark_oak_boat", ITEM_SET_0),
+    ("item.minecraft.dark_oak_chest_boat", ITEM_SET_0),
+    ("item.minecraft.pale_oak_boat", ITEM_SET_0),
+    ("item.minecraft.pale_oak_chest_boat", ITEM_SET_0),
+    ("item.minecraft.mangrove_boat", ITEM_SET_0),
+    ("item.minecraft.mangrove_chest_boat", ITEM_SET_0),
+    ("item.minecraft.bamboo_raft", ITEM_SET_0),
+    ("item.minecraft.bamboo_chest_raft", ITEM_SET_0),
+    ("block.minecraft.structure_block", ITEM_SET_13),
+    ("block.minecraft.jigsaw", ITEM_SET_13),
+    ("block.minecraft.test_block", ITEM_SET_307),
+    ("block.minecraft.test_instance_block", ITEM_SET_13),
+    ("item.minecraft.turtle_helmet", ITEM_SET_314),
+    ("item.minecraft.turtle_scute", ITEM_SET_1),
+    ("item.minecraft.armadillo_scute", ITEM_SET_1),
+    ("item.minecraft.wolf_armor", ITEM_SET_330),
+    ("item.minecraft.flint_and_steel", ITEM_SET_41),
+    ("item.minecraft.bowl", ITEM_SET_1),
+    ("item.minecraft.apple", ITEM_SET_8),
+    ("item.minecraft.bow", ITEM_SET_35),
+    ("item.minecraft.arrow", ITEM_SET_1),
+    ("item.minecraft.coal", ITEM_SET_1),
+    ("item.minecraft.charcoal", ITEM_SET_1),
+    ("item.minecraft.diamond", ITEM_SET_89),
+    ("item.minecraft.emerald", ITEM_SET_110),
+    ("item.minecraft.lapis_lazuli", ITEM_SET_176),
+    ("item.minecraft.quartz", ITEM_SET_269),
+    ("item.minecraft.amethyst_shard", ITEM_SET_5),
+    ("item.minecraft.raw_iron", ITEM_SET_1),
+    ("item.minecraft.iron_ingot", ITEM_SET_168),
+    ("item.minecraft.raw_copper", ITEM_SET_1),
+    ("item.minecraft.copper_ingot", ITEM_SET_71),
+    ("item.minecraft.raw_gold", ITEM_SET_1),
+    ("item.minecraft.gold_ingot", ITEM_SET_133),
+    ("item.minecraft.netherite_ingot", ITEM_SET_234),
+    ("item.minecraft.netherite_scrap", ITEM_SET_6),
+    ("item.minecraft.wooden_sword", ITEM_SET_337),
+    ("item.minecraft.wooden_shovel", ITEM_SET_335),
+    ("item.minecraft.wooden_pickaxe", ITEM_SET_334),
+    ("item.minecraft.wooden_axe", ITEM_SET_332),
+    ("item.minecraft.wooden_hoe", ITEM_SET_333),
+    ("item.minecraft.copper_sword", ITEM_SET_77),
+    ("item.minecraft.copper_shovel", ITEM_SET_75),
+    ("item.minecraft.copper_pickaxe", ITEM_SET_74),
+    ("item.minecraft.copper_axe", ITEM_SET_63),
+    ("item.minecraft.copper_hoe", ITEM_SET_69),
+    ("item.minecraft.stone_sword", ITEM_SET_301),
+    ("item.minecraft.stone_shovel", ITEM_SET_299),
+    ("item.minecraft.stone_pickaxe", ITEM_SET_298),
+    ("item.minecraft.stone_axe", ITEM_SET_296),
+    ("item.minecraft.stone_hoe", ITEM_SET_297),
+    ("item.minecraft.golden_sword", ITEM_SET_147),
+    ("item.minecraft.golden_shovel", ITEM_SET_145),
+    ("item.minecraft.golden_pickaxe", ITEM_SET_144),
+    ("item.minecraft.golden_axe", ITEM_SET_135),
+    ("item.minecraft.golden_hoe", ITEM_SET_140),
+    ("item.minecraft.iron_sword", ITEM_SET_174),
+    ("item.minecraft.iron_shovel", ITEM_SET_172),
+    ("item.minecraft.iron_pickaxe", ITEM_SET_171),
+    ("item.minecraft.iron_axe", ITEM_SET_161),
+    ("item.minecraft.iron_hoe", ITEM_SET_166),
+    ("item.minecraft.diamond_sword", ITEM_SET_101),
+    ("item.minecraft.diamond_shovel", ITEM_SET_99),
+    ("item.minecraft.diamond_pickaxe", ITEM_SET_98),
+    ("item.minecraft.diamond_axe", ITEM_SET_90),
+    ("item.minecraft.diamond_hoe", ITEM_SET_94),
+    ("item.minecraft.netherite_sword", ITEM_SET_240),
+    ("item.minecraft.netherite_shovel", ITEM_SET_238),
+    ("item.minecraft.netherite_pickaxe", ITEM_SET_237),
+    ("item.minecraft.netherite_axe", ITEM_SET_228),
+    ("item.minecraft.netherite_hoe", ITEM_SET_232),
+    ("item.minecraft.stick", ITEM_SET_1),
+    ("item.minecraft.mushroom_stew", ITEM_SET_20),
+    ("item.minecraft.string", ITEM_SET_1),
+    ("item.minecraft.feather", ITEM_SET_1),
+    ("item.minecraft.gunpowder", ITEM_SET_1),
+    ("item.minecraft.wheat_seeds", ITEM_SET_1),
+    ("item.minecraft.wheat", ITEM_SET_1),
+    ("item.minecraft.bread", ITEM_SET_12),
+    ("item.minecraft.leather_helmet", ITEM_SET_179),
+    ("item.minecraft.leather_chestplate", ITEM_SET_178),
+    ("item.minecraft.leather_leggings", ITEM_SET_181),
+    ("item.minecraft.leather_boots", ITEM_SET_177),
+    ("item.minecraft.copper_helmet", ITEM_SET_68),
+    ("item.minecraft.copper_chestplate", ITEM_SET_65),
+    ("item.minecraft.copper_leggings", ITEM_SET_72),
+    ("item.minecraft.copper_boots", ITEM_SET_64),
+    ("item.minecraft.chainmail_helmet", ITEM_SET_51),
+    ("item.minecraft.chainmail_chestplate", ITEM_SET_50),
+    ("item.minecraft.chainmail_leggings", ITEM_SET_52),
+    ("item.minecraft.chainmail_boots", ITEM_SET_49),
+    ("item.minecraft.iron_helmet", ITEM_SET_165),
+    ("item.minecraft.iron_chestplate", ITEM_SET_163),
+    ("item.minecraft.iron_leggings", ITEM_SET_169),
+    ("item.minecraft.iron_boots", ITEM_SET_162),
+    ("item.minecraft.diamond_helmet", ITEM_SET_93),
+    ("item.minecraft.diamond_chestplate", ITEM_SET_92),
+    ("item.minecraft.diamond_leggings", ITEM_SET_96),
+    ("item.minecraft.diamond_boots", ITEM_SET_91),
+    ("item.minecraft.golden_helmet", ITEM_SET_139),
+    ("item.minecraft.golden_chestplate", ITEM_SET_138),
+    ("item.minecraft.golden_leggings", ITEM_SET_142),
+    ("item.minecraft.golden_boots", ITEM_SET_136),
+    ("item.minecraft.netherite_helmet", ITEM_SET_231),
+    ("item.minecraft.netherite_chestplate", ITEM_SET_230),
+    ("item.minecraft.netherite_leggings", ITEM_SET_235),
+    ("item.minecraft.netherite_boots", ITEM_SET_229),
+    ("item.minecraft.flint", ITEM_SET_1),
+    ("item.minecraft.porkchop", ITEM_SET_18),
+    ("item.minecraft.cooked_porkchop", ITEM_SET_60),
+    ("item.minecraft.painting", ITEM_SET_1),
+    ("item.minecraft.golden_apple", ITEM_SET_134),
+    ("item.minecraft.enchanted_golden_apple", ITEM_SET_112),
+    ("block.minecraft.oak_sign", ITEM_SET_2),
+    ("block.minecraft.spruce_sign", ITEM_SET_2),
+    ("block.minecraft.birch_sign", ITEM_SET_2),
+    ("block.minecraft.jungle_sign", ITEM_SET_2),
+    ("block.minecraft.acacia_sign", ITEM_SET_2),
+    ("block.minecraft.cherry_sign", ITEM_SET_2),
+    ("block.minecraft.dark_oak_sign", ITEM_SET_2),
+    ("block.minecraft.pale_oak_sign", ITEM_SET_2),
+    ("block.minecraft.mangrove_sign", ITEM_SET_2),
+    ("block.minecraft.bamboo_sign", ITEM_SET_2),
+    ("block.minecraft.crimson_sign", ITEM_SET_2),
+    ("block.minecraft.warped_sign", ITEM_SET_2),
+    ("block.minecraft.oak_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.spruce_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.birch_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.jungle_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.acacia_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.cherry_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.dark_oak_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.pale_oak_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.mangrove_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.bamboo_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.crimson_hanging_sign", ITEM_SET_2),
+    ("block.minecraft.warped_hanging_sign", ITEM_SET_2),
+    ("item.minecraft.bucket", ITEM_SET_2),
+    ("item.minecraft.water_bucket", ITEM_SET_0),
+    ("item.minecraft.lava_bucket", ITEM_SET_0),
+    ("item.minecraft.powder_snow_bucket", ITEM_SET_0),
+    ("item.minecraft.snowball", ITEM_SET_2),
+    ("item.minecraft.leather", ITEM_SET_1),
+    ("item.minecraft.milk_bucket", ITEM_SET_200),
+    ("item.minecraft.pufferfish_bucket", ITEM_SET_263),
+    ("item.minecraft.salmon_bucket", ITEM_SET_57),
+    ("item.minecraft.cod_bucket", ITEM_SET_57),
+    ("item.minecraft.tropical_fish_bucket", ITEM_SET_263),
+    ("item.minecraft.axolotl_bucket", ITEM_SET_10),
+    ("item.minecraft.sulfur_cube_bucket", ITEM_SET_10),
+    ("item.minecraft.tadpole_bucket", ITEM_SET_10),
+    ("item.minecraft.brick", ITEM_SET_1),
+    ("item.minecraft.clay_ball", ITEM_SET_1),
+    ("block.minecraft.dried_kelp_block", ITEM_SET_1),
+    ("item.minecraft.paper", ITEM_SET_1),
+    ("item.minecraft.book", ITEM_SET_33),
+    ("item.minecraft.slime_ball", ITEM_SET_1),
+    ("item.minecraft.egg", ITEM_SET_107),
+    ("item.minecraft.blue_egg", ITEM_SET_30),
+    ("item.minecraft.brown_egg", ITEM_SET_39),
+    ("item.minecraft.compass", ITEM_SET_1),
+    ("item.minecraft.recovery_compass", ITEM_SET_7),
+    ("item.minecraft.bundle", ITEM_SET_22),
+    ("item.minecraft.white_bundle", ITEM_SET_22),
+    ("item.minecraft.orange_bundle", ITEM_SET_22),
+    ("item.minecraft.magenta_bundle", ITEM_SET_22),
+    ("item.minecraft.light_blue_bundle", ITEM_SET_22),
+    ("item.minecraft.yellow_bundle", ITEM_SET_22),
+    ("item.minecraft.lime_bundle", ITEM_SET_22),
+    ("item.minecraft.pink_bundle", ITEM_SET_22),
+    ("item.minecraft.gray_bundle", ITEM_SET_22),
+    ("item.minecraft.light_gray_bundle", ITEM_SET_22),
+    ("item.minecraft.cyan_bundle", ITEM_SET_22),
+    ("item.minecraft.purple_bundle", ITEM_SET_22),
+    ("item.minecraft.blue_bundle", ITEM_SET_22),
+    ("item.minecraft.brown_bundle", ITEM_SET_22),
+    ("item.minecraft.green_bundle", ITEM_SET_22),
+    ("item.minecraft.red_bundle", ITEM_SET_22),
+    ("item.minecraft.black_bundle", ITEM_SET_22),
+    ("item.minecraft.fishing_rod", ITEM_SET_123),
+    ("item.minecraft.clock", ITEM_SET_1),
+    ("item.minecraft.spyglass", ITEM_SET_0),
+    ("item.minecraft.glowstone_dust", ITEM_SET_1),
+    ("item.minecraft.cod", ITEM_SET_56),
+    ("item.minecraft.salmon", ITEM_SET_56),
+    ("item.minecraft.tropical_fish", ITEM_SET_312),
+    ("item.minecraft.pufferfish", ITEM_SET_262),
+    ("item.minecraft.cooked_cod", ITEM_SET_12),
+    ("item.minecraft.cooked_salmon", ITEM_SET_62),
+    ("item.minecraft.ink_sac", ITEM_SET_1),
+    ("item.minecraft.glow_ink_sac", ITEM_SET_1),
+    ("item.minecraft.cocoa_beans", ITEM_SET_1),
+    ("item.minecraft.white_dye", ITEM_SET_323),
+    ("item.minecraft.orange_dye", ITEM_SET_244),
+    ("item.minecraft.magenta_dye", ITEM_SET_196),
+    ("item.minecraft.light_blue_dye", ITEM_SET_184),
+    ("item.minecraft.yellow_dye", ITEM_SET_341),
+    ("item.minecraft.lime_dye", ITEM_SET_190),
+    ("item.minecraft.pink_dye", ITEM_SET_256),
+    ("item.minecraft.gray_dye", ITEM_SET_149),
+    ("item.minecraft.light_gray_dye", ITEM_SET_187),
+    ("item.minecraft.cyan_dye", ITEM_SET_85),
+    ("item.minecraft.purple_dye", ITEM_SET_267),
+    ("item.minecraft.blue_dye", ITEM_SET_29),
+    ("item.minecraft.brown_dye", ITEM_SET_38),
+    ("item.minecraft.green_dye", ITEM_SET_152),
+    ("item.minecraft.red_dye", ITEM_SET_274),
+    ("item.minecraft.black_dye", ITEM_SET_24),
+    ("item.minecraft.bone_meal", ITEM_SET_1),
+    ("item.minecraft.bone", ITEM_SET_1),
+    ("item.minecraft.sugar", ITEM_SET_1),
+    ("block.minecraft.cake", ITEM_SET_0),
+    ("block.minecraft.white_bed", ITEM_SET_0),
+    ("block.minecraft.orange_bed", ITEM_SET_0),
+    ("block.minecraft.magenta_bed", ITEM_SET_0),
+    ("block.minecraft.light_blue_bed", ITEM_SET_0),
+    ("block.minecraft.yellow_bed", ITEM_SET_0),
+    ("block.minecraft.lime_bed", ITEM_SET_0),
+    ("block.minecraft.pink_bed", ITEM_SET_0),
+    ("block.minecraft.gray_bed", ITEM_SET_0),
+    ("block.minecraft.light_gray_bed", ITEM_SET_0),
+    ("block.minecraft.cyan_bed", ITEM_SET_0),
+    ("block.minecraft.purple_bed", ITEM_SET_0),
+    ("block.minecraft.blue_bed", ITEM_SET_0),
+    ("block.minecraft.brown_bed", ITEM_SET_0),
+    ("block.minecraft.green_bed", ITEM_SET_0),
+    ("block.minecraft.red_bed", ITEM_SET_0),
+    ("block.minecraft.black_bed", ITEM_SET_0),
+    ("item.minecraft.cookie", ITEM_SET_56),
+    ("block.minecraft.crafter", ITEM_SET_3),
+    ("item.minecraft.filled_map", ITEM_SET_121),
+    ("item.minecraft.shears", ITEM_SET_281),
+    ("item.minecraft.melon_slice", ITEM_SET_199),
+    ("item.minecraft.dried_kelp", ITEM_SET_105),
+    ("item.minecraft.pumpkin_seeds", ITEM_SET_1),
+    ("item.minecraft.melon_seeds", ITEM_SET_1),
+    ("item.minecraft.beef", ITEM_SET_18),
+    ("item.minecraft.cooked_beef", ITEM_SET_60),
+    ("item.minecraft.chicken", ITEM_SET_53),
+    ("item.minecraft.cooked_chicken", ITEM_SET_61),
+    ("item.minecraft.rotten_flesh", ITEM_SET_278),
+    ("item.minecraft.ender_pearl", ITEM_SET_115),
+    ("item.minecraft.blaze_rod", ITEM_SET_1),
+    ("item.minecraft.ghast_tear", ITEM_SET_1),
+    ("item.minecraft.gold_nugget", ITEM_SET_1),
+    ("item.minecraft.nether_wart", ITEM_SET_1),
+    ("item.minecraft.glass_bottle", ITEM_SET_1),
+    ("item.minecraft.potion", ITEM_SET_261),
+    ("item.minecraft.spider_eye", ITEM_SET_292),
+    ("item.minecraft.fermented_spider_eye", ITEM_SET_1),
+    ("item.minecraft.blaze_powder", ITEM_SET_1),
+    ("item.minecraft.magma_cream", ITEM_SET_1),
+    ("block.minecraft.brewing_stand", ITEM_SET_3),
+    ("block.minecraft.cauldron", ITEM_SET_1),
+    ("item.minecraft.ender_eye", ITEM_SET_1),
+    ("item.minecraft.glistering_melon_slice", ITEM_SET_1),
+    ("item.minecraft.chicken_spawn_egg", ITEM_SET_54),
+    ("item.minecraft.cow_spawn_egg", ITEM_SET_78),
+    ("item.minecraft.pig_spawn_egg", ITEM_SET_250),
+    ("item.minecraft.sheep_spawn_egg", ITEM_SET_282),
+    ("item.minecraft.camel_spawn_egg", ITEM_SET_43),
+    ("item.minecraft.donkey_spawn_egg", ITEM_SET_103),
+    ("item.minecraft.horse_spawn_egg", ITEM_SET_159),
+    ("item.minecraft.mule_spawn_egg", ITEM_SET_203),
+    ("item.minecraft.cat_spawn_egg", ITEM_SET_47),
+    ("item.minecraft.parrot_spawn_egg", ITEM_SET_248),
+    ("item.minecraft.wolf_spawn_egg", ITEM_SET_331),
+    ("item.minecraft.armadillo_spawn_egg", ITEM_SET_9),
+    ("item.minecraft.bat_spawn_egg", ITEM_SET_14),
+    ("item.minecraft.bee_spawn_egg", ITEM_SET_17),
+    ("item.minecraft.fox_spawn_egg", ITEM_SET_126),
+    ("item.minecraft.goat_spawn_egg", ITEM_SET_132),
+    ("item.minecraft.llama_spawn_egg", ITEM_SET_193),
+    ("item.minecraft.ocelot_spawn_egg", ITEM_SET_241),
+    ("item.minecraft.panda_spawn_egg", ITEM_SET_246),
+    ("item.minecraft.polar_bear_spawn_egg", ITEM_SET_259),
+    ("item.minecraft.rabbit_spawn_egg", ITEM_SET_270),
+    ("item.minecraft.axolotl_spawn_egg", ITEM_SET_11),
+    ("item.minecraft.cod_spawn_egg", ITEM_SET_58),
+    ("item.minecraft.dolphin_spawn_egg", ITEM_SET_102),
+    ("item.minecraft.frog_spawn_egg", ITEM_SET_127),
+    ("item.minecraft.glow_squid_spawn_egg", ITEM_SET_130),
+    ("item.minecraft.nautilus_spawn_egg", ITEM_SET_226),
+    ("item.minecraft.pufferfish_spawn_egg", ITEM_SET_264),
+    ("item.minecraft.salmon_spawn_egg", ITEM_SET_280),
+    ("item.minecraft.squid_spawn_egg", ITEM_SET_295),
+    ("item.minecraft.tadpole_spawn_egg", ITEM_SET_306),
+    ("item.minecraft.tropical_fish_spawn_egg", ITEM_SET_313),
+    ("item.minecraft.turtle_spawn_egg", ITEM_SET_315),
+    ("item.minecraft.allay_spawn_egg", ITEM_SET_4),
+    ("item.minecraft.mooshroom_spawn_egg", ITEM_SET_202),
+    ("item.minecraft.sniffer_spawn_egg", ITEM_SET_290),
+    ("item.minecraft.sulfur_cube_spawn_egg", ITEM_SET_304),
+    ("item.minecraft.copper_golem_spawn_egg", ITEM_SET_66),
+    ("item.minecraft.iron_golem_spawn_egg", ITEM_SET_164),
+    ("item.minecraft.snow_golem_spawn_egg", ITEM_SET_291),
+    ("item.minecraft.trader_llama_spawn_egg", ITEM_SET_310),
+    ("item.minecraft.villager_spawn_egg", ITEM_SET_317),
+    ("item.minecraft.wandering_trader_spawn_egg", ITEM_SET_319),
+    ("item.minecraft.bogged_spawn_egg", ITEM_SET_32),
+    ("item.minecraft.camel_husk_spawn_egg", ITEM_SET_42),
+    ("item.minecraft.drowned_spawn_egg", ITEM_SET_106),
+    ("item.minecraft.husk_spawn_egg", ITEM_SET_160),
+    ("item.minecraft.parched_spawn_egg", ITEM_SET_247),
+    ("item.minecraft.skeleton_spawn_egg", ITEM_SET_287),
+    ("item.minecraft.skeleton_horse_spawn_egg", ITEM_SET_286),
+    ("item.minecraft.stray_spawn_egg", ITEM_SET_302),
+    ("item.minecraft.wither_spawn_egg", ITEM_SET_329),
+    ("item.minecraft.wither_skeleton_spawn_egg", ITEM_SET_328),
+    ("item.minecraft.zombie_spawn_egg", ITEM_SET_346),
+    ("item.minecraft.zombie_horse_spawn_egg", ITEM_SET_344),
+    ("item.minecraft.zombie_nautilus_spawn_egg", ITEM_SET_345),
+    ("item.minecraft.zombie_villager_spawn_egg", ITEM_SET_347),
+    ("item.minecraft.cave_spider_spawn_egg", ITEM_SET_48),
+    ("item.minecraft.spider_spawn_egg", ITEM_SET_293),
+    ("item.minecraft.breeze_spawn_egg", ITEM_SET_36),
+    ("item.minecraft.creaking_spawn_egg", ITEM_SET_79),
+    ("item.minecraft.creeper_spawn_egg", ITEM_SET_82),
+    ("item.minecraft.elder_guardian_spawn_egg", ITEM_SET_108),
+    ("item.minecraft.guardian_spawn_egg", ITEM_SET_154),
+    ("item.minecraft.phantom_spawn_egg", ITEM_SET_249),
+    ("item.minecraft.silverfish_spawn_egg", ITEM_SET_285),
+    ("item.minecraft.slime_spawn_egg", ITEM_SET_289),
+    ("item.minecraft.warden_spawn_egg", ITEM_SET_320),
+    ("item.minecraft.witch_spawn_egg", ITEM_SET_326),
+    ("item.minecraft.evoker_spawn_egg", ITEM_SET_118),
+    ("item.minecraft.pillager_spawn_egg", ITEM_SET_254),
+    ("item.minecraft.ravager_spawn_egg", ITEM_SET_272),
+    ("item.minecraft.vindicator_spawn_egg", ITEM_SET_318),
+    ("item.minecraft.vex_spawn_egg", ITEM_SET_316),
+    ("item.minecraft.blaze_spawn_egg", ITEM_SET_27),
+    ("item.minecraft.ghast_spawn_egg", ITEM_SET_128),
+    ("item.minecraft.happy_ghast_spawn_egg", ITEM_SET_156),
+    ("item.minecraft.hoglin_spawn_egg", ITEM_SET_157),
+    ("item.minecraft.magma_cube_spawn_egg", ITEM_SET_198),
+    ("item.minecraft.piglin_spawn_egg", ITEM_SET_253),
+    ("item.minecraft.piglin_brute_spawn_egg", ITEM_SET_252),
+    ("item.minecraft.strider_spawn_egg", ITEM_SET_303),
+    ("item.minecraft.zoglin_spawn_egg", ITEM_SET_343),
+    ("item.minecraft.zombified_piglin_spawn_egg", ITEM_SET_348),
+    ("item.minecraft.ender_dragon_spawn_egg", ITEM_SET_114),
+    ("item.minecraft.enderman_spawn_egg", ITEM_SET_116),
+    ("item.minecraft.endermite_spawn_egg", ITEM_SET_117),
+    ("item.minecraft.shulker_spawn_egg", ITEM_SET_284),
+    ("item.minecraft.experience_bottle", ITEM_SET_119),
+    ("item.minecraft.fire_charge", ITEM_SET_1),
+    ("item.minecraft.wind_charge", ITEM_SET_325),
+    ("item.minecraft.writable_book", ITEM_SET_338),
+    ("item.minecraft.written_book", ITEM_SET_339),
+    ("item.minecraft.breeze_rod", ITEM_SET_1),
+    ("item.minecraft.mace", ITEM_SET_194),
+    ("item.minecraft.item_frame", ITEM_SET_1),
+    ("item.minecraft.glow_item_frame", ITEM_SET_1),
+    ("block.minecraft.flower_pot", ITEM_SET_1),
+    ("item.minecraft.carrot", ITEM_SET_44),
+    ("item.minecraft.potato", ITEM_SET_260),
+    ("item.minecraft.baked_potato", ITEM_SET_12),
+    ("item.minecraft.poisonous_potato", ITEM_SET_258),
+    ("item.minecraft.map", ITEM_SET_1),
+    ("item.minecraft.golden_carrot", ITEM_SET_137),
+    ("block.minecraft.skeleton_skull", ITEM_SET_81),
+    ("block.minecraft.wither_skeleton_skull", ITEM_SET_327),
+    ("block.minecraft.player_head", ITEM_SET_81),
+    ("block.minecraft.zombie_head", ITEM_SET_81),
+    ("block.minecraft.creeper_head", ITEM_SET_81),
+    ("block.minecraft.dragon_head", ITEM_SET_104),
+    ("block.minecraft.piglin_head", ITEM_SET_81),
+    ("item.minecraft.nether_star", ITEM_SET_227),
+    ("item.minecraft.pumpkin_pie", ITEM_SET_265),
+    ("item.minecraft.firework_rocket", ITEM_SET_122),
+    ("item.minecraft.firework_star", ITEM_SET_1),
+    ("item.minecraft.enchanted_book", ITEM_SET_111),
+    ("item.minecraft.nether_brick", ITEM_SET_1),
+    ("item.minecraft.resin_brick", ITEM_SET_277),
+    ("item.minecraft.prismarine_shard", ITEM_SET_1),
+    ("item.minecraft.prismarine_crystals", ITEM_SET_1),
+    ("item.minecraft.rabbit", ITEM_SET_18),
+    ("item.minecraft.cooked_rabbit", ITEM_SET_12),
+    ("item.minecraft.rabbit_stew", ITEM_SET_271),
+    ("item.minecraft.rabbit_foot", ITEM_SET_1),
+    ("item.minecraft.rabbit_hide", ITEM_SET_1),
+    ("item.minecraft.armor_stand", ITEM_SET_2),
+    ("item.minecraft.copper_horse_armor", ITEM_SET_70),
+    ("item.minecraft.iron_horse_armor", ITEM_SET_167),
+    ("item.minecraft.golden_horse_armor", ITEM_SET_141),
+    ("item.minecraft.diamond_horse_armor", ITEM_SET_95),
+    ("item.minecraft.netherite_horse_armor", ITEM_SET_233),
+    ("item.minecraft.leather_horse_armor", ITEM_SET_180),
+    ("item.minecraft.lead", ITEM_SET_1),
+    ("item.minecraft.name_tag", ITEM_SET_1),
+    ("item.minecraft.command_block_minecart", ITEM_SET_59),
+    ("item.minecraft.mutton", ITEM_SET_199),
+    ("item.minecraft.cooked_mutton", ITEM_SET_62),
+    ("block.minecraft.white_banner", ITEM_SET_21),
+    ("block.minecraft.orange_banner", ITEM_SET_21),
+    ("block.minecraft.magenta_banner", ITEM_SET_21),
+    ("block.minecraft.light_blue_banner", ITEM_SET_21),
+    ("block.minecraft.yellow_banner", ITEM_SET_21),
+    ("block.minecraft.lime_banner", ITEM_SET_21),
+    ("block.minecraft.pink_banner", ITEM_SET_21),
+    ("block.minecraft.gray_banner", ITEM_SET_21),
+    ("block.minecraft.light_gray_banner", ITEM_SET_21),
+    ("block.minecraft.cyan_banner", ITEM_SET_21),
+    ("block.minecraft.purple_banner", ITEM_SET_21),
+    ("block.minecraft.blue_banner", ITEM_SET_21),
+    ("block.minecraft.brown_banner", ITEM_SET_21),
+    ("block.minecraft.green_banner", ITEM_SET_21),
+    ("block.minecraft.red_banner", ITEM_SET_21),
+    ("block.minecraft.black_banner", ITEM_SET_21),
+    ("item.minecraft.end_crystal", ITEM_SET_113),
+    ("item.minecraft.chorus_fruit", ITEM_SET_55),
+    ("item.minecraft.popped_chorus_fruit", ITEM_SET_1),
+    ("item.minecraft.torchflower_seeds", ITEM_SET_1),
+    ("item.minecraft.pitcher_pod", ITEM_SET_1),
+    ("item.minecraft.beetroot", ITEM_SET_19),
+    ("item.minecraft.beetroot_seeds", ITEM_SET_1),
+    ("item.minecraft.beetroot_soup", ITEM_SET_20),
+    ("item.minecraft.dragon_breath", ITEM_SET_7),
+    ("item.minecraft.splash_potion", ITEM_SET_294),
+    ("item.minecraft.spectral_arrow", ITEM_SET_1),
+    ("item.minecraft.tipped_arrow", ITEM_SET_308),
+    ("item.minecraft.lingering_potion", ITEM_SET_192),
+    ("item.minecraft.shield", ITEM_SET_283),
+    ("item.minecraft.wooden_spear", ITEM_SET_336),
+    ("item.minecraft.stone_spear", ITEM_SET_300),
+    ("item.minecraft.copper_spear", ITEM_SET_76),
+    ("item.minecraft.iron_spear", ITEM_SET_173),
+    ("item.minecraft.golden_spear", ITEM_SET_146),
+    ("item.minecraft.diamond_spear", ITEM_SET_100),
+    ("item.minecraft.netherite_spear", ITEM_SET_239),
+    ("item.minecraft.totem_of_undying", ITEM_SET_309),
+    ("item.minecraft.shulker_shell", ITEM_SET_1),
+    ("item.minecraft.iron_nugget", ITEM_SET_1),
+    ("item.minecraft.copper_nugget", ITEM_SET_1),
+    ("item.minecraft.knowledge_book", ITEM_SET_175),
+    ("item.minecraft.debug_stick", ITEM_SET_87),
+    ("item.minecraft.music_disc_13", ITEM_SET_205),
+    ("item.minecraft.music_disc_cat", ITEM_SET_209),
+    ("item.minecraft.music_disc_blocks", ITEM_SET_207),
+    ("item.minecraft.music_disc_bounce", ITEM_SET_208),
+    ("item.minecraft.music_disc_chirp", ITEM_SET_210),
+    ("item.minecraft.music_disc_creator", ITEM_SET_211),
+    ("item.minecraft.music_disc_creator_music_box", ITEM_SET_212),
+    ("item.minecraft.music_disc_far", ITEM_SET_213),
+    ("item.minecraft.music_disc_lava_chicken", ITEM_SET_214),
+    ("item.minecraft.music_disc_mall", ITEM_SET_215),
+    ("item.minecraft.music_disc_mellohi", ITEM_SET_216),
+    ("item.minecraft.music_disc_stal", ITEM_SET_221),
+    ("item.minecraft.music_disc_strad", ITEM_SET_222),
+    ("item.minecraft.music_disc_ward", ITEM_SET_225),
+    ("item.minecraft.music_disc_11", ITEM_SET_204),
+    ("item.minecraft.music_disc_wait", ITEM_SET_224),
+    ("item.minecraft.music_disc_otherside", ITEM_SET_217),
+    ("item.minecraft.music_disc_relic", ITEM_SET_220),
+    ("item.minecraft.music_disc_5", ITEM_SET_206),
+    ("item.minecraft.music_disc_pigstep", ITEM_SET_218),
+    ("item.minecraft.music_disc_precipice", ITEM_SET_219),
+    ("item.minecraft.music_disc_tears", ITEM_SET_223),
+    ("item.minecraft.disc_fragment_5", ITEM_SET_7),
+    ("item.minecraft.trident", ITEM_SET_311),
+    ("item.minecraft.nautilus_shell", ITEM_SET_7),
+    ("item.minecraft.iron_nautilus_armor", ITEM_SET_170),
+    ("item.minecraft.golden_nautilus_armor", ITEM_SET_143),
+    ("item.minecraft.diamond_nautilus_armor", ITEM_SET_97),
+    ("item.minecraft.netherite_nautilus_armor", ITEM_SET_236),
+    ("item.minecraft.copper_nautilus_armor", ITEM_SET_73),
+    ("item.minecraft.heart_of_the_sea", ITEM_SET_7),
+    ("item.minecraft.crossbow", ITEM_SET_83),
+    ("item.minecraft.suspicious_stew", ITEM_SET_305),
+    ("block.minecraft.loom", ITEM_SET_1),
+    ("item.minecraft.flower_banner_pattern", ITEM_SET_125),
+    ("item.minecraft.creeper_banner_pattern", ITEM_SET_80),
+    ("item.minecraft.skull_banner_pattern", ITEM_SET_288),
+    ("item.minecraft.mojang_banner_pattern", ITEM_SET_201),
+    ("item.minecraft.globe_banner_pattern", ITEM_SET_129),
+    ("item.minecraft.piglin_banner_pattern", ITEM_SET_251),
+    ("item.minecraft.flow_banner_pattern", ITEM_SET_124),
+    ("item.minecraft.guster_banner_pattern", ITEM_SET_155),
+    ("item.minecraft.field_masoned_banner_pattern", ITEM_SET_120),
+    (
+        "item.minecraft.bordure_indented_banner_pattern",
+        ITEM_SET_34,
+    ),
+    ("item.minecraft.goat_horn", ITEM_SET_131),
+    ("block.minecraft.composter", ITEM_SET_1),
+    ("block.minecraft.barrel", ITEM_SET_3),
+    ("block.minecraft.smoker", ITEM_SET_3),
+    ("block.minecraft.blast_furnace", ITEM_SET_3),
+    ("block.minecraft.cartography_table", ITEM_SET_1),
+    ("block.minecraft.fletching_table", ITEM_SET_1),
+    ("block.minecraft.grindstone", ITEM_SET_1),
+    ("block.minecraft.smithing_table", ITEM_SET_1),
+    ("block.minecraft.stonecutter", ITEM_SET_1),
+    ("block.minecraft.bell", ITEM_SET_1),
+    ("block.minecraft.lantern", ITEM_SET_1),
+    ("block.minecraft.soul_lantern", ITEM_SET_1),
+    ("block.minecraft.copper_lantern", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_lantern", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_lantern", ITEM_SET_1),
+    ("item.minecraft.sweet_berries", ITEM_SET_56),
+    ("item.minecraft.glow_berries", ITEM_SET_56),
+    ("block.minecraft.campfire", ITEM_SET_3),
+    ("block.minecraft.soul_campfire", ITEM_SET_3),
+    ("block.minecraft.shroomlight", ITEM_SET_1),
+    ("item.minecraft.honeycomb", ITEM_SET_1),
+    ("block.minecraft.bee_nest", ITEM_SET_16),
+    ("block.minecraft.beehive", ITEM_SET_16),
+    ("item.minecraft.honey_bottle", ITEM_SET_158),
+    ("block.minecraft.honeycomb_block", ITEM_SET_1),
+    ("block.minecraft.lodestone", ITEM_SET_1),
+    ("block.minecraft.crying_obsidian", ITEM_SET_1),
+    ("block.minecraft.blackstone", ITEM_SET_1),
+    ("block.minecraft.blackstone_slab", ITEM_SET_1),
+    ("block.minecraft.blackstone_stairs", ITEM_SET_1),
+    ("block.minecraft.gilded_blackstone", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_slab", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_stairs", ITEM_SET_1),
+    ("block.minecraft.chiseled_polished_blackstone", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_bricks", ITEM_SET_1),
+    ("block.minecraft.polished_blackstone_brick_slab", ITEM_SET_1),
+    (
+        "block.minecraft.polished_blackstone_brick_stairs",
+        ITEM_SET_1,
+    ),
+    (
+        "block.minecraft.cracked_polished_blackstone_bricks",
+        ITEM_SET_1,
+    ),
+    ("block.minecraft.respawn_anchor", ITEM_SET_1),
+    ("block.minecraft.candle", ITEM_SET_1),
+    ("block.minecraft.white_candle", ITEM_SET_1),
+    ("block.minecraft.orange_candle", ITEM_SET_1),
+    ("block.minecraft.magenta_candle", ITEM_SET_1),
+    ("block.minecraft.light_blue_candle", ITEM_SET_1),
+    ("block.minecraft.yellow_candle", ITEM_SET_1),
+    ("block.minecraft.lime_candle", ITEM_SET_1),
+    ("block.minecraft.pink_candle", ITEM_SET_1),
+    ("block.minecraft.gray_candle", ITEM_SET_1),
+    ("block.minecraft.light_gray_candle", ITEM_SET_1),
+    ("block.minecraft.cyan_candle", ITEM_SET_1),
+    ("block.minecraft.purple_candle", ITEM_SET_1),
+    ("block.minecraft.blue_candle", ITEM_SET_1),
+    ("block.minecraft.brown_candle", ITEM_SET_1),
+    ("block.minecraft.green_candle", ITEM_SET_1),
+    ("block.minecraft.red_candle", ITEM_SET_1),
+    ("block.minecraft.black_candle", ITEM_SET_1),
+    ("block.minecraft.small_amethyst_bud", ITEM_SET_1),
+    ("block.minecraft.medium_amethyst_bud", ITEM_SET_1),
+    ("block.minecraft.large_amethyst_bud", ITEM_SET_1),
+    ("block.minecraft.amethyst_cluster", ITEM_SET_1),
+    ("block.minecraft.pointed_dripstone", ITEM_SET_1),
+    ("block.minecraft.sulfur_spike", ITEM_SET_1),
+    ("block.minecraft.ochre_froglight", ITEM_SET_1),
+    ("block.minecraft.verdant_froglight", ITEM_SET_1),
+    ("block.minecraft.pearlescent_froglight", ITEM_SET_1),
+    ("block.minecraft.frogspawn", ITEM_SET_1),
+    ("item.minecraft.echo_shard", ITEM_SET_7),
+    ("item.minecraft.brush", ITEM_SET_41),
+    (
+        "item.minecraft.netherite_upgrade_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.sentry_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.dune_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.coast_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.wild_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.ward_armor_trim_smithing_template",
+        ITEM_SET_15,
+    ),
+    (
+        "item.minecraft.eye_armor_trim_smithing_template",
+        ITEM_SET_15,
+    ),
+    (
+        "item.minecraft.vex_armor_trim_smithing_template",
+        ITEM_SET_15,
+    ),
+    (
+        "item.minecraft.tide_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.snout_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.rib_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.spire_armor_trim_smithing_template",
+        ITEM_SET_15,
+    ),
+    (
+        "item.minecraft.wayfinder_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.shaper_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.silence_armor_trim_smithing_template",
+        ITEM_SET_13,
+    ),
+    (
+        "item.minecraft.raiser_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.host_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.flow_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    (
+        "item.minecraft.bolt_armor_trim_smithing_template",
+        ITEM_SET_7,
+    ),
+    ("item.minecraft.angler_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.archer_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.arms_up_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.blade_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.brewer_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.burn_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.danger_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.explorer_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.flow_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.friend_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.guster_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.heart_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.heartbreak_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.howl_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.miner_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.mourner_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.plenty_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.prize_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.scrape_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.sheaf_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.shelter_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.skull_pottery_sherd", ITEM_SET_7),
+    ("item.minecraft.snort_pottery_sherd", ITEM_SET_7),
+    ("block.minecraft.copper_grate", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_grate", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_grate", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_grate", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_grate", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_grate", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_grate", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_grate", ITEM_SET_1),
+    ("block.minecraft.copper_bulb", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_bulb", ITEM_SET_1),
+    ("block.minecraft.copper_chest", ITEM_SET_1),
+    ("block.minecraft.exposed_copper_chest", ITEM_SET_1),
+    ("block.minecraft.weathered_copper_chest", ITEM_SET_1),
+    ("block.minecraft.oxidized_copper_chest", ITEM_SET_1),
+    ("block.minecraft.waxed_copper_chest", ITEM_SET_1),
+    ("block.minecraft.waxed_exposed_copper_chest", ITEM_SET_1),
+    ("block.minecraft.waxed_weathered_copper_chest", ITEM_SET_1),
+    ("block.minecraft.waxed_oxidized_copper_chest", ITEM_SET_1),
+    ("block.minecraft.copper_golem_statue", ITEM_SET_67),
+    ("block.minecraft.exposed_copper_golem_statue", ITEM_SET_67),
+    ("block.minecraft.weathered_copper_golem_statue", ITEM_SET_67),
+    ("block.minecraft.oxidized_copper_golem_statue", ITEM_SET_67),
+    ("block.minecraft.waxed_copper_golem_statue", ITEM_SET_67),
+    (
+        "block.minecraft.waxed_exposed_copper_golem_statue",
+        ITEM_SET_67,
+    ),
+    (
+        "block.minecraft.waxed_weathered_copper_golem_statue",
+        ITEM_SET_67,
+    ),
+    (
+        "block.minecraft.waxed_oxidized_copper_golem_statue",
+        ITEM_SET_67,
+    ),
+    ("block.minecraft.trial_spawner", ITEM_SET_1),
+    ("item.minecraft.trial_key", ITEM_SET_1),
+    ("item.minecraft.ominous_trial_key", ITEM_SET_1),
+    ("block.minecraft.vault", ITEM_SET_1),
+    ("item.minecraft.ominous_bottle", ITEM_SET_242),
+];

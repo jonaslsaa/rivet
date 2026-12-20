@@ -66,20 +66,19 @@ pub trait DataComponentHolder {
 /// `IndexMap`.
 #[derive(Clone, Debug, Default)]
 pub struct DataComponentMap {
-    map: IndexMap<DataComponentTypeId, DataComponentValue>,
+    // Item holders and patched stacks share the same immutable prototype.
+    map: Arc<IndexMap<DataComponentTypeId, DataComponentValue>>,
 }
 
 impl DataComponentMap {
     /// Returns an empty `DataComponentMap` (`DataComponentMap.EMPTY`).
     pub fn empty() -> Self {
-        Self {
-            map: IndexMap::new(),
-        }
+        Self::default()
     }
 
     /// Creates a `DataComponentMap` from an ordered `IndexMap`.
     pub(crate) fn from_index_map(map: IndexMap<DataComponentTypeId, DataComponentValue>) -> Self {
-        Self { map }
+        Self { map: Arc::new(map) }
     }
 
     /// Starts a new `DataComponentMapBuilder` (`DataComponentMap.builder()`).
@@ -92,11 +91,11 @@ impl DataComponentMap {
     /// Lookup checks `overrides` first, then `prototype`. Iteration yields
     /// effective entries with `overrides` values taking precedence.
     pub fn composite(prototype: &DataComponentMap, overrides: &DataComponentMap) -> Self {
-        let mut combined = prototype.map.clone();
-        for (&k, v) in &overrides.map {
+        let mut combined = (*prototype.map).clone();
+        for (&k, v) in overrides.map.iter() {
             combined.insert(k, v.clone());
         }
-        Self { map: combined }
+        Self::from_index_map(combined)
     }
 
     /// Port of `DataComponentMap.filter(Predicate<DataComponentType<?>>)`.
@@ -105,12 +104,12 @@ impl DataComponentMap {
         F: FnMut(DataComponentTypeId) -> bool,
     {
         let mut filtered = IndexMap::new();
-        for (&k, v) in &self.map {
+        for (&k, v) in self.map.iter() {
             if predicate(k) {
                 filtered.insert(k, v.clone());
             }
         }
-        Self { map: filtered }
+        Self::from_index_map(filtered)
     }
 
     /// Returns the number of entries in this map (`DataComponentMap.size()`).
@@ -149,7 +148,7 @@ impl DataComponentMap {
     /// `key.hashCode() ^ value.hashCode()`, wrapping in `i32`.
     pub fn java_hash_code(&self) -> i32 {
         let mut sum: i32 = 0;
-        for (&k, v) in &self.map {
+        for (&k, v) in self.map.iter() {
             let entry_hash = k.java_hash_code() ^ v.java_hash_code();
             sum = sum.wrapping_add(entry_hash);
         }
@@ -171,6 +170,9 @@ impl DataComponentGetter for DataComponentMap {
 
 impl PartialEq for DataComponentMap {
     fn eq(&self, other: &Self) -> bool {
+        if Arc::ptr_eq(&self.map, &other.map) {
+            return true;
+        }
         if self.map.len() != other.map.len() {
             return false;
         }

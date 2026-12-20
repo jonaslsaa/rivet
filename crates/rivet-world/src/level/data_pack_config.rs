@@ -23,36 +23,48 @@ use rivet_serialization::codec::{self, Codec};
 use rivet_serialization::dynamic_ops::DynamicOps;
 use rivet_serialization::map_codec::{MapCodec, codec_of};
 use rivet_serialization::record_builder::{self, RecordCodecBuilder};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 /// `DataPackConfig` — the `(List<String> enabled, List<String> disabled)` value.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DataPackConfig {
+pub struct DataPackConfig(Arc<PackLists>);
+
+#[derive(Debug, PartialEq, Eq)]
+struct PackLists {
     enabled: Vec<String>,
     disabled: Vec<String>,
 }
+
+static DEFAULT: LazyLock<DataPackConfig> =
+    LazyLock::new(|| DataPackConfig::new(vec!["vanilla".to_string()], Vec::new()));
 
 impl DataPackConfig {
     /// `DataPackConfig.DEFAULT` — `new DataPackConfig(ImmutableList.of("vanilla"),
     /// ImmutableList.of())`.
     pub fn default_config() -> Self {
-        DataPackConfig::new(vec!["vanilla".to_string()], Vec::new())
+        DEFAULT.clone()
+    }
+
+    /// Java's `DataPackConfig` inherits Object.equals. Preserve the singleton
+    /// across clones while keeping structural equality for Rust callers.
+    pub(super) fn is_default_instance(&self) -> bool {
+        Arc::ptr_eq(&self.0, &DEFAULT.0)
     }
 
     /// `new DataPackConfig(List<String>, List<String>)` — the constructor
     /// (copies both lists; the port owns the `Vec`s).
     pub fn new(enabled: Vec<String>, disabled: Vec<String>) -> Self {
-        DataPackConfig { enabled, disabled }
+        Self(Arc::new(PackLists { enabled, disabled }))
     }
 
     /// `DataPackConfig.getEnabled()`.
     pub fn get_enabled(&self) -> &[String] {
-        &self.enabled
+        &self.0.enabled
     }
 
     /// `DataPackConfig.getDisabled()`.
     pub fn get_disabled(&self) -> &[String] {
-        &self.disabled
+        &self.0.disabled
     }
 }
 
@@ -76,12 +88,12 @@ where
     record_builder::map_codec(|instance| {
         instance
             .group(RecordCodecBuilder::of_named(
-                Arc::new(|c: &DataPackConfig| c.enabled.clone()),
+                Arc::new(|c: &DataPackConfig| c.0.enabled.clone()),
                 "Enabled".to_string(),
                 codec::list(codec::string_codec::<Ops>()),
             ))
             .and(RecordCodecBuilder::of_named(
-                Arc::new(|c: &DataPackConfig| c.disabled.clone()),
+                Arc::new(|c: &DataPackConfig| c.0.disabled.clone()),
                 "Disabled".to_string(),
                 codec::list(codec::string_codec::<Ops>()),
             ))

@@ -15,6 +15,7 @@ use crate::item::components::{
 };
 use indexmap::{IndexMap, IndexSet};
 use rivet_registry::Identifier;
+use rivet_registry::generated::registries::MAP_DECORATION_TYPE_BY_NAME;
 use rivet_serialization::{Codec, DataResult, DynamicOps};
 use rivet_text::component::Component;
 use rivet_text::component_serialization;
@@ -638,6 +639,12 @@ pub fn map_decoration_entry_codec<Ops: DynamicOps + 'static>()
     codec_from_fns(
         "map_decoration_entry",
         |v: &MapDecorationEntry, ops: &Ops| {
+            if !MAP_DECORATION_TYPE_BY_NAME.contains_key(v.decoration_type.to_string().as_str()) {
+                return DataResult::error(format!(
+                    "Unknown map decoration type: {}",
+                    v.decoration_type
+                ));
+            }
             let entries = vec![
                 rivet_serialization::Pair::of(
                     ops.create_string("type".to_string()),
@@ -672,6 +679,11 @@ pub fn map_decoration_entry_codec<Ops: DynamicOps + 'static>()
                     return DataResult::error("Invalid 'type' identifier in MapDecorations.Entry");
                 }
             };
+            if !MAP_DECORATION_TYPE_BY_NAME.contains_key(decoration_type.to_string().as_str()) {
+                return DataResult::error(format!(
+                    "Unknown map decoration type: {decoration_type}"
+                ));
+            }
             let Some(x_in) = get_map_field(ops, map.as_ref(), "x") else {
                 return DataResult::error("MapDecorations.Entry missing required field 'x'");
             };

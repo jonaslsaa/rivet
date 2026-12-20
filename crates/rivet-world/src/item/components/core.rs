@@ -12,7 +12,9 @@ use rivet_nbt::compound_tag::CompoundTag;
 use rivet_nbt::nbt_utils::compare_nbt;
 use rivet_nbt::tag::Tag;
 use rivet_registry::Identifier;
-use rivet_serialization::{Codec, DataResult, DynamicOps};
+use rivet_registry::generated::registries::SOUND_EVENT_BY_NAME;
+use rivet_registry::generated::synchronized::SYNCHRONIZED_REGISTRIES;
+use rivet_serialization::{Codec, DataResult, DynamicOps, codec};
 use std::sync::Arc;
 
 // ---------------------------------------------------------------------------
@@ -441,6 +443,32 @@ pub fn holder_set_ref_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Holder
     )
 }
 
+/// Bind a homogeneous list to its owning frozen vanilla registry. Tags and
+/// element ids have separate namespaces, even for one-element direct lists.
+pub(crate) fn registered_holder_set_codec<Ops: DynamicOps + 'static>(
+    registry: &'static str,
+    has_element: fn(&str) -> bool,
+    has_tag: fn(&str) -> bool,
+) -> Arc<dyn Codec<HolderSetRef, Ops>> {
+    codec::validate(
+        holder_set_ref_codec(),
+        Arc::new(move |set| {
+            match set {
+                HolderSetRef::Tag(tag) if !has_tag(&tag.to_string()) => {
+                    return DataResult::error(format!("Missing {registry} tag: #{tag}"));
+                }
+                HolderSetRef::Direct(ids) => {
+                    if let Some(id) = ids.iter().find(|id| !has_element(&id.to_string())) {
+                        return DataResult::error(format!("Unknown {registry} element: {id}"));
+                    }
+                }
+                _ => {}
+            }
+            DataResult::success(set.clone())
+        }),
+    )
+}
+
 // ---------------------------------------------------------------------------
 // HolderRef<T> (registry-file holder seam for RegistryFileCodec)
 // ---------------------------------------------------------------------------
@@ -448,7 +476,7 @@ pub fn holder_set_ref_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Holder
 /// Serializable representation of a `Holder<T>` written through
 /// `RegistryFileCodec.create(registry, DIRECT_CODEC)`: either a registry
 /// reference by `Identifier` or an inline (`Holder.Direct`) value.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum HolderRef<T> {
     Reference(Identifier),
     Direct(T),
@@ -486,6 +514,30 @@ where
             }
             dec_direct.parse(ops, input).map_owned(HolderRef::Direct)
         },
+    )
+}
+
+/// RegistryFileCodec for datapack registries present in the frozen vanilla
+/// synchronization data. Only references go through the element lookup.
+pub(crate) fn synchronized_holder_codec<T: Clone + 'static, Ops: DynamicOps + 'static>(
+    registry: &'static str,
+    direct: Arc<dyn Codec<T, Ops>>,
+) -> Arc<dyn Codec<HolderRef<T>, Ops>> {
+    let entries = SYNCHRONIZED_REGISTRIES
+        .iter()
+        .find(|(name, _)| *name == registry)
+        .expect("item holder registry must have a synchronized table")
+        .1;
+    codec::validate(
+        holder_ref_codec(direct),
+        Arc::new(move |holder| {
+            if let HolderRef::Reference(id) = holder
+                && !entries.contains(&id.to_string().as_str())
+            {
+                return DataResult::error(format!("Unknown {registry} element: {id}"));
+            }
+            DataResult::success(holder.clone())
+        }),
     )
 }
 
@@ -573,14 +625,20 @@ fn decode_sound_event_direct<Ops: DynamicOps>(
 /// `SoundEvent.CODEC` = `RegistryFileCodec.create(SOUND_EVENT, DIRECT_CODEC)`.
 pub fn sound_event_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<HolderRef<SoundEvent>, Ops>>
 {
-    holder_ref_codec(sound_event_direct_codec::<Ops>())
+    codec_from_fns("sound_event", encode_sound, decode_sound)
 }
 
 /// Encode side of `SoundEvent.CODEC` for hand-written record codecs.
-pub(crate) fn encode_sound<Ops: DynamicOps>(v: &HolderRef<SoundEvent>, ops: &Ops) -> Ops::Output {
+pub(crate) fn encode_sound<Ops: DynamicOps>(
+    v: &HolderRef<SoundEvent>,
+    ops: &Ops,
+) -> DataResult<Ops::Output> {
     match v {
-        HolderRef::Reference(id) => encode_identifier(id, ops),
-        HolderRef::Direct(event) => encode_sound_event_direct(event, ops),
+        HolderRef::Reference(id) if SOUND_EVENT_BY_NAME.contains_key(id.to_string().as_str()) => {
+            DataResult::success(encode_identifier(id, ops))
+        }
+        HolderRef::Reference(id) => DataResult::error(format!("Unknown sound event: {id}")),
+        HolderRef::Direct(event) => DataResult::success(encode_sound_event_direct(event, ops)),
     }
 }
 
@@ -590,6 +648,9 @@ pub(crate) fn decode_sound<Ops: DynamicOps>(
     input: &Ops::Output,
 ) -> DataResult<HolderRef<SoundEvent>> {
     if let Some(id) = decode_identifier(ops, input).result() {
+        if !SOUND_EVENT_BY_NAME.contains_key(id.to_string().as_str()) {
+            return DataResult::error(format!("Unknown sound event: {id}"));
+        }
         return DataResult::success(HolderRef::Reference(id.clone()));
     }
     decode_sound_event_direct(ops, input).map_owned(HolderRef::Direct)

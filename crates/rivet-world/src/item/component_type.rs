@@ -22,7 +22,12 @@ use rivet_registry::identifier::identifier_codec;
 use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, Unit, codec, extra_codecs};
 use rivet_text::{Component, TextColor, component_serialization};
 
+use crate::item::ItemId;
 use crate::item::component_patch::PatchedDataComponentMap;
+use crate::item::components::{
+    self, ArmorTrim, FireworkExplosion, Fireworks, HolderRef, ItemLore, SuspiciousStewEffects,
+    TooltipDisplay,
+};
 use crate::item::recursive_components::{
     BundleContents, ChargedProjectiles, ItemContainerContents, bundle_contents_codec,
     charged_projectiles_codec, item_container_contents_codec,
@@ -70,18 +75,33 @@ impl DataComponentTypeId {
     pub const DAMAGE_RESISTANT: Self = Self(27);
     pub const TOOL: Self = Self(28);
     pub const WEAPON: Self = Self(29);
+    pub const ATTACK_RANGE: Self = Self(30);
     pub const ENCHANTABLE: Self = Self(31);
     pub const EQUIPPABLE: Self = Self(32);
     pub const REPAIRABLE: Self = Self(33);
     pub const GLIDER: Self = Self(34);
     pub const TOOLTIP_STYLE: Self = Self(35);
+    pub const DEATH_PROTECTION: Self = Self(36);
+    pub const BLOCKS_ATTACKS: Self = Self(37);
+    pub const PIERCING_WEAPON: Self = Self(38);
+    pub const KINETIC_WEAPON: Self = Self(39);
+    pub const SWING_ANIMATION: Self = Self(40);
     pub const ADDITIONAL_TRADE_COST: Self = Self(41);
     pub const STORED_ENCHANTMENTS: Self = Self(42);
+    pub const MAP_DECORATIONS: Self = Self(47);
     pub const MAP_POST_PROCESSING: Self = Self(48);
     pub const CHARGED_PROJECTILES: Self = Self(49);
     pub const BUNDLE_CONTENTS: Self = Self(50);
+    pub const SUSPICIOUS_STEW_EFFECTS: Self = Self(53);
+    pub const TRIM: Self = Self(56);
     pub const ENTITY_DATA: Self = Self(58);
     pub const BLOCK_ENTITY_DATA: Self = Self(60);
+    pub const INSTRUMENT: Self = Self(61);
+    pub const PROVIDES_TRIM_MATERIAL: Self = Self(62);
+    pub const FIREWORK_EXPLOSION: Self = Self(68);
+    pub const FIREWORKS: Self = Self(69);
+    pub const BANNER_PATTERNS: Self = Self(72);
+    pub const POT_DECORATIONS: Self = Self(74);
     pub const CONTAINER: Self = Self(75);
     pub const BLOCK_STATE: Self = Self(76);
     pub const BEES: Self = Self(77);
@@ -223,10 +243,8 @@ impl fmt::Display for Rarity {
 /// Typed component value carrier for `DataComponentMap`, `DataComponentPatch`,
 /// and `ItemStack`.
 ///
-/// Core item-stack, durability, identity, and recursive SCC components carry
-/// strongly-typed Rust values. Additional leaf data-driven components preserve
-/// exact `Tag` payloads via `RawNbt` so all 111 generated component types
-/// round-trip losslessly.
+/// Persistent codecs operate on typed values. Unspecialized component types
+/// retain their input representation until their value codec is ported.
 #[derive(Clone, Debug)]
 pub enum DataComponentValue {
     /// `minecraft:custom_data` (`CustomData`).
@@ -246,6 +264,32 @@ pub enum DataComponentValue {
     /// Structured text component (`custom_name`, `item_name`) validated by
     /// `rivet_text::component_serialization::codec`.
     Component(Component),
+    UseEffects(components::UseEffects),
+    AttributeModifiers(components::ItemAttributeModifiers),
+    Food(components::FoodProperties),
+    Consumable(components::Consumable),
+    UseCooldown(components::UseCooldown),
+    Tool(components::Tool),
+    Weapon(components::Weapon),
+    AttackRange(components::AttackRange),
+    Repairable(components::Repairable),
+    DeathProtection(components::DeathProtection),
+    BlocksAttacks(Box<components::BlocksAttacks>),
+    PiercingWeapon(components::PiercingWeapon),
+    KineticWeapon(Box<components::KineticWeapon>),
+    SwingAnimation(components::SwingAnimation),
+    MapDecorations(components::MapDecorations),
+    Instrument(Box<components::InstrumentComponent>),
+    ProvidesTrimMaterial(Box<components::ProvidesTrimMaterial>),
+    SoundEvent(components::SoundEvent),
+    Lore(ItemLore),
+    TooltipDisplay(TooltipDisplay),
+    SuspiciousStewEffects(SuspiciousStewEffects),
+    Trim(Box<ArmorTrim>),
+    FireworkExplosion(FireworkExplosion),
+    Fireworks(Fireworks),
+    BannerPatterns(Vec<components::BannerLayer>),
+    PotDecorations([Option<ItemId>; 4]),
     /// `minecraft:rarity`.
     Rarity(Rarity),
     /// `minecraft:container` (`ItemContainerContents`) — recursive SCC member.
@@ -386,6 +430,32 @@ impl PartialEq for DataComponentValue {
             (Self::Identifier(a), Self::Identifier(b)) => a == b,
             (Self::Text(a), Self::Text(b)) => a == b,
             (Self::Component(a), Self::Component(b)) => a == b,
+            (Self::UseEffects(a), Self::UseEffects(b)) => a == b,
+            (Self::AttributeModifiers(a), Self::AttributeModifiers(b)) => a == b,
+            (Self::Food(a), Self::Food(b)) => a == b,
+            (Self::Consumable(a), Self::Consumable(b)) => a == b,
+            (Self::UseCooldown(a), Self::UseCooldown(b)) => a == b,
+            (Self::Tool(a), Self::Tool(b)) => a == b,
+            (Self::Weapon(a), Self::Weapon(b)) => a == b,
+            (Self::AttackRange(a), Self::AttackRange(b)) => a == b,
+            (Self::Repairable(a), Self::Repairable(b)) => a == b,
+            (Self::DeathProtection(a), Self::DeathProtection(b)) => a == b,
+            (Self::BlocksAttacks(a), Self::BlocksAttacks(b)) => a == b,
+            (Self::PiercingWeapon(a), Self::PiercingWeapon(b)) => a == b,
+            (Self::KineticWeapon(a), Self::KineticWeapon(b)) => a == b,
+            (Self::SwingAnimation(a), Self::SwingAnimation(b)) => a == b,
+            (Self::MapDecorations(a), Self::MapDecorations(b)) => a == b,
+            (Self::Instrument(a), Self::Instrument(b)) => a == b,
+            (Self::ProvidesTrimMaterial(a), Self::ProvidesTrimMaterial(b)) => a == b,
+            (Self::SoundEvent(a), Self::SoundEvent(b)) => a == b,
+            (Self::Lore(a), Self::Lore(b)) => a == b,
+            (Self::TooltipDisplay(a), Self::TooltipDisplay(b)) => a == b,
+            (Self::SuspiciousStewEffects(a), Self::SuspiciousStewEffects(b)) => a == b,
+            (Self::Trim(a), Self::Trim(b)) => a == b,
+            (Self::FireworkExplosion(a), Self::FireworkExplosion(b)) => a == b,
+            (Self::Fireworks(a), Self::Fireworks(b)) => a == b,
+            (Self::BannerPatterns(a), Self::BannerPatterns(b)) => a == b,
+            (Self::PotDecorations(a), Self::PotDecorations(b)) => a == b,
             (Self::Text(a), Self::Component(b)) | (Self::Component(b), Self::Text(a)) => {
                 *b == Component::literal(a)
             }
@@ -485,6 +555,24 @@ fn hash_json<H: Hasher>(val: &serde_json::Value, state: &mut H) {
     }
 }
 
+// Component records derive PartialEq, which compares both signs of zero as equal.
+fn float_key(number: impl Into<f64>) -> u64 {
+    let number = number.into();
+    if number == 0.0 { 0 } else { number.to_bits() }
+}
+
+fn hash_trim_material<H: Hasher>(material: &HolderRef<components::TrimMaterial>, state: &mut H) {
+    match material {
+        HolderRef::Reference(id) => id.hash(state),
+        HolderRef::Direct(material) => {
+            material.assets.base.hash(state);
+            let overrides: BTreeMap<_, _> = material.assets.overrides.iter().collect();
+            overrides.hash(state);
+            hash_json(&component_to_canonical_json(&material.description), state);
+        }
+    }
+}
+
 impl Hash for DataComponentValue {
     fn hash<H: Hasher>(&self, state: &mut H) {
         match self {
@@ -518,6 +606,183 @@ impl Hash for DataComponentValue {
             Self::Component(c) => {
                 6u8.hash(state);
                 hash_json(&component_to_canonical_json(c), state);
+            }
+            Self::UseEffects(effects) => {
+                21u8.hash(state);
+                effects.can_sprint.hash(state);
+                effects.interact_vibrations.hash(state);
+                float_key(effects.speed_multiplier).hash(state);
+            }
+            Self::AttributeModifiers(modifiers) => {
+                22u8.hash(state);
+                for entry in &modifiers.modifiers {
+                    entry.attribute.hash(state);
+                    entry.modifier.id.hash(state);
+                    entry.modifier.operation.hash(state);
+                    float_key(entry.modifier.amount).hash(state);
+                    entry.slot.hash(state);
+                    std::mem::discriminant(&entry.display).hash(state);
+                }
+            }
+            Self::Food(food) => {
+                23u8.hash(state);
+                food.nutrition.hash(state);
+                float_key(food.saturation).hash(state);
+                food.can_always_eat.hash(state);
+            }
+            Self::Consumable(consumable) => {
+                24u8.hash(state);
+                consumable.animation.hash(state);
+                float_key(consumable.consume_seconds).hash(state);
+                consumable.has_consume_particles.hash(state);
+                for effect in &consumable.on_consume_effects {
+                    std::mem::discriminant(effect).hash(state);
+                }
+            }
+            Self::UseCooldown(cooldown) => {
+                25u8.hash(state);
+                float_key(cooldown.seconds).hash(state);
+                cooldown.cooldown_group.hash(state);
+            }
+            Self::Tool(tool) => {
+                26u8.hash(state);
+                tool.damage_per_block.hash(state);
+                float_key(tool.default_mining_speed).hash(state);
+                tool.can_destroy_blocks_in_creative.hash(state);
+                for rule in &tool.rules {
+                    rule.blocks.hash(state);
+                    rule.speed.map(float_key).hash(state);
+                    rule.correct_for_drops.hash(state);
+                }
+            }
+            Self::Weapon(weapon) => {
+                27u8.hash(state);
+                weapon.item_damage_per_attack.hash(state);
+                float_key(weapon.disable_blocking_for_seconds).hash(state);
+            }
+            Self::AttackRange(range) => {
+                28u8.hash(state);
+                float_key(range.min_reach).hash(state);
+                float_key(range.max_reach).hash(state);
+                float_key(range.min_creative_reach).hash(state);
+                float_key(range.max_creative_reach).hash(state);
+                float_key(range.hitbox_margin).hash(state);
+                float_key(range.mob_factor).hash(state);
+            }
+            Self::Repairable(repairable) => {
+                29u8.hash(state);
+                repairable.hash(state);
+            }
+            Self::DeathProtection(protection) => {
+                30u8.hash(state);
+                for effect in &protection.death_effects {
+                    std::mem::discriminant(effect).hash(state);
+                }
+            }
+            Self::BlocksAttacks(blocks) => {
+                31u8.hash(state);
+                blocks.bypassed_by.hash(state);
+                float_key(blocks.block_delay_seconds).hash(state);
+                float_key(blocks.disable_cooldown_scale).hash(state);
+                for reduction in &blocks.damage_reductions {
+                    reduction.damage_type.hash(state);
+                    float_key(reduction.base).hash(state);
+                    float_key(reduction.factor).hash(state);
+                }
+            }
+            Self::PiercingWeapon(weapon) => {
+                32u8.hash(state);
+                weapon.deals_knockback.hash(state);
+                weapon.dismounts.hash(state);
+            }
+            Self::KineticWeapon(weapon) => {
+                33u8.hash(state);
+                weapon.contact_cooldown_ticks.hash(state);
+                weapon.delay_ticks.hash(state);
+                float_key(weapon.forward_movement).hash(state);
+                float_key(weapon.damage_multiplier).hash(state);
+            }
+            Self::SwingAnimation(animation) => {
+                34u8.hash(state);
+                animation.hash(state);
+            }
+            Self::MapDecorations(map) => {
+                35u8.hash(state);
+                let entries: BTreeMap<_, _> = map.decorations.iter().collect();
+                for (name, entry) in entries {
+                    name.hash(state);
+                    entry.decoration_type.hash(state);
+                    float_key(entry.x).hash(state);
+                    float_key(entry.z).hash(state);
+                    float_key(entry.rotation).hash(state);
+                }
+            }
+            Self::Instrument(instrument) => {
+                36u8.hash(state);
+                match &instrument.instrument {
+                    HolderRef::Reference(id) => id.hash(state),
+                    HolderRef::Direct(inline) => {
+                        float_key(inline.use_duration).hash(state);
+                        float_key(inline.range).hash(state);
+                        hash_json(&component_to_canonical_json(&inline.description), state);
+                    }
+                }
+            }
+            Self::ProvidesTrimMaterial(material) => {
+                37u8.hash(state);
+                hash_trim_material(&material.material, state);
+            }
+            Self::SoundEvent(event) => {
+                38u8.hash(state);
+                event.location.hash(state);
+                event.fixed_range.map(float_key).hash(state);
+            }
+            Self::Lore(lore) => {
+                13u8.hash(state);
+                lore.lines().len().hash(state);
+                for line in lore.lines() {
+                    hash_json(&component_to_canonical_json(line), state);
+                }
+            }
+            Self::TooltipDisplay(display) => {
+                14u8.hash(state);
+                display.hide_tooltip.hash(state);
+                // Linked set equality ignores insertion order.
+                let mut hidden: Vec<_> = display.hidden_components.iter().collect();
+                hidden.sort_unstable();
+                hidden.hash(state);
+            }
+            Self::SuspiciousStewEffects(effects) => {
+                15u8.hash(state);
+                effects.hash(state);
+            }
+            Self::Trim(trim) => {
+                16u8.hash(state);
+                hash_trim_material(&trim.material, state);
+                match &trim.pattern {
+                    HolderRef::Reference(id) => id.hash(state),
+                    HolderRef::Direct(pattern) => {
+                        pattern.asset_id.hash(state);
+                        hash_json(&component_to_canonical_json(&pattern.description), state);
+                        pattern.decal.hash(state);
+                    }
+                }
+            }
+            Self::BannerPatterns(layers) => {
+                17u8.hash(state);
+                layers.hash(state);
+            }
+            Self::PotDecorations(decorations) => {
+                18u8.hash(state);
+                decorations.hash(state);
+            }
+            Self::FireworkExplosion(explosion) => {
+                19u8.hash(state);
+                explosion.hash(state);
+            }
+            Self::Fireworks(fireworks) => {
+                20u8.hash(state);
+                fireworks.hash(state);
             }
             Self::Rarity(r) => {
                 7u8.hash(state);
@@ -670,6 +935,32 @@ impl fmt::Display for DataComponentValue {
             Self::Identifier(id) => write!(f, "{id}"),
             Self::Text(s) => f.write_str(s),
             Self::Component(c) => write!(f, "{c}"),
+            Self::UseEffects(value) => write!(f, "{value:?}"),
+            Self::AttributeModifiers(value) => write!(f, "{value:?}"),
+            Self::Food(value) => write!(f, "{value:?}"),
+            Self::Consumable(value) => write!(f, "{value:?}"),
+            Self::UseCooldown(value) => write!(f, "{value:?}"),
+            Self::Tool(value) => write!(f, "{value:?}"),
+            Self::Weapon(value) => write!(f, "{value:?}"),
+            Self::AttackRange(value) => write!(f, "{value:?}"),
+            Self::Repairable(value) => write!(f, "{value:?}"),
+            Self::DeathProtection(value) => write!(f, "{value:?}"),
+            Self::BlocksAttacks(value) => write!(f, "{value:?}"),
+            Self::PiercingWeapon(value) => write!(f, "{value:?}"),
+            Self::KineticWeapon(value) => write!(f, "{value:?}"),
+            Self::SwingAnimation(value) => write!(f, "{value:?}"),
+            Self::MapDecorations(value) => write!(f, "{value:?}"),
+            Self::Instrument(value) => write!(f, "{value:?}"),
+            Self::ProvidesTrimMaterial(value) => write!(f, "{value:?}"),
+            Self::SoundEvent(value) => write!(f, "{value:?}"),
+            Self::Lore(lore) => write!(f, "{lore:?}"),
+            Self::TooltipDisplay(display) => write!(f, "{display:?}"),
+            Self::SuspiciousStewEffects(effects) => write!(f, "{effects:?}"),
+            Self::Trim(trim) => write!(f, "{trim:?}"),
+            Self::FireworkExplosion(explosion) => write!(f, "{explosion:?}"),
+            Self::Fireworks(fireworks) => write!(f, "{fireworks:?}"),
+            Self::BannerPatterns(layers) => write!(f, "{layers:?}"),
+            Self::PotDecorations(decorations) => write!(f, "{decorations:?}"),
             Self::Rarity(r) => write!(f, "{r}"),
             Self::Container(c) => write!(f, "{c:?}"),
             Self::BundleContents(b) => write!(f, "{b:?}"),
@@ -719,6 +1010,67 @@ impl fmt::Display for TypedDataComponent {
     }
 }
 
+// Bind both directions at once: a known component must use its registered
+// value codec, even when supplied programmatically as a raw patch value.
+macro_rules! component_codecs {
+    ($($id:ident => $variant:ident($codec:ident)),+ $(,)?) => {
+        fn encode_record<Ops: DynamicOps + 'static>(
+            component_type: DataComponentTypeId,
+            value: &DataComponentValue,
+            ops: &Ops,
+        ) -> Option<DataResult<Ops::Output>> {
+            match component_type {
+                $(DataComponentTypeId::$id => Some(match value {
+                    DataComponentValue::$variant(record) => components::$codec().encode_start(ops, record),
+                    _ => DataResult::error(format!("Expected {} for {component_type}", stringify!($variant))),
+                }),)+
+                _ => None,
+            }
+        }
+
+        fn decode_record<Ops: DynamicOps + 'static>(
+            component_type: DataComponentTypeId,
+            ops: &Ops,
+            input: &Ops::Output,
+        ) -> Option<DataResult<DataComponentValue>> {
+            match component_type {
+                $(DataComponentTypeId::$id => Some(components::$codec()
+                    .parse(ops, input)
+                    .map_owned(|value| DataComponentValue::$variant(value.into()))),)+
+                _ => None,
+            }
+        }
+    };
+}
+
+component_codecs! {
+    ATTACK_RANGE => AttackRange(attack_range_codec),
+    ATTRIBUTE_MODIFIERS => AttributeModifiers(item_attribute_modifiers_codec),
+    BANNER_PATTERNS => BannerPatterns(banner_patterns_codec),
+    BLOCKS_ATTACKS => BlocksAttacks(blocks_attacks_codec),
+    CONSUMABLE => Consumable(consumable_codec),
+    DEATH_PROTECTION => DeathProtection(death_protection_codec),
+    FIREWORKS => Fireworks(fireworks_codec),
+    FIREWORK_EXPLOSION => FireworkExplosion(firework_explosion_codec),
+    FOOD => Food(food_properties_codec),
+    INSTRUMENT => Instrument(instrument_component_codec),
+    KINETIC_WEAPON => KineticWeapon(kinetic_weapon_codec),
+    LORE => Lore(item_lore_codec),
+    MAP_DECORATIONS => MapDecorations(map_decorations_codec),
+    PIERCING_WEAPON => PiercingWeapon(piercing_weapon_codec),
+    POT_DECORATIONS => PotDecorations(pot_decorations_codec),
+    PROVIDES_TRIM_MATERIAL => ProvidesTrimMaterial(provides_trim_material_codec),
+    REPAIRABLE => Repairable(repairable_codec),
+    SUSPICIOUS_STEW_EFFECTS => SuspiciousStewEffects(suspicious_stew_effects_codec),
+    SWING_ANIMATION => SwingAnimation(swing_animation_codec),
+    TOOL => Tool(tool_codec),
+    TOOLTIP_DISPLAY => TooltipDisplay(tooltip_display_codec),
+    TRIM => Trim(armor_trim_codec),
+    USE_COOLDOWN => UseCooldown(use_cooldown_codec),
+    USE_EFFECTS => UseEffects(use_effects_codec),
+    WEAPON => Weapon(weapon_codec),
+}
+
 /// Encodes a `DataComponentValue` using the Paper-faithful persistent codec for
 /// `component_type`.
 pub fn encode_component_value<Ops: DynamicOps + 'static>(
@@ -730,6 +1082,10 @@ pub fn encode_component_value<Ops: DynamicOps + 'static>(
         return DataResult::error(format!(
             "Component of type {component_type} is not encodable"
         ));
+    }
+
+    if let Some(result) = encode_record(component_type, value, ops) {
+        return result;
     }
 
     match component_type {
@@ -765,9 +1121,21 @@ pub fn encode_component_value<Ops: DynamicOps + 'static>(
             };
             codec::bool_codec::<Ops>().encode_start(ops, &b)
         }
-        DataComponentTypeId::ITEM_MODEL
-        | DataComponentTypeId::TOOLTIP_STYLE
-        | DataComponentTypeId::BREAK_SOUND => {
+        DataComponentTypeId::MINIMUM_ATTACK_CHARGE => {
+            let Some(charge) = value.as_f32() else {
+                return DataResult::error("Expected minimum attack charge");
+            };
+            codec::float_range(0.0, 1.0).encode_start(ops, &charge)
+        }
+        DataComponentTypeId::BREAK_SOUND => {
+            let holder = match value {
+                DataComponentValue::Identifier(id) => HolderRef::Reference(id.clone()),
+                DataComponentValue::SoundEvent(event) => HolderRef::Direct(event.clone()),
+                _ => return DataResult::error("Expected sound event"),
+            };
+            components::sound_event_codec().encode_start(ops, &holder)
+        }
+        DataComponentTypeId::ITEM_MODEL | DataComponentTypeId::TOOLTIP_STYLE => {
             let Some(id) = value.as_identifier() else {
                 return DataResult::error(format!(
                     "Expected Identifier value for {component_type}"
@@ -872,6 +1240,10 @@ pub fn decode_component_value<Ops: DynamicOps + 'static>(
         ));
     }
 
+    if let Some(result) = decode_record(component_type, ops, input) {
+        return result;
+    }
+
     match component_type {
         DataComponentTypeId::MAX_STACK_SIZE => codec::int_range::<Ops>(1, 99)
             .parse(ops, input)
@@ -892,11 +1264,20 @@ pub fn decode_component_value<Ops: DynamicOps + 'static>(
         DataComponentTypeId::ENCHANTMENT_GLINT_OVERRIDE => codec::bool_codec::<Ops>()
             .parse(ops, input)
             .map_owned(DataComponentValue::Bool),
-        DataComponentTypeId::ITEM_MODEL
-        | DataComponentTypeId::TOOLTIP_STYLE
-        | DataComponentTypeId::BREAK_SOUND => identifier_codec::<Ops>()
+        DataComponentTypeId::MINIMUM_ATTACK_CHARGE => codec::float_range(0.0, 1.0)
             .parse(ops, input)
-            .map_owned(DataComponentValue::Identifier),
+            .map_owned(DataComponentValue::Float),
+        DataComponentTypeId::BREAK_SOUND => components::sound_event_codec()
+            .parse(ops, input)
+            .map_owned(|holder| match holder {
+                HolderRef::Reference(id) => DataComponentValue::Identifier(id),
+                HolderRef::Direct(event) => DataComponentValue::SoundEvent(event),
+            }),
+        DataComponentTypeId::ITEM_MODEL | DataComponentTypeId::TOOLTIP_STYLE => {
+            identifier_codec::<Ops>()
+                .parse(ops, input)
+                .map_owned(DataComponentValue::Identifier)
+        }
         DataComponentTypeId::CUSTOM_NAME | DataComponentTypeId::ITEM_NAME => {
             if let Some(s) = ops.get_string_value(input).result() {
                 return DataResult::success(DataComponentValue::Text(s.clone()));

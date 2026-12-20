@@ -12,7 +12,7 @@
 
 use crate::item::codec_from_fns;
 use crate::item::components::core::{
-    HolderRef, HolderSetRef, SoundEvent, decode_sound, encode_sound, holder_set_ref_codec,
+    HolderRef, HolderSetRef, SoundEvent, decode_sound, encode_sound, registered_holder_set_codec,
 };
 use crate::item::components::{
     get_map_field, result_of, validate_float_range, validate_int_range,
@@ -21,6 +21,7 @@ use crate::item::components::{
 };
 use crate::loot::java_round_f32;
 use rivet_registry::Identifier;
+use rivet_registry::generated::{blocks::BLOCK_BY_NAME, registries::ITEM_BY_NAME, tags};
 use rivet_serialization::{Codec, DataResult, DynamicOps};
 use rivet_util::mth;
 use std::sync::Arc;
@@ -522,9 +523,17 @@ impl DamageResistant {
     }
 }
 
+fn damage_types_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<HolderSetRef, Ops>> {
+    registered_holder_set_codec(
+        "damage type",
+        |name| tags::DAMAGE_TYPE_BY_NAME.contains_key(name),
+        |tag| tags::DAMAGE_TYPE_TAG_BY_NAME.contains_key(tag),
+    )
+}
+
 /// `DamageResistant.CODEC`.
 pub fn damage_resistant_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<DamageResistant, Ops>> {
-    let hs = holder_set_ref_codec::<Ops>();
+    let hs = damage_types_codec::<Ops>();
     let enc_hs = Arc::clone(&hs);
     let dec_hs = hs;
     codec_from_fns(
@@ -622,7 +631,7 @@ impl DamageReduction {
 
 /// `BlocksAttacks.DamageReduction.CODEC`.
 pub fn damage_reduction_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<DamageReduction, Ops>> {
-    let hs = holder_set_ref_codec::<Ops>();
+    let hs = damage_types_codec::<Ops>();
     let enc_hs = Arc::clone(&hs);
     let dec_hs = hs;
     codec_from_fns(
@@ -898,7 +907,7 @@ pub fn blocks_attacks_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Blocks
     let dec_red = red_codec;
     let enc_dmg = Arc::clone(&dmg_codec);
     let dec_dmg = dmg_codec;
-    let hs_codec = holder_set_ref_codec::<Ops>();
+    let hs_codec = damage_types_codec::<Ops>();
     let enc_hs = Arc::clone(&hs_codec);
     let dec_hs = hs_codec;
     codec_from_fns(
@@ -956,17 +965,20 @@ pub fn blocks_attacks_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Blocks
                     None => return DataResult::error("Failed to encode BlocksAttacks.bypassed_by"),
                 }
             }
-            if let Some(s) = &v.block_sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("block_sound".to_string()),
-                    encode_sound(s, ops),
-                ));
-            }
-            if let Some(s) = &v.disabled_sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("disabled_sound".to_string()),
-                    encode_sound(s, ops),
-                ));
+            for (key, sound) in [
+                ("block_sound", &v.block_sound),
+                ("disabled_sound", &v.disabled_sound),
+            ] {
+                if let Some(sound) = sound {
+                    let encoded = match crate::item::data_result_into(encode_sound(sound, ops)) {
+                        Ok(value) => value,
+                        Err(e) => return DataResult::error(e),
+                    };
+                    entries.push(rivet_serialization::Pair::of(
+                        ops.create_string(key.to_owned()),
+                        encoded,
+                    ));
+                }
             }
             DataResult::success(ops.create_map(entries))
         },
@@ -1125,17 +1137,17 @@ pub fn piercing_weapon_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Pierc
                     ops.create_boolean(true),
                 ));
             }
-            if let Some(s) = &v.sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("sound".to_string()),
-                    encode_sound(s, ops),
-                ));
-            }
-            if let Some(s) = &v.hit_sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("hit_sound".to_string()),
-                    encode_sound(s, ops),
-                ));
+            for (key, sound) in [("sound", &v.sound), ("hit_sound", &v.hit_sound)] {
+                if let Some(sound) = sound {
+                    let encoded = match crate::item::data_result_into(encode_sound(sound, ops)) {
+                        Ok(value) => value,
+                        Err(e) => return DataResult::error(e),
+                    };
+                    entries.push(rivet_serialization::Pair::of(
+                        ops.create_string(key.to_owned()),
+                        encoded,
+                    ));
+                }
             }
             DataResult::success(ops.create_map(entries))
         },
@@ -1423,17 +1435,17 @@ pub fn kinetic_weapon_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Kineti
                     ops.create_float(v.damage_multiplier),
                 ));
             }
-            if let Some(s) = &v.sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("sound".to_string()),
-                    encode_sound(s, ops),
-                ));
-            }
-            if let Some(s) = &v.hit_sound {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("hit_sound".to_string()),
-                    encode_sound(s, ops),
-                ));
+            for (key, sound) in [("sound", &v.sound), ("hit_sound", &v.hit_sound)] {
+                if let Some(sound) = sound {
+                    let encoded = match crate::item::data_result_into(encode_sound(sound, ops)) {
+                        Ok(value) => value,
+                        Err(e) => return DataResult::error(e),
+                    };
+                    entries.push(rivet_serialization::Pair::of(
+                        ops.create_string(key.to_owned()),
+                        encoded,
+                    ));
+                }
             }
             DataResult::success(ops.create_map(entries))
         },
@@ -1600,7 +1612,11 @@ impl ToolRule {
 
 /// `Tool.Rule.CODEC`.
 pub fn tool_rule_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ToolRule, Ops>> {
-    let hs = holder_set_ref_codec::<Ops>();
+    let hs = registered_holder_set_codec::<Ops>(
+        "block",
+        |name| BLOCK_BY_NAME.contains_key(name),
+        |tag| tags::BLOCK_TAG_BY_NAME.contains_key(tag),
+    );
     let enc_hs = Arc::clone(&hs);
     let dec_hs = hs;
     codec_from_fns(
@@ -1913,7 +1929,11 @@ impl Repairable {
 
 /// `Repairable.CODEC`.
 pub fn repairable_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Repairable, Ops>> {
-    let hs = holder_set_ref_codec::<Ops>();
+    let hs = registered_holder_set_codec::<Ops>(
+        "item",
+        |name| ITEM_BY_NAME.contains_key(name),
+        |tag| tags::ITEM_TAG_BY_NAME.contains_key(tag),
+    );
     let enc_hs = Arc::clone(&hs);
     let dec_hs = hs;
     codec_from_fns(

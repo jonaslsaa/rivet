@@ -14,7 +14,7 @@ use crate::enchantment::{EquipmentSlot, EquipmentSlotGroup};
 use crate::item::codec_from_fns;
 use crate::item::components::core::{
     Filterable, HolderRef, SoundEvent, decode_sound, encode_sound, filterable_codec,
-    holder_ref_codec,
+    synchronized_holder_codec,
 };
 use crate::item::components::{
     decode_identifier, encode_identifier, get_map_field, result_of, validate_int_range,
@@ -24,8 +24,10 @@ use crate::item::recursive_components::{ItemStackTemplate, item_stack_template_c
 use indexmap::IndexMap;
 use rivet_registry::Identifier;
 use rivet_registry::core::{GlobalPos, global_pos_codec};
+use rivet_registry::generated::registries::ATTRIBUTE_BY_NAME;
 use rivet_registry::identifier::identifier_codec;
-use rivet_serialization::codec::unbounded_map;
+use rivet_serialization::codec::{self, unbounded_map};
+use rivet_serialization::record_builder::{self, RecordCodecBuilder};
 use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, Pair};
 use rivet_text::component::Component;
 use rivet_text::component_serialization;
@@ -825,122 +827,45 @@ impl Default for FireworkExplosion {
 /// `FireworkExplosion.CODEC`.
 pub fn firework_explosion_codec<Ops: DynamicOps + 'static>()
 -> Arc<dyn Codec<FireworkExplosion, Ops>> {
-    let sc = firework_shape_codec::<Ops>();
-    let enc_s = Arc::clone(&sc);
-    let dec_s = sc;
-    codec_from_fns(
-        "firework_explosion",
-        move |v: &FireworkExplosion, ops: &Ops| {
-            let Some(shape_val) = enc_s.encode_start(ops, &v.shape).result().cloned() else {
-                return DataResult::error("Failed to encode FireworkExplosion.shape");
-            };
-            let mut entries = vec![rivet_serialization::Pair::of(
-                ops.create_string("shape".to_string()),
-                shape_val,
-            )];
-            if !v.colors.is_empty() {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("colors".to_string()),
-                    ops.create_int_list(v.colors.clone()),
-                ));
-            }
-            if !v.fade_colors.is_empty() {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("fade_colors".to_string()),
-                    ops.create_int_list(v.fade_colors.clone()),
-                ));
-            }
-            if v.has_trail {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("has_trail".to_string()),
-                    ops.create_boolean(true),
-                ));
-            }
-            if v.has_twinkle {
-                entries.push(rivet_serialization::Pair::of(
-                    ops.create_string("has_twinkle".to_string()),
-                    ops.create_boolean(true),
-                ));
-            }
-            DataResult::success(ops.create_map(entries))
-        },
-        move |ops: &Ops, input: &Ops::Output| {
-            let map_res = ops.get_map(input);
-            let Some(map) = map_res.result() else {
-                return DataResult::error("FireworkExplosion must be a map");
-            };
-            let Some(s_in) = get_map_field(ops, map.as_ref(), "shape") else {
-                return DataResult::error("FireworkExplosion missing required field 'shape'");
-            };
-            let Some(shape) = dec_s.parse(ops, &s_in).result().copied() else {
-                return DataResult::error("Invalid FireworkExplosion.shape");
-            };
-            let parse_int_list = |field: &str| -> Result<Vec<i32>, String> {
-                match get_map_field(ops, map.as_ref(), field) {
-                    Some(val) => {
-                        if let Some(ints) = ops.get_int_stream(&val).result() {
-                            return Ok(ints.clone());
-                        }
-                        let items = ops.get_stream(&val).result().cloned().ok_or_else(|| {
-                            format!("FireworkExplosion.{field} must be an int list")
-                        })?;
-                        let mut out = Vec::with_capacity(items.len());
-                        for item in &items {
-                            let n =
-                                ops.get_number_value(item)
-                                    .result()
-                                    .copied()
-                                    .ok_or_else(|| {
-                                        format!(
-                                            "FireworkExplosion.{field} elements must be integers"
-                                        )
-                                    })?;
-                            out.push(n.int_value());
-                        }
-                        Ok(out)
-                    }
-                    None => Ok(Vec::new()),
-                }
-            };
-            let colors = match parse_int_list("colors") {
-                Ok(c) => c,
-                Err(e) => return DataResult::error(e),
-            };
-            let fade_colors = match parse_int_list("fade_colors") {
-                Ok(c) => c,
-                Err(e) => return DataResult::error(e),
-            };
-            let has_trail = if let Some(val) = get_map_field(ops, map.as_ref(), "has_trail") {
-                match ops.get_boolean_value(&val).result().copied() {
-                    Some(b) => b,
-                    None => {
-                        return DataResult::error("FireworkExplosion.has_trail must be a boolean");
-                    }
-                }
-            } else {
-                false
-            };
-            let has_twinkle = if let Some(val) = get_map_field(ops, map.as_ref(), "has_twinkle") {
-                match ops.get_boolean_value(&val).result().copied() {
-                    Some(b) => b,
-                    None => {
-                        return DataResult::error(
-                            "FireworkExplosion.has_twinkle must be a boolean",
-                        );
-                    }
-                }
-            } else {
-                false
-            };
-            DataResult::success(FireworkExplosion {
-                shape,
-                colors,
-                fade_colors,
-                has_trail,
-                has_twinkle,
-            })
-        },
-    )
+    // COLOR_LIST_CODEC is Codec.INT.listOf(). An int stream would produce
+    // IntArrayTag in NbtOps, while the persistent codec writes ListTag.
+    let colors = codec::list(codec::int_codec());
+    record_builder::create(|instance| {
+        instance
+            .group(RecordCodecBuilder::of_named(
+                Arc::new(|value: &FireworkExplosion| value.shape),
+                "shape".to_owned(),
+                firework_shape_codec(),
+            ))
+            .and(RecordCodecBuilder::of(
+                Arc::new(|value: &FireworkExplosion| value.colors.clone()),
+                codec::optional_field_of("colors", Arc::clone(&colors), Vec::new()),
+            ))
+            .and(RecordCodecBuilder::of(
+                Arc::new(|value: &FireworkExplosion| value.fade_colors.clone()),
+                codec::optional_field_of("fade_colors", colors, Vec::new()),
+            ))
+            .and(RecordCodecBuilder::of(
+                Arc::new(|value: &FireworkExplosion| value.has_trail),
+                codec::optional_field_of("has_trail", codec::bool_codec(), false),
+            ))
+            .and(RecordCodecBuilder::of(
+                Arc::new(|value: &FireworkExplosion| value.has_twinkle),
+                codec::optional_field_of("has_twinkle", codec::bool_codec(), false),
+            ))
+            .apply(
+                instance,
+                Arc::new(
+                    |shape, colors, fade_colors, has_trail, has_twinkle| FireworkExplosion {
+                        shape,
+                        colors,
+                        fade_colors,
+                        has_trail,
+                        has_twinkle,
+                    },
+                ),
+            )
+    })
 }
 
 /// `Fireworks.MAX_EXPLOSIONS = 256`.
@@ -1160,11 +1085,11 @@ pub fn attribute_modifier_display_codec<Ops: DynamicOps + 'static>()
                     return DataResult::error("Failed to encode Display.OverrideText.value");
                 };
                 DataResult::success(ops.create_map(vec![
+                    rivet_serialization::Pair::of(ops.create_string("value".to_string()), val),
                     rivet_serialization::Pair::of(
                         ops.create_string("type".to_string()),
                         ops.create_string("override".to_string()),
                     ),
-                    rivet_serialization::Pair::of(ops.create_string("value".to_string()), val),
                 ]))
             }
         },
@@ -1239,6 +1164,9 @@ pub fn attribute_modifier_entry_codec<Ops: DynamicOps + 'static>()
     codec_from_fns(
         "attribute_modifier_entry",
         move |v: &AttributeModifierEntry, ops: &Ops| {
+            if !ATTRIBUTE_BY_NAME.contains_key(v.attribute.to_string().as_str()) {
+                return DataResult::error(format!("Unknown attribute: {}", v.attribute));
+            }
             let Some(op_val) = enc_op
                 .encode_start(ops, &v.modifier.operation)
                 .result()
@@ -1293,6 +1221,9 @@ pub fn attribute_modifier_entry_codec<Ops: DynamicOps + 'static>()
             let Some(attribute) = decode_identifier(ops, &attr_in).result().cloned() else {
                 return DataResult::error("Invalid ItemAttributeModifiers.Entry 'type'");
             };
+            if !ATTRIBUTE_BY_NAME.contains_key(attribute.to_string().as_str()) {
+                return DataResult::error(format!("Unknown attribute: {attribute}"));
+            }
             let Some(id_in) = get_map_field(ops, map.as_ref(), "id") else {
                 return DataResult::error("ItemAttributeModifiers.Entry missing 'id'");
             };
@@ -1511,11 +1442,12 @@ pub fn instrument_direct_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Ins
             let Some(desc_val) = desc_res.result().cloned() else {
                 return DataResult::error("Failed to encode Instrument.description");
             };
+            let sound = match crate::item::data_result_into(encode_sound(&v.sound_event, ops)) {
+                Ok(value) => value,
+                Err(e) => return DataResult::error(e),
+            };
             DataResult::success(ops.create_map(vec![
-                Pair::of(
-                    ops.create_string("sound_event".to_string()),
-                    encode_sound(&v.sound_event, ops),
-                ),
+                Pair::of(ops.create_string("sound_event".to_string()), sound),
                 Pair::of(
                     ops.create_string("use_duration".to_string()),
                     ops.create_float(v.use_duration),
@@ -1586,7 +1518,7 @@ impl InstrumentComponent {
 /// `InstrumentComponent.CODEC` = `Instrument.CODEC` (`RegistryFileCodec`) xmapped.
 pub fn instrument_component_codec<Ops: DynamicOps + 'static>()
 -> Arc<dyn Codec<InstrumentComponent, Ops>> {
-    let inner = holder_ref_codec(instrument_direct_codec::<Ops>());
+    let inner = synchronized_holder_codec("minecraft:instrument", instrument_direct_codec::<Ops>());
     let enc = Arc::clone(&inner);
     let dec = inner;
     codec_from_fns(
@@ -1746,7 +1678,10 @@ impl ProvidesTrimMaterial {
 /// `ProvidesTrimMaterial.CODEC` = `TrimMaterial.CODEC` (`RegistryFileCodec`) xmapped.
 pub fn provides_trim_material_codec<Ops: DynamicOps + 'static>()
 -> Arc<dyn Codec<ProvidesTrimMaterial, Ops>> {
-    let inner = holder_ref_codec(trim_material_direct_codec::<Ops>());
+    let inner = synchronized_holder_codec(
+        "minecraft:trim_material",
+        trim_material_direct_codec::<Ops>(),
+    );
     let enc = Arc::clone(&inner);
     let dec = inner;
     codec_from_fns(

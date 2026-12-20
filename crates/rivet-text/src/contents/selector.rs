@@ -6,6 +6,7 @@
 //! visits `this.selector.source()` directly).
 
 use super::super::ComponentContents;
+use super::compilable::selector_codec;
 use crate::style::Style;
 use rivet_serialization::codec;
 use rivet_serialization::data_result::DataResult;
@@ -63,7 +64,7 @@ impl SelectorContents {
     }
 
     /// `SelectorContents.MAP_CODEC` — `RecordCodecBuilder.mapCodec` over
-    /// `selector` (deferred compilable string → plain string) and the optional
+    /// `EntitySelector.COMPILABLE_CODEC` and the optional
     /// `separator` component, lifted to the `ComponentContents` enum. `top` is
     /// the enclosing `ComponentSerialization.CODEC`; the `separator` codec
     /// reuses it so encoding a selector does not build a fresh recursive
@@ -97,14 +98,17 @@ impl<Ops: DynamicOps + 'static> std::fmt::Debug for SelectorMapCodec<Ops> {
 
 impl<Ops: DynamicOps + 'static> Keyable<Ops> for SelectorMapCodec<Ops> {
     fn keys(&self, ops: &Ops) -> Vec<Ops::Output> {
-        vec![ops.create_string("selector".to_string())]
+        vec![
+            ops.create_string("selector".to_string()),
+            ops.create_string("separator".to_string()),
+        ]
     }
 }
 
 impl<Ops: DynamicOps + 'static> MapDecoder<SelectorContents, Ops> for SelectorMapCodec<Ops> {
     fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<SelectorContents> {
         let selector = match input.get_string("selector") {
-            Some(selector) => codec::string_codec::<Ops>().parse(ops, &selector),
+            Some(selector) => selector_codec::<Ops>().parse(ops, &selector),
             None => return DataResult::error("No key selector in MapLike".to_string()),
         };
         // `ComponentSerialization.CODEC.optionalFieldOf("separator")`.
@@ -128,7 +132,7 @@ impl<Ops: DynamicOps + 'static> MapEncoder<SelectorContents, Ops> for SelectorMa
     ) {
         prefix.add_string_result(
             "selector",
-            codec::string_codec::<Ops>().encode_start(ops, &input.selector),
+            selector_codec::<Ops>().encode_start(ops, &input.selector),
         );
         if let Some(separator) = &input.separator {
             prefix.add_string_result("separator", self.top.encode_start(ops, separator.as_ref()));

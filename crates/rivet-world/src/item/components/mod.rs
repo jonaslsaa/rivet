@@ -10,7 +10,9 @@
 pub mod combat;
 pub mod consumable;
 pub mod core;
+pub mod decorations;
 pub mod display;
+pub mod trim;
 pub mod world_and_books;
 
 #[cfg(test)]
@@ -40,12 +42,14 @@ pub use core::{
     custom_data_codec, filterable_codec, holder_ref_codec, holder_set_ref_codec, sound_event_codec,
     sound_event_direct_codec, typed_entity_data_codec,
 };
+pub use decorations::{BannerLayer, banner_patterns_codec, pot_decorations_codec};
 pub use display::{
     CustomModelData, DyedItemColor, ItemLore, LEATHER_COLOR, LORE_MAX_LINES,
     MAP_ITEM_COLOR_DEFAULT, MapDecorationEntry, MapDecorations, MapItemColor, MapPostProcessing,
     TooltipDisplay, custom_model_data_codec, dyed_item_color_codec, item_lore_codec,
     map_decoration_entry_codec, map_decorations_codec, map_item_color_codec, tooltip_display_codec,
 };
+pub use trim::{ArmorTrim, TrimPattern, armor_trim_codec, trim_pattern_direct_codec};
 pub use world_and_books::{
     AttributeModifierDisplay, AttributeModifierEntry, AttributeModifierSpec, AttributeOperation,
     BOOK_MAX_GENERATION, BOOK_PAGE_EDIT_LENGTH, BOOK_PAGE_LENGTH, BOOK_TITLE_LENGTH,

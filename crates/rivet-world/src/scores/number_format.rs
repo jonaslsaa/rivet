@@ -201,10 +201,6 @@ impl<Ops: DynamicOps + 'static> Encoder<NumberFormat, Ops> for NumberFormatCodec
         prefix: &Ops::Output,
     ) -> DataResult<Ops::Output> {
         let mut builder = ops.map_builder();
-        let type_key = ops.create_string("type".to_owned());
-        let type_val = ops.create_string(input.type_name().to_owned());
-        builder.add(type_key, type_val);
-
         match input {
             NumberFormat::Blank => {}
             NumberFormat::Styled(style) => {
@@ -216,6 +212,10 @@ impl<Ops: DynamicOps + 'static> Encoder<NumberFormat, Ops> for NumberFormatCodec
             }
         }
 
+        builder.add(
+            ops.create_string("type".to_owned()),
+            ops.create_string(input.type_name().to_owned()),
+        );
         builder.build(Some(prefix.clone()))
     }
 }

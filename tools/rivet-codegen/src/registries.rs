@@ -1,7 +1,7 @@
 //! `rivet-codegen generate` registries half — consume the pinned vanilla
 //! `data/reports/registries.json` (the `RegistryDumpReport` output, see
 //! [`crate::reports`]) and emit the static-builtin id tables for the ordered
-//! registry surfaces M1 (config sync + superflat join) actually touches.
+//! registry surfaces used by M1 and the persistent item codecs.
 //!
 //! The fixture is a full dump of `BuiltInRegistries.REGISTRY` (every static
 //! registry, in ROOT-registry registration order). Each registry maps every
@@ -54,9 +54,12 @@
 //! `UpdateTags`), but its tables already live in the extract-driven
 //! `generated/blocks.rs` (source `data/block_states.json`); the two sources
 //! must agree and a test asserts they do (see `drift_tests` in
-//! [`crate::generate`]). Deferred surfaces (mob_effect, particle_type,
-//! sound_event, ...) are not on the current byte or loaded-chunk paths, so
-//! emitting them now would be speculative.
+//! [`crate::generate`]).
+//!
+//! Persistent item components also need `mob_effect`, `sound_event`,
+//! `attribute` and `map_decoration_type` for by-name holder lookup. Datapack
+//! registries such as instruments and trims instead use the synchronized
+//! registry tables.
 //!
 //! `minecraft:worldgen/feature_size_type` is the one datapack (worldgen/*)
 //! registry emitted: not for any M1 wire surface, but for the #394 by-name
@@ -91,6 +94,10 @@ pub const TARGETS: &[&str] = &[
     "minecraft:potion",
     "minecraft:point_of_interest_type",
     "minecraft:worldgen/feature_size_type",
+    "minecraft:mob_effect",
+    "minecraft:sound_event",
+    "minecraft:attribute",
+    "minecraft:map_decoration_type",
 ];
 
 pub fn default_input(repo_root: &Path) -> PathBuf {
@@ -141,10 +148,23 @@ pub fn run(input_flag: Option<&Path>, output_flag: Option<&Path>) -> Result<()> 
     // its own, before the provenance link pulls in the sibling manifest.
     let surfaces = validate(root)?;
     let provenance = load_provenance(&input, "registries.json")?;
+    let items = surfaces
+        .iter()
+        .find(|surface| surface.key == "minecraft:item")
+        .expect("validated item surface");
+    let prototypes = crate::item_components::render(
+        input
+            .parent()
+            .context("registries.json has no parent directory")?,
+        items.entries.iter().map(|entry| entry.name.as_str()),
+    )?;
 
     fs::create_dir_all(&output).with_context(|| format!("create {}", output.display()))?;
-    fs::write(output.join("registries.rs"), render(&surfaces, &provenance))
-        .context("write generated/registries.rs")?;
+    fs::write(
+        output.join("registries.rs"),
+        render(&surfaces, &provenance) + &prototypes,
+    )
+    .context("write generated/registries.rs")?;
     let block_entity_types = surfaces
         .iter()
         .find(|surface| surface.key == "minecraft:block_entity_type")
@@ -765,7 +785,11 @@ mod tests {
                     "minecraft:two_layers_feature_size": { "protocol_id": 0 }
                 },
                 "protocol_id": 50
-            }
+            },
+            "minecraft:mob_effect": { "entries": { "test:effect": { "protocol_id": 0 } } },
+            "minecraft:sound_event": { "entries": { "test:sound": { "protocol_id": 0 } } },
+            "minecraft:attribute": { "entries": { "test:attribute": { "protocol_id": 0 } } },
+            "minecraft:map_decoration_type": { "entries": { "test:decoration": { "protocol_id": 0 } } }
         })
     }
 

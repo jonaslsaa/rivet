@@ -1058,10 +1058,12 @@ fn apply_effects_uses_mob_effect_instance_codec_wire_shape() {
         ApplyStatusEffectsConsumeEffect::try_new(vec![speed], 1.0).unwrap(),
     );
     let encoded = round_trip_json(&consume_effect_codec(), &effect);
+    // Paper 26.2 @ 0a993450f: codec.reencode, ConsumeEffect.CODEC (JsonOps),
+    // recorded for the speed effect above. The dispatch key follows the payload.
     let wire = serde_json::to_string(&encoded).unwrap();
     assert_eq!(
         wire,
-        r#"{"type":"minecraft:apply_effects","effects":[{"id":"minecraft:speed","amplifier":1,"duration":200,"ambient":true,"show_icon":true}]}"#
+        r#"{"effects":[{"id":"minecraft:speed","amplifier":1,"duration":200,"ambient":true,"show_icon":true}],"type":"minecraft:apply_effects"}"#
     );
 
     // Hidden effects round-trip through the recursive Details map.

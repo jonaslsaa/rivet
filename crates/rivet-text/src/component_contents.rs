@@ -11,7 +11,8 @@
 //! resolution) is issue #92 scope and not part of this slice.
 
 use crate::contents::{
-    KeybindContents, PlainTextContents, ScoreContents, SelectorContents, TranslatableContents,
+    KeybindContents, NbtContents, PlainTextContents, ScoreContents, SelectorContents,
+    TranslatableContents,
 };
 use crate::style::Style;
 use rivet_serialization::codec::Codec;
@@ -32,6 +33,8 @@ pub enum ComponentContents {
     Score(ScoreContents),
     /// `SelectorContents` — an entity selector (source + separator).
     Selector(SelectorContents),
+    /// `NbtContents` — an NBT path and the source to resolve it against.
+    Nbt(NbtContents),
 }
 
 impl ComponentContents {
@@ -47,6 +50,7 @@ impl ComponentContents {
             ComponentContents::Keybind(c) => c.visit_content(output),
             ComponentContents::Score(c) => c.visit_content(output),
             ComponentContents::Selector(c) => c.visit_content(output),
+            ComponentContents::Nbt(_) => None,
         }
     }
 
@@ -63,6 +67,7 @@ impl ComponentContents {
             ComponentContents::Keybind(c) => c.visit_styled(output, style),
             ComponentContents::Score(c) => c.visit_styled(output, style),
             ComponentContents::Selector(c) => c.visit_styled(output, style),
+            ComponentContents::Nbt(_) => None,
         }
     }
 
@@ -81,7 +86,8 @@ impl ComponentContents {
             ComponentContents::Translatable(_) => TranslatableContents::map_codec(top.clone()),
             ComponentContents::Keybind(_) => KeybindContents::map_codec(),
             ComponentContents::Score(_) => ScoreContents::map_codec(),
-            ComponentContents::Selector(_) => SelectorContents::map_codec(top.clone()),
+            ComponentContents::Selector(_) => SelectorContents::map_codec(top),
+            ComponentContents::Nbt(_) => NbtContents::map_codec(top),
         }
     }
 }
@@ -96,6 +102,7 @@ impl std::fmt::Display for ComponentContents {
             ComponentContents::Keybind(c) => write!(f, "{}", c),
             ComponentContents::Score(c) => write!(f, "{}", c),
             ComponentContents::Selector(c) => write!(f, "{}", c),
+            ComponentContents::Nbt(c) => write!(f, "{c}"),
         }
     }
 }

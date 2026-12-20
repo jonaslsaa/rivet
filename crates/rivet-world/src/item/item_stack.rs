@@ -625,17 +625,14 @@ pub(crate) fn patch_relative_to_standard_prototype(
 }
 
 /// Port of `ItemStack.CODEC` (`id`, `count` in `1..=99` defaulting to 1,
-/// `components` patch defaulting to empty, validated via `validate_components`).
+/// `components` patch defaulting to empty). Paper's `MAP_CODEC` preserves
+/// overrides even if the resulting stack would fail `validateStrict`.
 pub fn item_stack_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemStack, Ops>> {
     crate::item::codec_from_fns(
         "ItemStack",
         |stack: &ItemStack, ops: &Ops| {
             if stack.is_empty() {
                 return DataResult::error("Cannot encode empty ItemStack with ItemStack.CODEC");
-            }
-            if let Err(err) = crate::item::data_result_into(validate_components(&stack.components))
-            {
-                return DataResult::error(err);
             }
             let id_val = match crate::item::data_result_into(
                 item_codec::<Ops>().encode_start(ops, &stack.item()),
@@ -709,8 +706,11 @@ pub fn item_stack_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemStack,
                 },
                 None => DataComponentPatch::empty(),
             };
-            let stack = ItemStack::from_holder_and_patch(item.holder(), count, &patch);
-            validate_components(&stack.components).map(|()| stack)
+            DataResult::success(ItemStack::from_holder_and_patch(
+                item.holder(),
+                count,
+                &patch,
+            ))
         },
     )
 }
