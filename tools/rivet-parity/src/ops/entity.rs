@@ -30,10 +30,9 @@
 //!   members whose inputs are the victim's armor attributes and inventory;
 //! - the resistance and absorption stages of `LivingEntity.handleEntityDamage`
 //!   (`apply_resistance`): they read the victim's active effects;
-//! - negative or non-finite damage through `Player.hurtServer`: `LivingEntity.hurtServer`
-//!   clamps it after the scaling, while Rivet's composed `DamagePipelineState::hurt_server`
-//!   clamps before scaling and rejects zero damage (#824). The op calls the leaf
-//!   `scale_damage_for_difficulty`; the composed path belongs to the arena half.
+//! - the op calls the leaf `scale_damage_for_difficulty`. The dedicated
+//!   `damage-pipeline` Paper probe exercises the composed path, including
+//!   negative, non-finite and zero hits, absorption and weapon armor effectiveness.
 //!
 //! The damage-type-tag membership that is reachable without an entity is
 //! `damage.calc` `fn:"type"`.
@@ -544,52 +543,32 @@ mod tests {
         }
     }
 
-    /// The only open divergence of these ops is the negative-armor one (#816):
-    /// without its exclusion rows exactly those inputs, and nothing else,
-    /// mismatch; and every excluded input really has a negative armor value.
+    /// All negative-armor inputs, including the former #816 exclusions, must
+    /// execute against the recorded Java answers without dropping any fields.
     #[test]
-    fn the_exclusions_are_exactly_the_negative_armor_divergence() {
-        let all = exclusions();
-        let without: Vec<_> = all
-            .iter()
-            .filter(|e| !ENTITY_OPS.contains(&e.op.as_str()))
-            .cloned()
-            .collect();
-        let rows = check(&entity_fixtures(), &without, None);
-        for op in ENTITY_OPS.into_iter().filter(|op| *op != "damage.calc") {
+    fn damage_and_scaling_match_every_recorded_input_without_exclusions() {
+        let fixtures = entity_fixtures();
+        let rows = check(&fixtures, &[], None);
+        for op in ENTITY_OPS {
             assert_eq!(row(&rows, op).status, Status::Pass, "{op}");
         }
-        let damage = row(&rows, "damage.calc");
-        assert_eq!(damage.status, Status::Fail);
-        let mut mismatched = damage.mismatched_ids.clone();
-        mismatched.sort();
-        let mut excluded: Vec<String> = all
-            .iter()
-            .filter(|e| e.op == "damage.calc")
-            .map(|e| e.field.strip_prefix("input:").unwrap().to_owned())
-            .collect();
-        excluded.sort();
-        assert_eq!(mismatched, excluded);
-        assert!(
-            all.iter()
-                .filter(|e| e.op == "damage.calc")
-                .all(|e| e.issue == "816")
-        );
-
-        let fixtures = entity_fixtures();
-        let corpus = &fixtures
-            .iter()
-            .find(|f| f.op == "damage.calc")
-            .unwrap()
-            .corpus;
-        for id in &excluded {
-            let entry = corpus.iter().find(|e| &e.id == id).unwrap();
-            assert_eq!(entry.request["fn"], "after_absorb", "{id}");
-            let armor = parse_f32(entry.request["armor"].as_str().unwrap())
-                .ok()
-                .unwrap();
-            assert!(armor < 0.0, "{id}: armor {armor}");
+        let exclusions = exclusions();
+        for (op, count) in [("damage.calc", 10_233), ("damage_source.scaling", 1_764)] {
+            assert!(!exclusions.iter().any(|e| e.op == op), "{op}");
+            let closure = &row(&rows, op).closure;
+            assert_eq!(closure.declared, count, "{op}");
+            assert_eq!(closure.matched, count, "{op}: {closure}");
         }
+        let damage = fixtures.iter().find(|f| f.op == "damage.calc").unwrap();
+        let negative_armor = damage
+            .corpus
+            .iter()
+            .filter(|entry| {
+                entry.request["fn"] == "after_absorb"
+                    && parse_f32(entry.request["armor"].as_str().unwrap()).unwrap() < 0.0
+            })
+            .count();
+        assert_eq!(negative_armor, 308);
     }
 
     /// A tampered recorded answer is detected and named by the comparator.
