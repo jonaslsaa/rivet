@@ -2,8 +2,8 @@
 //!
 //! Brigadier uses `String.hashCode`, `Objects.hash`, `31 * ... + ...` chains, and
 //! `Long.hashCode` in `equals`/`hashCode` implementations and in `CommandNode`'s
-//! `LinkedHashMap` keys (via `HashMap.hash`). These are only observable when hashes
-//! are compared across Rust/Java (equality tests); PORTING.md keeps Java hash
+//! `LinkedHashMap` keys (via `HashMap.hash`). Set iteration is also observable
+//! in suggestions and ambiguity callbacks. PORTING.md keeps Java hash
 //! algorithms in `rivet-util::java_hash`, but the `java_hash` variants needed by
 //! brigadier are a distinct set from `rivet-util`'s (`string_hash` overlaps, the
 //! `objects_hash`/`long_hash`/... chains do not), so they live here rather than
@@ -19,6 +19,46 @@ pub fn string_hash(s: &str) -> i32 {
         hash = hash.wrapping_mul(31).wrapping_add(unit as i32);
     }
     hash
+}
+
+/// Iterate a default Java `HashSet` after adding the given values. JDK 25
+/// visits buckets from low to high, preserving insertion order within each
+/// list bin, even when a resize splits the bin. Brigadier's example and
+/// completion sets use list bins (we don't model treeified collision bins).
+pub(crate) fn hash_set<T: Eq>(
+    values: impl IntoIterator<Item = T>,
+    hash_code: impl Fn(&T) -> i32,
+) -> Vec<T> {
+    let mut buckets: Vec<Vec<(usize, T)>> = Vec::new();
+    let mut size = 0;
+    for value in values {
+        if buckets.is_empty() {
+            buckets.resize_with(16, Vec::new);
+        }
+        let hash = hash_code(&value) as u32;
+        let spread = (hash ^ (hash >> 16)) as usize;
+        let capacity = buckets.len();
+        let bucket = &mut buckets[spread & (capacity - 1)];
+        if bucket.iter().any(|(h, v)| *h == spread && *v == value) {
+            continue;
+        }
+        bucket.push((spread, value));
+        size += 1;
+        // HashMap grows at 75% load, or on the ninth entry in a bin
+        // when the table is still below MIN_TREEIFY_CAPACITY.
+        if size > capacity * 3 / 4 || (bucket.len() > 8 && capacity < 64) {
+            buckets.resize_with(capacity * 2, Vec::new);
+            let (low, high) = buckets.split_at_mut(capacity);
+            for (lo, hi) in low.iter_mut().zip(high) {
+                hi.extend(lo.extract_if(.., |(hash, _)| *hash & capacity != 0));
+            }
+        }
+    }
+    buckets
+        .into_iter()
+        .flatten()
+        .map(|(_, value)| value)
+        .collect()
 }
 
 /// Java `Objects.hash(Object...)`: `Arrays.hashCode(values)` = seed 1, then
