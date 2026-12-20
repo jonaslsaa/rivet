@@ -1,7 +1,7 @@
 //! `rivet-codegen generate` registries half — consume the pinned vanilla
 //! `data/reports/registries.json` (the `RegistryDumpReport` output, see
 //! [`crate::reports`]) and emit the static-builtin id tables for the ordered
-//! registry surfaces M1 (config sync + superflat join) actually touches.
+//! registry surfaces used by config sync, superflat join and scoreboards.
 //!
 //! The fixture is a full dump of `BuiltInRegistries.REGISTRY` (every static
 //! registry, in ROOT-registry registration order). Each registry maps every
@@ -31,6 +31,8 @@
 //!   `ClientboundLevelChunkPacketData.BlockEntityInfo` registry codec.
 //! - `minecraft:data_component_type` — the `ItemStack` component-patch path
 //!   (`DataComponentPatch`), which composes the item codec.
+//! - `minecraft:custom_stat` — the value registry for `Stats.CUSTOM` in
+//!   scoreboard stat criteria. The other stats use blocks, items or entities.
 //! - `minecraft:fluid` / `minecraft:game_event` / `minecraft:potion` /
 //!   `minecraft:point_of_interest_type` — static builtin registries that carry
 //!   vanilla datapack tags (`tags/fluid/*`, `tags/game_event/*`,
@@ -91,6 +93,7 @@ pub const TARGETS: &[&str] = &[
     "minecraft:potion",
     "minecraft:point_of_interest_type",
     "minecraft:worldgen/feature_size_type",
+    "minecraft:custom_stat",
 ];
 
 pub fn default_input(repo_root: &Path) -> PathBuf {
@@ -765,6 +768,10 @@ mod tests {
                     "minecraft:two_layers_feature_size": { "protocol_id": 0 }
                 },
                 "protocol_id": 50
+            },
+            "minecraft:custom_stat": {
+                "entries": { "test:counter": { "protocol_id": 0 } },
+                "protocol_id": 11
             }
         })
     }
