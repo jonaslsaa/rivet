@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "region-survival",
+  "note": "BlockState.canSurvive on Paper 0a993450f129c4942c2a9ed45ba047412b4667cf via RegionSurvivalProbe.java (SHA-256 edd0f7b7724923daf4b728a7c8fafa3591f3d13cc320ea33c4046139b4259286)",
+  "captured": [
+    {
+      "path": "cases.jsonl",
+      "sha256": "c93b3e0a6a0199dba6abd2fb40df14b16cfad870ef04b9e03f7214a3d0efdef2",
+      "bytes": 159275
+    }
+  ]
+}
