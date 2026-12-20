@@ -99,6 +99,52 @@ mod tests {
     use super::*;
     use rivet_nbt::{compound_tag::CompoundTag, tag::Tag};
     use rivet_util::DataOutputStream;
+    use std::fmt::Write as _;
+
+    #[test]
+    fn saved_uuid_and_codec_diagnostics_match_paper() {
+        let paper = include_str!(
+            "../../../../../tools/rivet-oracle/fixtures/world-identity/world-identity.txt"
+        );
+        assert_eq!(
+            paper.lines().count(),
+            5,
+            "three results and two diagnostics"
+        );
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().join("data/paper");
+        std::fs::create_dir_all(&directory).unwrap();
+        let ops = NbtOps::instance();
+        let mut trace = String::new();
+        for ints in [
+            vec![0, -1, i32::MIN, 9],
+            vec![0, -1, i32::MIN, 9, 77],
+            vec![0, -1, i32::MIN],
+        ] {
+            let words = ints.len();
+            let mut data = CompoundTag::new();
+            data.put_int_array("uuid", ints);
+            // read_world_uuid logs the codec diagnostic. Observe it directly
+            // with the same UUID codec and compare the saved-data result too.
+            let decoded = Dynamic::new(&ops, data.get("uuid").unwrap().clone())
+                .decode(&ops, &*uuid_codec::<NbtOps>())
+                .result_or_partial(|message| writeln!(trace, "diagnostic={message}").unwrap())
+                .map(|(uuid, _)| uuid);
+            let mut tag = CompoundTag::new();
+            tag.put("data".into(), Tag::Compound(data));
+            let file = std::fs::File::create(directory.join("metadata.dat")).unwrap();
+            nbt_io::write_compressed(&tag, file).unwrap();
+            let saved = match read_world_uuid(root.path()) {
+                Ok(Some(uuid)) => Some(uuid),
+                Err(error) if error.kind() == io::ErrorKind::InvalidData => None,
+                other => panic!("unexpected saved metadata result for {words} words: {other:?}"),
+            };
+            assert_eq!(saved, decoded, "saved UUID for {words} words");
+            let uuid = saved.map_or_else(|| "absent".to_owned(), |id| id.to_string());
+            writeln!(trace, "words={words} uuid={uuid}").unwrap();
+        }
+        assert_eq!(trace, paper);
+    }
 
     #[test]
     fn writable_boot_creates_secure_identity_and_preserves_it_across_reload() {

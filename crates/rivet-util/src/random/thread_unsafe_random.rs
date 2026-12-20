@@ -122,6 +122,10 @@ mod tests {
 
     #[test]
     fn thread_unsafe_random_matches_pinned_paper() {
+        let paper = include_str!(
+            "../../../../tools/rivet-oracle/fixtures/thread-unsafe-random/thread-unsafe-random.txt"
+        );
+        assert_eq!(paper.lines().count(), 48, "six seeds, eight records each");
         let mut output = String::new();
         for seed in [0, 1, -1, i64::MIN, i64::MAX, 123456789012345] {
             let mut random = ThreadUnsafeRandom::new(seed);
@@ -139,6 +143,6 @@ mod tests {
             sample(&mut random, &mut output);
             sample(&mut random, &mut output);
         }
-        assert_eq!(output, include_str!("thread_unsafe_random_paper.txt"));
+        assert_eq!(output, paper);
     }
 }

@@ -34,7 +34,7 @@ tools/rivet-oracle/scripts/run_chunk_post_process_probe.sh	stdout	-	-	tools/rive
 tools/rivet-oracle/scripts/run_composed_noise_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/composed-noise/composed-noise.json	-
 tools/rivet-oracle/scripts/run_data_worldgen_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/data-worldgen/terrain-provider-goldens.json,tools/rivet-oracle/fixtures/data-worldgen/noise-data-goldens.json,tools/rivet-oracle/fixtures/data-worldgen/manifest.json	-
 tools/rivet-oracle/scripts/run_dataconverter_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/dataconverter/dataconverter-foundation.json,tools/rivet-oracle/fixtures/dataconverter/manifest.json	-
-tools/rivet-oracle/scripts/run_directory_lock_probe.sh	none	-	-	-	drives `cargo test -p rivet-server directory_lock` against a live JVM lock holder; it asserts in Rust and commits no fixture
+tools/rivet-oracle/scripts/run_directory_lock_probe.sh	dir	--record {dir}	-	tools/rivet-oracle/fixtures/directory-lock/directory-lock.txt,tools/rivet-oracle/fixtures/directory-lock/manifest.json	also runs the live Paper/Rivet lock-exclusion tests
 tools/rivet-oracle/scripts/run_entity_lookup_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/entity-lookup.jsonl	-
 tools/rivet-oracle/scripts/run_entity_post_load_policy_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/entity-post-load-policy.jsonl	-
 tools/rivet-oracle/scripts/run_entity_region_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/entity-region.jsonl	-
@@ -59,7 +59,7 @@ tools/rivet-oracle/scripts/run_interaction_packets_probe.sh	files	{out0}	-	tools
 tools/rivet-oracle/scripts/run_lazy_block_entity_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/lazy-block-entity.jsonl	-
 tools/rivet-oracle/scripts/run_lazy_structure_point_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/lazy-structure-point.jsonl	-
 tools/rivet-oracle/scripts/run_level_ticks_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/level-ticks.jsonl	-
-tools/rivet-oracle/scripts/run_lighting_core_probe.sh	none	-	-	-	writes a key=value trace to --output but no committed fixture consumes it
+tools/rivet-oracle/scripts/run_lighting_core_probe.sh	dir	--record {dir}	-	tools/rivet-oracle/fixtures/lighting-core/lighting-core.txt,tools/rivet-oracle/fixtures/lighting-core/manifest.json	-
 tools/rivet-oracle/scripts/run_liquid_block_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/liquid-block.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_mutation_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-mutation.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_packets_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-packets.jsonl	-
@@ -98,7 +98,7 @@ tools/rivet-oracle/scripts/run_structure_spawn_trace_probe.sh	stdout	-	-	tools/r
 tools/rivet-oracle/scripts/run_surface_column_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/surface-column/surface-columns.json	-
 tools/rivet-oracle/scripts/run_surface_rule_data_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/surface-rule-data/surface-rule-data.json,tools/rivet-oracle/fixtures/surface-rule-data/manifest.json	-
 tools/rivet-oracle/scripts/run_synth_noise_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/synth/synth-noise.json	-
-tools/rivet-oracle/scripts/run_thread_unsafe_random_probe.sh	none	-	-	-	prints ThreadUnsafeRandom/seed traces to stdout; no committed fixture consumes them
+tools/rivet-oracle/scripts/run_thread_unsafe_random_probe.sh	dir	--record {dir}	-	tools/rivet-oracle/fixtures/thread-unsafe-random/thread-unsafe-random.txt,tools/rivet-oracle/fixtures/thread-unsafe-random/manifest.json	-
 tools/rivet-oracle/scripts/run_tick_container_lifecycle_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/tick-container-lifecycle.jsonl	-
 tools/rivet-oracle/scripts/run_timer_queue_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/timer-queue.jsonl,tools/rivet-oracle/fixtures/timer-queue-codec.jsonl	stdout is the TIMER_QUEUE rows followed by the TIMER_CODEC rows; the committed goldens split them across two files
 tools/rivet-oracle/scripts/run_tree_core_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/tree-core.tsv	-
@@ -107,7 +107,7 @@ tools/rivet-oracle/scripts/run_update_shape_probe.sh	files	{out0} {out1}	-	tools
 tools/rivet-oracle/scripts/run_world_clock_bootstrap_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/world-clock-bootstrap.jsonl	-
 tools/rivet-oracle/scripts/run_world_clock_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/world-clock.jsonl	-
 tools/rivet-oracle/scripts/run_world_event_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/world-events.jsonl	-
-tools/rivet-oracle/scripts/run_world_identity_probe.sh	none	-	-	-	prints a world-identity diagnostic to stdout; no committed fixture consumes it
+tools/rivet-oracle/scripts/run_world_identity_probe.sh	dir	--record {dir}	-	tools/rivet-oracle/fixtures/world-identity/world-identity.txt,tools/rivet-oracle/fixtures/world-identity/manifest.json	-
 tools/rivet-oracle/scripts/run_world_runtime_settings_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/world-runtime-settings.jsonl	-
 tools/rivet-oracle/scripts/run_worldgen_sampler.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/worldgen/samples.json	-
 tools/rivet-reference-oracle/run.sh	dir	--record tools/rivet-reference-oracle/fixtures/ops/corpus {dir}	-	tools/rivet-reference-oracle/fixtures/ops/brigadier.dispatch.jsonl,tools/rivet-reference-oracle/fixtures/ops/carver.carve.jsonl,tools/rivet-reference-oracle/fixtures/ops/codec.reencode.jsonl,tools/rivet-reference-oracle/fixtures/ops/component.json.jsonl,tools/rivet-reference-oracle/fixtures/ops/damage.calc.jsonl,tools/rivet-reference-oracle/fixtures/ops/damage_source.scaling.jsonl,tools/rivet-reference-oracle/fixtures/ops/effect.jsonl,tools/rivet-reference-oracle/fixtures/ops/enchant.select.jsonl,tools/rivet-reference-oracle/fixtures/ops/feature.place.jsonl,tools/rivet-reference-oracle/fixtures/ops/food.exhaustion.jsonl,tools/rivet-reference-oracle/fixtures/ops/loot.roll.jsonl,tools/rivet-reference-oracle/fixtures/ops/nbt.decode.jsonl,tools/rivet-reference-oracle/fixtures/ops/packet.reencode.jsonl,tools/rivet-reference-oracle/fixtures/ops/recipe.match.jsonl,tools/rivet-reference-oracle/fixtures/ops/scoreboard.saved_data.jsonl,tools/rivet-reference-oracle/fixtures/ops/shapes.eval.jsonl,tools/rivet-reference-oracle/fixtures/ops/snbt.parse.jsonl,tools/rivet-reference-oracle/fixtures/ops/structure.start.jsonl,tools/rivet-reference-oracle/fixtures/ops/trade.offers.jsonl,tools/rivet-reference-oracle/fixtures/ops/xp.curves.jsonl,tools/rivet-reference-oracle/fixtures/ops/manifest.json	oracle-op record mode (every recorded op)

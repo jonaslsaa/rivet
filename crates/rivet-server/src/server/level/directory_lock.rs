@@ -139,6 +139,40 @@ impl Drop for DirectoryLock {
 mod tests {
     use super::*;
 
+    #[test]
+    fn lock_lifecycle_matches_paper() {
+        use std::fmt::Write as _;
+
+        let paper = include_str!(
+            "../../../../../tools/rivet-oracle/fixtures/directory-lock/directory-lock.txt"
+        );
+        assert_eq!(paper.lines().count(), 7);
+        let root = tempfile::tempdir().unwrap();
+        let world = root.path().join("world");
+        let marker = world.join("session.lock");
+        let mut trace = String::new();
+        let locked = || DirectoryLock::is_locked(&world).unwrap();
+        writeln!(trace, "missing.locked={}", locked()).unwrap();
+        writeln!(trace, "missing.created={}", world.exists()).unwrap();
+
+        // The offline check observes the local registry. The live test below
+        // also exercises the OS lock with the JVM on each side of contention.
+        let guard = DirectoryLock::create(&world).unwrap();
+        writeln!(trace, "held.locked={}", locked()).unwrap();
+        let blocked = DirectoryLock::create(&world)
+            .is_err_and(|error| error.kind() == io::ErrorKind::WouldBlock);
+        writeln!(trace, "held.createBlocked={blocked}").unwrap();
+        drop(guard);
+        writeln!(trace, "released.locked={}", locked()).unwrap();
+        let contents = std::fs::read_to_string(&marker).unwrap();
+        writeln!(trace, "released.marker={contents}").unwrap();
+        std::fs::write(&marker, b"abcdef").unwrap();
+        drop(DirectoryLock::create(&world).unwrap());
+        let contents = std::fs::read_to_string(marker).unwrap();
+        writeln!(trace, "reopened.marker={contents}").unwrap();
+        assert_eq!(trace, paper);
+    }
+
     /// Run with the actual pinned Paper runtime and compiled DirectoryLockProbe.
     #[test]
     #[ignore = "requires RIVET_LOCK_JAVA and RIVET_LOCK_CLASSPATH for pinned Paper"]

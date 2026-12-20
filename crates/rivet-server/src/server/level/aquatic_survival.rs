@@ -94,6 +94,7 @@ mod tests {
     fn survival_matches_live_paper_probe() {
         let fixtures =
             include_str!("../../../../../tools/rivet-oracle/fixtures/plant-survival.tsv");
+        let mut cases = 0;
         for line in fixtures
             .lines()
             .filter(|line| !line.starts_with('#') && !line.is_empty())
@@ -109,7 +110,9 @@ mod tests {
                 fields[0],
                 fields[1],
             );
+            cases += 1;
         }
+        assert_eq!(cases, 65, "PlantSurvivalProbe cases");
     }
 
     #[test]

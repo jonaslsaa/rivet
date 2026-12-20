@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "world-identity",
+  "note": "WorldIdentityProbe.java (SHA-256 8383adb41a1fd73e11f2a4152c4c273c5ec2a5b3f753e6e1155f9072e33ee254), PaperWorldMetadata UUIDs and codec diagnostics.",
+  "captured": [
+    {
+      "path": "world-identity.txt",
+      "sha256": "a28028959fbd8d36f3879e605ee1932c13eb7df783834a3de73b89e8ecc9ce6f",
+      "bytes": 202
+    }
+  ]
+}

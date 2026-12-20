@@ -6,6 +6,15 @@ libraries="${RIVET_PAPER_LIBRARIES:-$root/work/run/libraries}"
 java_home="${RIVET_JAVA_HOME:-${JAVA_HOME:-}}"
 java_cmd="${java_home:+$java_home/bin/}java"
 javac_cmd="${java_home:+$java_home/bin/}javac"
+if ! "$java_cmd" -XshowSettings:properties -version 2>&1 |
+    grep -E '^[[:space:]]*java\.specification\.version = 25$' >/dev/null; then
+    echo "BlockPosSetProbe requires Java 25 from $java_cmd" >&2
+    exit 1
+fi
+if ! "$javac_cmd" -version 2>&1 | grep -Eq '^javac 25([. +-]|$)'; then
+    echo "BlockPosSetProbe requires javac 25 from $javac_cmd" >&2
+    exit 1
+fi
 commit="$(unzip -p "$runtime" META-INF/MANIFEST.MF | tr -d '\r' | sed -n 's/^Git-Commit: //p')"
 if [[ "$commit" != "0a99345" ]]; then
     echo "Expected pinned Paper commit 0a99345; got $commit" >&2

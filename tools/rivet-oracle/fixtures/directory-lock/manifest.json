@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "directory-lock",
+  "note": "DirectoryLockProbe.java (SHA-256 d456a3d7c3e5a2d588e6b6bb157ea9fc166faa83ba749fa6c4002d13bb52c9e3), lock lifecycle and two-JVM contention.",
+  "captured": [
+    {
+      "path": "directory-lock.txt",
+      "sha256": "59722850ec16f69159513a6f2db065f42d57e11c32a7ac46cb75a7f9050894f5",
+      "bytes": 149
+    }
+  ]
+}

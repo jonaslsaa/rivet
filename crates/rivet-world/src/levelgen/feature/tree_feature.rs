@@ -420,6 +420,7 @@ mod tests {
 
     #[test]
     fn tree_clearance_matches_pinned_paper_private_method_fixtures() {
+        let mut cases = 0;
         for row in PAPER_TREE_CORE
             .lines()
             .filter(|line| line.starts_with("clearance\t"))
@@ -443,7 +444,9 @@ mod tests {
                 expected.parse::<i32>().unwrap(),
                 "Paper clearance case {name}",
             );
+            cases += 1;
         }
+        assert_eq!(cases, 9, "TreeCoreProbe clearance cases");
     }
 
     const PAPER_TREE_CORE: &str = include_str!(concat!(
@@ -453,6 +456,7 @@ mod tests {
 
     #[test]
     fn tree_leaf_distances_and_filled_shape_match_pinned_paper_private_method_fixtures() {
+        let mut cases = 0;
         for row in PAPER_TREE_CORE
             .lines()
             .filter(|line| line.starts_with("leaves\t"))
@@ -507,6 +511,7 @@ mod tests {
                 .map(|x| pos(x.parse().unwrap()))
                 .collect();
             assert_eq!(filled, expected_filled, "Paper filled shape case {name}");
+            let mut checked_distances = 0;
             for (x, expected) in distances.split(',').enumerate() {
                 let expected = if expected == "-" {
                     None
@@ -520,12 +525,17 @@ mod tests {
                     expected,
                     "Paper leaf distance case {name}, x={x}"
                 );
+                checked_distances += 1;
             }
+            assert_eq!(checked_distances, 9, "TreeCoreProbe distances for {name}");
+            assert!(!level.writes.is_empty(), "Paper leaf writes case {name}");
             assert!(
                 level.writes.iter().all(|(_, _, flags)| *flags == 19),
                 "Paper write flags case {name}"
             );
+            cases += 1;
         }
+        assert_eq!(cases, 6, "TreeCoreProbe leaf cases");
     }
 
     #[test]

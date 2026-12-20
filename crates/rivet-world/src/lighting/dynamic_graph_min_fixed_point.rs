@@ -335,6 +335,7 @@ impl DynamicGraphMinFixedPoint {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lighting::PaperTrace;
 
     /// A line graph of `size` nodes: each node's neighbors are `i-1`/`i+1`
     /// within bounds, and a node adopts its parent's level unchanged (the
@@ -348,6 +349,14 @@ mod tests {
             LineGraph {
                 levels: vec![0; size],
             }
+        }
+
+        fn levels_csv(&self) -> String {
+            self.levels
+                .iter()
+                .map(i32::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
         }
     }
 
@@ -388,6 +397,65 @@ mod tests {
         fn compute_level_from_neighbor(&self, _from: i64, _to: i64, from_level: i32) -> i32 {
             from_level
         }
+    }
+
+    #[test]
+    fn graph_trace_matches_paper() {
+        let mut trace = PaperTrace::default();
+        let mut graph = LineGraph::new(9);
+        let mut base = DynamicGraphMinFixedPoint::new(16, 4, 64);
+        trace.record("graph.hasWork.initial", base.has_work());
+        trace.record("graph.queueSize.initial", base.get_queue_size());
+        graph.set_level(0, 15);
+        base.check_node(&mut graph, 0);
+        trace.record("graph.checkNode0.hasWork", base.has_work());
+        trace.record("graph.queueSize.after.checkNode0", base.get_queue_size());
+        base.check_edge(&mut graph, 0, 1, 15, false);
+        trace.record("graph.queueSize.after.checkEdge.0-1", base.get_queue_size());
+        trace.record("graph.runUpdates.ret", base.run_updates(&mut graph, 100));
+        trace.record("graph.hasWork.final", base.has_work());
+        trace.record("graph.levels.increase", graph.levels_csv());
+
+        let mut graph = LineGraph::new(9);
+        let mut base = DynamicGraphMinFixedPoint::new(16, 4, 64);
+        for node in 0..9 {
+            graph.set_level(node, 15);
+        }
+        base.check_edge(&mut graph, 0, 0, 3, true);
+        trace.record("graph.decrease.hasWork", base.has_work());
+        trace.record(
+            "graph.decrease.runUpdates.ret",
+            base.run_updates(&mut graph, 100),
+        );
+        trace.record("graph.decrease.hasWork.final", base.has_work());
+        trace.record("graph.levels.decrease", graph.levels_csv());
+
+        let mut graph = LineGraph::new(4);
+        let mut base = DynamicGraphMinFixedPoint::new(16, 4, 64);
+        graph.set_level(0, 15);
+        base.check_edge(&mut graph, 0, 1, 15, false);
+        base.check_edge(&mut graph, 0, 2, 15, false);
+        trace.record("graph.removeIf.queueSize.initial", base.get_queue_size());
+        base.remove_from_queue(&mut graph, 1);
+        trace.record(
+            "graph.removeIf.queueSize.after.removeFromQueue",
+            base.get_queue_size(),
+        );
+        trace.record(
+            "graph.removeIf.hasWork.after.removeFromQueue",
+            base.has_work(),
+        );
+        base.remove_if(&mut graph, |node| node == 2);
+        trace.record(
+            "graph.removeIf.queueSize.after.removeIf",
+            base.get_queue_size(),
+        );
+        trace.record("graph.removeIf.hasWork.final", base.has_work());
+        trace.record("graph.levels.removeIf", graph.levels_csv());
+        trace.assert_section(
+            include_str!("../../../../tools/rivet-oracle/fixtures/lighting-core/lighting-core.txt"),
+            46..64,
+        );
     }
 
     /// The increase flood golden from the Paper oracle: raising node 0 to the

@@ -193,6 +193,65 @@ impl SpatialLongSet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lighting::PaperTrace;
+
+    #[test]
+    fn spatial_trace_matches_paper() {
+        let mut trace = PaperTrace::default();
+        trace.record("spatial.xbits", X_BITS);
+        trace.record("spatial.zbits", Z_BITS);
+        trace.record("spatial.ybits", Y_BITS);
+        trace.record("spatial.yoffset", Y_OFFSET);
+        trace.record("spatial.zoffset", Z_OFFSET);
+        trace.record("spatial.xoffset", X_OFFSET);
+        trace.record("spatial.outerMask", OUTER_MASK);
+
+        let a = (1 << 39) | (2 << 14) | 3;
+        let b = (1 << 39) | (5 << 14) | 6;
+        let c = (9 << 39) | (2 << 14) | 3;
+        trace.record("spatial.key.a", a);
+        trace.record("spatial.key.b", b);
+        trace.record("spatial.key.c", c);
+        let outer = SpatialLongSet::get_outer_key(a);
+        let inner = SpatialLongSet::get_inner_key(a);
+        trace.record("spatial.outer.a", outer);
+        trace.record("spatial.inner.a", inner);
+        trace.record("spatial.full.a", SpatialLongSet::get_full_key(outer, inner));
+
+        let mut set = SpatialLongSet::new(256, 0.5);
+        trace.record("spatial.empty.initial", set.is_empty());
+        trace.record("spatial.add.a", set.add(a));
+        trace.record("spatial.add.b", set.add(b));
+        trace.record("spatial.add.c", set.add(c));
+        trace.record("spatial.add.b.dupe", set.add(b));
+        trace.record("spatial.empty.after.adds", set.is_empty());
+        for _ in 0..3 {
+            trace.record("spatial.pop", set.remove_first_bit());
+        }
+        trace.record("spatial.empty.final", set.is_empty());
+
+        let mut rem = SpatialLongSet::new(256, 0.5);
+        let x = (1 << 39) | 1;
+        let y = (2 << 39) | 1;
+        let z = (3 << 39) | 1;
+        rem.add(x);
+        rem.add(y);
+        rem.add(z);
+        trace.record("spatial.rem.y", rem.rem(y));
+        trace.record("spatial.rem.y.twice", rem.rem(y));
+        trace.record("spatial.pop.after.rem", rem.remove_first_bit());
+        trace.record("spatial.pop.after.rem", rem.remove_first_bit());
+        trace.record("spatial.empty.after.rem", rem.is_empty());
+        rem.add(x);
+        rem.add(z);
+        rem.rem(x);
+        trace.record("spatial.pop.after.readd", rem.remove_first_bit());
+        trace.record("spatial.empty.after.readd", rem.is_empty());
+        trace.assert_section(
+            include_str!("../../../../tools/rivet-oracle/fixtures/lighting-core/lighting-core.txt"),
+            16..46,
+        );
+    }
 
     /// The packing constants the Paper oracle reports for `InternalMap`.
     #[test]

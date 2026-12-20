@@ -133,6 +133,55 @@ impl LeveledPriorityQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lighting::PaperTrace;
+
+    #[test]
+    fn queue_trace_matches_paper() {
+        let mut trace = PaperTrace::default();
+        let mut queue = LeveledPriorityQueue::new(6, 4);
+        trace.record("queue.empty.initial", queue.is_empty());
+        let entries = [(11, 2), (12, 0), (13, 2), (14, 3), (15, 1)];
+        trace.record(
+            "queue.enqueue",
+            entries
+                .map(|(node, level)| format!("{node}:{level}"))
+                .join(","),
+        );
+        for (node, level) in entries {
+            queue.enqueue(node, level);
+        }
+        trace.record("queue.empty.after.enqueue", queue.is_empty());
+        for _ in 0..3 {
+            trace.record("queue.pop", queue.remove_first_long());
+        }
+        let (node, old, new) = (14, 3, 0);
+        trace.record("queue.dequeue", format_args!("{node},{old},{new}"));
+        queue.dequeue(node, old, new);
+        trace.record("queue.empty.after.dequeue.14", queue.is_empty());
+        trace.record("queue.enqueue", format_args!("{node}:{new}"));
+        queue.enqueue(node, new);
+        trace.record("queue.pop", queue.remove_first_long());
+        trace.record("queue.pop", queue.remove_first_long());
+        trace.record("queue.empty.final", queue.is_empty());
+
+        let mut dedup = LeveledPriorityQueue::new(4, 4);
+        for node in [1, 2, 1] {
+            dedup.enqueue(node, 1);
+        }
+        trace.record("queue.dedup.pop", dedup.remove_first_long());
+        trace.record("queue.dedup.pop", dedup.remove_first_long());
+        trace.record("queue.dedup.empty", dedup.is_empty());
+
+        let mut lowest = LeveledPriorityQueue::new(4, 4);
+        lowest.enqueue(5, 2);
+        lowest.enqueue(5, 2);
+        lowest.dequeue(5, 2, 4);
+        trace.record("queue.lowest.dupe.empty", lowest.is_empty());
+        trace.assert_section(
+            include_str!("../../../../tools/rivet-oracle/fixtures/lighting-core/lighting-core.txt"),
+            0..16,
+        );
+    }
 
     #[test]
     fn pops_lowest_nonempty_level_first_fifo_within_level() {
