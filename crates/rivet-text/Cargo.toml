@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 rivet-core = { workspace = true }
+rivet-registry = { workspace = true }
 rivet-serialization = { workspace = true }
 rivet-util = { workspace = true }
 # serde_json carries workspace `preserve_order` so the component-JSON canonical
