@@ -121,7 +121,10 @@ impl PacketListener for ServerHandshakePacketListener {
                 // `setupInboundProtocol(SERVERBOUND, ServerLoginPacketListenerImpl)`.
                 conn.set_outbound_protocol(ConnectionProtocol::Login);
                 Ok(ListenerOutcome::Switch(Box::new(
-                    ServerLoginPacketListener::new(),
+                    ServerLoginPacketListener::new(format!(
+                        "{}:{}",
+                        intention.host_name, intention.port
+                    )),
                 )))
             }
         }

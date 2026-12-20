@@ -6,12 +6,16 @@ use std::path::Path;
 
 use rivet_protocol::protocol::status::Favicon;
 
+use super::players::StoredPlayerLists;
+
 #[derive(Clone, Debug)]
 pub struct DedicatedServerProperties {
     pub motd: String,
     pub max_players: i32,
     pub enable_status: bool,
     pub hide_online_players: bool,
+    /// DedicatedPlayerList loads these once, before the first login.
+    pub player_lists: Box<StoredPlayerLists>,
     /// SpigotConfig.playerSample, from spigot.yml.
     pub sample_count: usize,
     /// CraftServer.getServerIcon(), after loading server-icon.png.
@@ -25,6 +29,7 @@ impl Default for DedicatedServerProperties {
             max_players: 20,
             enable_status: true,
             hide_online_players: false,
+            player_lists: Box::default(),
             sample_count: 12,
             favicon: None,
         }
@@ -51,6 +56,10 @@ impl DedicatedServerProperties {
         if let Some(hide) = values.get("hide-online-players") {
             properties.hide_online_players = hide.eq_ignore_ascii_case("true");
         }
+        let whitelist = values
+            .get("white-list")
+            .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+        let mut whitelist_message = None;
         match fs::read(directory.join("spigot.yml")) {
             Ok(yaml) => {
                 let spigot: serde_yaml_ng::Value =
@@ -58,10 +67,18 @@ impl DedicatedServerProperties {
                 if let Some(count) = spigot["settings"]["sample-count"].as_i64() {
                     properties.sample_count = (count as i32).max(0) as usize;
                 }
+                whitelist_message = spigot["messages"]["whitelist"]
+                    .as_str()
+                    .map(transform_message);
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }
+        properties.player_lists = Box::new(StoredPlayerLists::load(
+            directory,
+            whitelist,
+            whitelist_message,
+        )?);
         let icon = directory.join("server-icon.png");
         if icon.is_file() {
             match load_server_icon(&icon) {
@@ -71,6 +88,24 @@ impl DedicatedServerProperties {
         }
         Ok(properties)
     }
+}
+
+/// SpigotConfig.transform, including ChatColor.translateAlternateColorCodes.
+fn transform_message(value: &str) -> String {
+    let mut chars = value.chars().peekable();
+    let mut result = String::with_capacity(value.len());
+    while let Some(c) = chars.next() {
+        if c == '&'
+            && let Some(code) =
+                chars.next_if(|code| "0123456789abcdefklmnorx".contains(code.to_ascii_lowercase()))
+        {
+            result.push('§');
+            result.push(code.to_ascii_lowercase());
+        } else {
+            result.push(c);
+        }
+    }
+    result.replace("\\n", "\n")
 }
 
 /// Settings.loadFromFile tries UTF-8 first, then ISO-8859-1. Follow

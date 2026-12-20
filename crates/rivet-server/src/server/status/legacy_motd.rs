@@ -66,7 +66,7 @@ fn format_code(tail: &str) -> Option<(Format, usize)> {
     Some((format, 1))
 }
 
-pub(super) fn deserialize(input: &str) -> Component {
+pub(crate) fn deserialize(input: &str) -> Component {
     let mut codes = Vec::new();
     let mut cursor = 0;
     while let Some(index) = input[cursor..].find(ChatFormatting::PREFIX_CODE) {

@@ -12,7 +12,9 @@ use rivet_protocol::protocol::common::client_information::ClientInformation;
 use rivet_protocol::protocol::status::ServerStatus;
 use rivet_registry::core::GameProfile;
 
-use super::channels::{InboundDrained, LifecycleEvent, OutboundEvent, ServerboundFrame};
+use super::channels::{
+    InboundDrained, LifecycleEvent, LoginCheck, LoginDecision, OutboundEvent, ServerboundFrame,
+};
 use super::shutdown::Shutdown;
 use crate::server::network::connection_id::ConnectionId;
 use crate::server::network::packet_listener::DisconnectReason;
@@ -126,13 +128,20 @@ impl NetworkEndpoint {
         }
     }
 
-    pub(crate) async fn session_id(
+    pub(crate) async fn verify_login(
         &self,
         id: ConnectionId,
-    ) -> Result<rivet_util::mth::Uuid, DisconnectReason> {
+        profile: GameProfile,
+        hostname: String,
+    ) -> Result<LoginDecision, DisconnectReason> {
         let (reply, response) = tokio::sync::oneshot::channel();
         self.lifecycle_tx
-            .send(LifecycleEvent::SessionId { id, reply })
+            .send(LifecycleEvent::VerifyLogin(LoginCheck {
+                id,
+                profile,
+                hostname,
+                reply,
+            }))
             .await
             .map_err(|_| DisconnectReason::ServerShutdown)?;
         response

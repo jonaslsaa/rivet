@@ -216,6 +216,9 @@ async fn run_connection(
     // is the faithful call site).
     listener.on_disconnect();
     match &reason {
+        DisconnectReason::LoginRejected | DisconnectReason::DuplicateLogin => {
+            info!(%id, %remote, %reason)
+        }
         DisconnectReason::EndOfStream => debug!(%id, %remote, "EOF"),
         DisconnectReason::Timeout => warn!(%id, %remote, "read timeout"),
         DisconnectReason::Malformed(msg) => warn!(%id, %remote, "malformed: {msg}"),
@@ -551,23 +554,20 @@ async fn conn_loop(
             loop {
                 match conn.process_inbound(input, listener) {
                     Ok(InboundOutcome::Keep) => break,
-                    Ok(InboundOutcome::VerifyLogin(profile)) => {
-                        let session_id = tokio::select! {
-                            result = endpoint.session_id(conn.id()) => match result {
-                                Ok(id) => id,
-                                Err(reason) => return reason,
-                            },
+                    Ok(InboundOutcome::VerifyLogin(profile, hostname)) => {
+                        let result = tokio::select! {
+                            result = ServerLoginPacketListener::verify_login(
+                                conn, config, profile, hostname, endpoint,
+                            ) => result,
                             _ = shutdown.wait_async() => return DisconnectReason::ServerShutdown,
                             _ = tokio::time::sleep_until(read_deadline) => return DisconnectReason::Timeout,
                         };
-                        match ServerLoginPacketListener::finish_login(
-                            conn, config, profile, session_id,
-                        ) {
+                        match result {
                             Ok(next) => *listener = Box::new(next),
                             Err(reason) => return reason,
                         }
                         // Decode any coalesced acknowledgement with the compression
-                        // state negotiated by finish_login.
+                        // state negotiated during login.
                         input = &[];
                     }
                     Ok(InboundOutcome::Play) => {

@@ -1,16 +1,18 @@
 use bytes::{Bytes, BytesMut};
 
+use crate::server::tick::channels::LoginDecision;
+use crate::server::tick::endpoint::NetworkEndpoint;
 use rivet_protocol::codec::StreamEncoder;
 use rivet_protocol::friendly_byte_buf::FriendlyByteBuf;
 use rivet_protocol::generated::protocol::ConnectionProtocol;
 use rivet_protocol::protocol::login::clientbound_login_compression_packet::ClientboundLoginCompressionPacket;
+use rivet_protocol::protocol::login::clientbound_login_disconnect_packet::ClientboundLoginDisconnectPacket;
 use rivet_protocol::protocol::login::clientbound_login_finished_packet::ClientboundLoginFinishedPacket;
 use rivet_protocol::protocol::login::serverbound_hello_packet::ServerboundHelloPacket;
 use rivet_protocol::protocol::login::serverbound_login_acknowledged_packet::{
     ServerboundLoginAcknowledgedPacket, stream_codec,
 };
 use rivet_registry::core::{GameProfile, create_offline_player_uuid};
-use rivet_util::mth::Uuid;
 
 use super::connection::Connection;
 use super::packet_listener::{
@@ -46,6 +48,7 @@ const CLIENTBOUND_LOGIN_COMPRESSION_ID: u32 = 3;
 /// protocol to configuration and hands off to [`ServerConfigurationPacketListener`].
 #[derive(Debug, Default)]
 pub struct ServerLoginPacketListener {
+    hostname: String,
     /// The authenticated `GameProfile` built by `handle_hello` (issue #101 Slice
     /// B). Carried to the configuration listener so the finish→play handoff can
     /// transfer it to the tick thread for the join burst.
@@ -53,8 +56,11 @@ pub struct ServerLoginPacketListener {
 }
 
 impl ServerLoginPacketListener {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(hostname: String) -> Self {
+        Self {
+            hostname,
+            profile: None,
+        }
     }
 }
 
@@ -117,17 +123,39 @@ impl ServerLoginPacketListener {
         // spoofed UUID/profile in this slice).
         let name = hello.name().to_string();
         let profile = GameProfile::new_without_properties(create_offline_player_uuid(&name), name);
-        Ok(ListenerOutcome::VerifyLogin(profile))
+        Ok(ListenerOutcome::VerifyLogin(
+            profile,
+            std::mem::take(&mut self.hostname),
+        ))
     }
 
-    /// A tick owning the connection list has completed VERIFYING. Install
-    /// PROTOCOL_SWITCHING only after queueing both login packets.
-    pub(super) fn finish_login(
+    /// PlayerList runs VERIFYING before this socket enables compression.
+    /// Install PROTOCOL_SWITCHING only after queueing login_finished.
+    pub(super) async fn verify_login(
         conn: &mut Connection,
         config: &ServerConfig,
         profile: GameProfile,
-        session_id: Uuid,
+        hostname: String,
+        endpoint: &NetworkEndpoint,
     ) -> Result<Self, DisconnectReason> {
+        let decision = endpoint
+            .verify_login(conn.id(), profile.clone(), hostname)
+            .await?;
+        if let LoginDecision::Rejected(message) = decision {
+            let body = encode_body(
+                ClientboundLoginDisconnectPacket::stream_codec(),
+                &ClientboundLoginDisconnectPacket::new(*message),
+            )
+            .map_err(DisconnectReason::Unsupported)?;
+            conn.send_packet(
+                ConnectionProtocol::Login,
+                rivet_protocol::generated::packets::login::clientbound::PacketType::LoginDisconnect
+                    .id(),
+                &body,
+            )
+            .map_err(|error| DisconnectReason::Unsupported(format!("send failed: {error}")))?;
+            return Err(DisconnectReason::LoginRejected);
+        }
         // `verifyLoginAndFinishConnectionSetup`: if the compression threshold is
         // >= 0, `send(ClientboundLoginCompressionPacket(threshold), thenRun(()
         // -> setupCompression(threshold, true)))`. The packet is queued BEFORE
@@ -148,6 +176,24 @@ impl ServerLoginPacketListener {
             conn.setup_compression(config.compression_threshold, true);
         }
 
+        let session_id = match decision {
+            LoginDecision::Accepted(id) => id,
+            LoginDecision::WaitForDuplicate {
+                compression_sent,
+                finished,
+            } => {
+                conn.flush_out()
+                    .await
+                    .map_err(|error| conn.flush_error_reason(&error))?;
+                compression_sent
+                    .send(())
+                    .map_err(|_| DisconnectReason::ServerShutdown)?;
+                finished
+                    .await
+                    .map_err(|_| DisconnectReason::ServerShutdown)??
+            }
+            LoginDecision::Rejected(_) => unreachable!("rejections return before compression"),
+        };
         let finished_body = encode_body(
             ClientboundLoginFinishedPacket::stream_codec(),
             &ClientboundLoginFinishedPacket::new(profile.clone(), session_id),
@@ -162,6 +208,7 @@ impl ServerLoginPacketListener {
 
         Ok(Self {
             profile: Some(profile),
+            hostname: String::new(),
         })
     }
 

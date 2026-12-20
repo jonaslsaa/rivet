@@ -14,7 +14,7 @@ use crate::server::network::connection::Connection;
 /// packet listener when the handshake moves to status/login).
 pub enum ListenerOutcome {
     /// Stop decoding until the tick owner completes the login check.
-    VerifyLogin(rivet_registry::core::GameProfile),
+    VerifyLogin(rivet_registry::core::GameProfile, String),
     Keep,
     Switch(Box<dyn PacketListener>),
     /// The listener transitioned the connection to the **play state**: the
@@ -30,7 +30,7 @@ impl std::fmt::Debug for ListenerOutcome {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ListenerOutcome::Keep => f.write_str("Keep"),
-            ListenerOutcome::VerifyLogin(_) => f.write_str("VerifyLogin(..)"),
+            ListenerOutcome::VerifyLogin(..) => f.write_str("VerifyLogin(..)"),
             ListenerOutcome::Switch(_) => f.write_str("Switch(..)"),
             ListenerOutcome::Play => f.write_str("Play"),
         }
@@ -91,6 +91,10 @@ pub trait PacketListener: Send {
 /// carry the translation key in [`DisconnectReason::Unsupported`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DisconnectReason {
+    #[error("PlayerList rejected the login")]
+    LoginRejected,
+    #[error("multiplayer.disconnect.duplicate_login")]
+    DuplicateLogin,
     /// `disconnect.endOfStream` — peer closed the connection.
     #[error("disconnect.endOfStream")]
     EndOfStream,

@@ -152,12 +152,8 @@ pub enum LifecycleEvent {
         id: ConnectionId,
         reason: DisconnectReason,
     },
-    /// ServerConnectionListener.getSessionId runs on the tick that finishes
-    /// login. The reply resumes this socket's decoder.
-    SessionId {
-        id: ConnectionId,
-        reply: tokio::sync::oneshot::Sender<Result<rivet_util::mth::Uuid, DisconnectReason>>,
-    },
+    /// PlayerList verifies the profile on the tick thread, before compression.
+    VerifyLogin(LoginCheck),
     /// The configuration→play handoff (issue #101 Slice B): the authenticated
     /// profile + `ClientInformation` a connection carried across the finish
     /// configuration boundary. Sent by the network side when the configuration
@@ -169,6 +165,26 @@ pub enum LifecycleEvent {
         id: ConnectionId,
         profile: GameProfile,
         client_information: ClientInformation,
+    },
+}
+
+#[derive(Debug)]
+pub struct LoginCheck {
+    pub id: ConnectionId,
+    pub profile: GameProfile,
+    pub hostname: String,
+    pub reply: tokio::sync::oneshot::Sender<Result<LoginDecision, DisconnectReason>>,
+}
+
+#[derive(Debug)]
+pub enum LoginDecision {
+    Rejected(Box<rivet_text::Component>),
+    Accepted(rivet_util::mth::Uuid),
+    /// Paper sends compression before disconnecting the old player and
+    /// obtains the session ID only after that player has left the world.
+    WaitForDuplicate {
+        compression_sent: tokio::sync::oneshot::Sender<()>,
+        finished: tokio::sync::oneshot::Receiver<Result<rivet_util::mth::Uuid, DisconnectReason>>,
     },
 }
 
@@ -194,6 +210,8 @@ pub struct ConnChannels {
     /// it to spawn the join burst (issue #101 Slice B). Stored on the connection
     /// so the handoff and the first coalesced play frames cannot be torn apart.
     play_handoff: Option<(GameProfile, ClientInformation)>,
+    /// Only an allowed legacy override can make it to configuration.
+    pub(crate) legacy_login_allowed: bool,
 }
 
 impl ConnChannels {
@@ -212,6 +230,7 @@ impl ConnChannels {
             drained,
             pending_frame: None,
             play_handoff: None,
+            legacy_login_allowed: false,
         }
     }
 

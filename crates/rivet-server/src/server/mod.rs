@@ -18,6 +18,7 @@ pub mod movement_math;
 pub mod movement_trace;
 pub mod network;
 pub mod player;
+pub mod players;
 pub mod status;
 pub mod teleport_ack;
 pub mod tick;
@@ -184,6 +185,8 @@ impl Server {
             || rivet_world::level::world_data_configuration::WorldDataConfiguration::default_config().enabled_features().clone(),
             |level| level.boot_settings().expect("region boot finalizes pack settings").enabled_features().clone(),
         );
+        // StoredUserList removes expired entries on the tick thread.
+        let player_lists = std::mem::take(&mut config.properties.player_lists);
         let config = Arc::new(config);
         let shutdown = Arc::new(Shutdown::new());
         let (lifecycle_tx, lifecycle_rx) = mpsc::channel(config.lifecycle_capacity);
@@ -221,12 +224,20 @@ impl Server {
             }
             session.keepalive_timeout_ns = config.keepalive_timeout.as_nanos() as i64;
             session.join.max_players = config.properties.max_players;
+            session.player_lists = *player_lists;
             session.status = status;
             let level = &session.level;
             let flags = (level.is_flat(), level.seed());
             tickables.push(player::session::session_manager_tickable(session));
             flags
         } else {
+            let mut players =
+                players::PlayerList::new(*player_lists, config.properties.max_players);
+            tickables.push(Box::new(move |ctx| {
+                // A login-only library boot has no placed players to replace.
+                let duplicates = players.tick_logins(ctx);
+                debug_assert!(duplicates.is_empty());
+            }));
             // No live session manager installed: what a session would advertise
             // is the booted region-backed world, or the config's generated-world
             // seed for the no-level superflat boot.

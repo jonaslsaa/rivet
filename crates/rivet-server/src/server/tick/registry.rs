@@ -12,7 +12,7 @@ use rivet_registry::core::GameProfile;
 use rivet_util::mth::Uuid;
 
 use super::channels::{
-    ConnChannels, LifecycleEvent, MAX_INBOUND_DECOMPRESSED_BYTES_PER_DRAIN,
+    ConnChannels, LifecycleEvent, LoginCheck, MAX_INBOUND_DECOMPRESSED_BYTES_PER_DRAIN,
     MAX_INBOUND_FRAMES_PER_DRAIN, OutboundEvent, ServerboundFrame,
 };
 use crate::server::network::connection_id::ConnectionId;
@@ -46,6 +46,8 @@ pub struct ConnectionRegistry {
     connections: HashMap<ConnectionId, ConnChannels>,
     /// ServerConnectionListener.sessionId, cached for one non-idle interval.
     session_id: Option<Uuid>,
+    /// Consumed in lifecycle order each tick by PlayerList.
+    login_checks: Vec<LoginCheck>,
     /// The rotating round-robin drain cursor: the connection at which the next
     /// tick's aggregate drain starts (ascending `ConnectionId` order, wrapping).
     /// The tick loop advances it past the connections it gave budget to, so the
@@ -71,6 +73,7 @@ impl Default for ConnectionRegistry {
         ConnectionRegistry {
             connections: HashMap::new(),
             session_id: None,
+            login_checks: Vec::new(),
             next_drain: ConnectionId(0),
             last_disconnect_reason: HashMap::new(),
         }
@@ -120,7 +123,7 @@ impl ConnectionRegistry {
         self.connections.is_empty()
     }
 
-    fn session_id(&mut self) -> Result<Uuid, DisconnectReason> {
+    pub(crate) fn session_id(&mut self) -> Result<Uuid, DisconnectReason> {
         if let Some(id) = self.session_id {
             return Ok(id);
         }
@@ -128,6 +131,16 @@ impl ConnectionRegistry {
             .map_err(|error| DisconnectReason::Unsupported(format!("session UUID: {error}")))?;
         self.session_id = Some(id);
         Ok(id)
+    }
+
+    pub(crate) fn take_login_checks(&mut self) -> Vec<LoginCheck> {
+        std::mem::take(&mut self.login_checks)
+    }
+
+    pub(crate) fn remember_legacy_allow(&mut self, id: ConnectionId) {
+        if let Some(connection) = self.connections.get_mut(&id) {
+            connection.legacy_login_allowed = true;
+        }
     }
 
     pub(super) fn clear_idle_session(&mut self) {
@@ -199,11 +212,7 @@ impl ConnectionRegistry {
                 self.connections.remove(&id);
                 self.last_disconnect_reason.insert(id, reason);
             }
-            LifecycleEvent::SessionId { id, reply } => {
-                if self.contains(id) && !reply.is_closed() {
-                    let _ = reply.send(self.session_id());
-                }
-            }
+            LifecycleEvent::VerifyLogin(check) => self.login_checks.push(check),
             LifecycleEvent::EnterPlay {
                 id,
                 profile,

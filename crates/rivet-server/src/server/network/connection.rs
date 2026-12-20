@@ -60,7 +60,7 @@ impl CompressionState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InboundOutcome {
     /// Resume only after the tick-side login decision.
-    VerifyLogin(GameProfile),
+    VerifyLogin(GameProfile, String),
     /// The listener stayed in place; the connection remains in its pre-play state.
     Keep,
     /// The listener transitioned the connection to play; subsequent frames are
@@ -264,8 +264,8 @@ impl Connection {
             let config = Arc::clone(&self.config);
             match listener.handle_frame(packet, self, &config) {
                 Ok(ListenerOutcome::Keep) => {}
-                Ok(ListenerOutcome::VerifyLogin(profile)) => {
-                    return Ok(InboundOutcome::VerifyLogin(profile));
+                Ok(ListenerOutcome::VerifyLogin(profile, hostname)) => {
+                    return Ok(InboundOutcome::VerifyLogin(profile, hostname));
                 }
                 Ok(ListenerOutcome::Switch(next)) => *listener = next,
                 Ok(ListenerOutcome::Play) => return Ok(InboundOutcome::Play),

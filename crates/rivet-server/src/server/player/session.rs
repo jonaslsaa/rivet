@@ -86,9 +86,10 @@ use crate::server::movement_trace::{
 use crate::server::network::connection_id::ConnectionId;
 use crate::server::network::keepalive::{KeepaliveSink, drive_keepalive};
 use crate::server::network::packet_listener::{DisconnectReason, decode_packet};
+use crate::server::player::ServerPlayer;
 use crate::server::player::join::{JoinConfig, place_new_player};
 use crate::server::player::play_sender::PlaySender;
-use crate::server::player::{PlayerIndices, ServerPlayer};
+use crate::server::players::{PlayerList, StoredPlayerLists, duplicate_message};
 use crate::server::status::StatusCache;
 use crate::server::teleport_ack::{TeleportAckOutcome, TeleportAckState};
 use crate::server::tick::channels::{OutboundEvent, ServerboundFrame};
@@ -136,7 +137,6 @@ pub const PLAY_CLIENTBOUND_PLAYER_POSITION_ID: u32 =
 /// fields readable by tests.
 pub struct PlayerSessionManager {
     level: ServerLevel,
-    native_events: Option<std::sync::Arc<crate::server::level::world_events::NativeWorldEventHost>>,
     world_transport: world_transport::WorldTransport,
     /// `ServerLevel.ENTITY_COUNTER` + `getNextEntityId()` (GitHub #222) — the
     /// server-global entity-id allocator, tick-thread-owned. Java's counter is
@@ -146,7 +146,7 @@ pub struct PlayerSessionManager {
     entity_construction: crate::server::level::entity_construction::EntityConstructionRuntime,
     sender: PlaySender,
     join: JoinConfig,
-    indices: PlayerIndices,
+    player_list: PlayerList,
     /// Inbound play frames that arrived for a connection whose handoff has not
     /// been applied yet — FIFO retention across the race, keyed by connection.
     pending: std::collections::HashMap<ConnectionId, Vec<ServerboundFrame>>,
@@ -230,6 +230,7 @@ pub struct SessionManagerConfig {
     pub level: ServerLevel,
     /// The join config (max players, level keys, game rules).
     pub join: JoinConfig,
+    pub player_lists: StoredPlayerLists,
     /// Server list snapshot publisher, owned by the same thread as the players.
     pub status: StatusCache,
     /// The keepalive kick limit in ns (from `ServerConfig.keepalive_timeout`).
@@ -255,6 +256,7 @@ pub fn default_session_config(compression_threshold: i32, seed: i64) -> SessionM
         world_clock_access: world_clock_access(),
         level,
         join: join_config(is_flat),
+        player_lists: StoredPlayerLists::default(),
         status: StatusCache::new(&Default::default()),
         keepalive_timeout_ns: KEEPALIVE_LIMIT_NS,
     }
@@ -281,7 +283,7 @@ impl PlayerSessionManager {
         crate::server::level::server_level::LevelEntityError,
     > {
         use crate::server::level::entity_post_load::ExistingEntityView;
-        let indices = &self.indices;
+        let indices = &self.player_list.indices;
         let sessions = &self.sessions;
         self.level.run_chunk_entity_post_load(
             pos,
@@ -311,7 +313,7 @@ impl PlayerSessionManager {
         crate::server::level::server_level::LevelEntityError,
     > {
         use crate::server::level::entity_post_load::ExistingEntityView;
-        let indices = &self.indices;
+        let indices = &self.player_list.indices;
         let sessions = &self.sessions;
         self.level.run_tracked_chunk_entity_post_load(
             pos,
@@ -345,13 +347,12 @@ impl PlayerSessionManager {
             );
         PlayerSessionManager {
             level: config.level,
-            native_events: None,
             world_transport: world_transport::WorldTransport::default(),
             entity_ids,
             entity_construction,
             sender,
+            player_list: PlayerList::new(config.player_lists, config.join.max_players),
             join: config.join,
-            indices: PlayerIndices::default(),
             pending: std::collections::HashMap::new(),
             routed_frames: 0,
             keep_alives_seen: 0,
@@ -369,16 +370,17 @@ impl PlayerSessionManager {
     /// into sessions, run each live session's keepalive tick (transmit +
     /// timeout), then clean up sessions whose connection is gone.
     pub fn tick(&mut self, ctx: &mut TickContext) {
-        self.native_events.get_or_insert_with(|| {
-            let host = crate::server::level::world_events::NativeWorldEventHost::start_on_current_thread(
-                std::sync::Arc::new(crate::server::level::structure_spawn_events::TracingStructureEventDiagnostics),
-                std::sync::Arc::clone(&ctx.shutdown),
+        // Apply departures observed in this tick's lifecycle drain before
+        // checking capacity or completing a duplicate's replacement.
+        self.prune_lost(ctx);
+        for old in self.player_list.tick_logins(ctx) {
+            self.disconnect_player(
+                ctx,
+                old,
+                duplicate_message(),
+                DisconnectReason::DuplicateLogin,
             );
-            // This server currently loads no native plugins at startup. This
-            // completes that actual native lifecycle, not a JVM-plugin bridge.
-            host.finish_loading();
-            std::sync::Arc::new(host)
-        });
+        }
         // MinecraftServer.tickChildren ticks the clock managers before world
         // and connection work. This tick loop currently runs normal ticks only;
         // a future freeze/step owner must gate this at runsNormally.
@@ -397,7 +399,8 @@ impl PlayerSessionManager {
             ctx.shutdown.request();
             return;
         }
-        let ids: Vec<ConnectionId> = ctx.connections.ids().collect();
+        let mut ids: Vec<ConnectionId> = ctx.connections.ids().collect();
+        ids.sort_unstable();
         for id in ids {
             if let Some((profile, client_information)) = ctx.connections.take_play_handoff(id) {
                 let spawn = rivet_registry::core::ChunkPos::containing(
@@ -484,7 +487,7 @@ impl PlayerSessionManager {
 
     /// The number of live sessions (player indices size).
     pub fn session_count(&self) -> usize {
-        self.indices.len()
+        self.player_list.indices.len()
     }
 
     /// Inbound frames routed to a live session (see the `routed_frames` field).
@@ -519,7 +522,7 @@ impl PlayerSessionManager {
         uuid: rivet_util::mth::Uuid,
     ) -> Option<crate::server::level::entity_post_load::ExistingEntityView> {
         use crate::server::level::entity_post_load::ExistingEntityView;
-        if let Some(id) = self.indices.connection_for(&uuid)
+        if let Some(id) = self.player_list.indices.connection_for(&uuid)
             && let Some(session) = self.sessions.get(&id)
         {
             return Some(ExistingEntityView {
@@ -747,6 +750,30 @@ impl PlayerSessionManager {
         profile: rivet_registry::core::GameProfile,
         client_information: rivet_protocol::protocol::common::client_information::ClientInformation,
     ) {
+        // The same gate applies to an immediate join and one whose terrain
+        // took several ticks to prepare. Never reserve a slot during login.
+        if !ctx.connections.contains(connection_id) {
+            return;
+        }
+        match self
+            .player_list
+            .check_configuration(ctx.connections, connection_id, &profile)
+        {
+            Ok(None) => {}
+            Ok(Some((message, reason))) => {
+                self.disconnect_player(ctx, connection_id, message, reason);
+                return;
+            }
+            Err(error) => {
+                let _ = ctx.connections.send(
+                    connection_id,
+                    OutboundEvent::Disconnect {
+                        reason: DisconnectReason::Unsupported(error.to_string()),
+                    },
+                );
+                return;
+            }
+        }
         // The M1 world spawn: the level's respawn geometry (the superflat
         // `(0, -63, 0)` spawn, zero rotation, survival). The per-player
         // `ServerPlayer` carries the authenticated profile + the entity id:
@@ -790,7 +817,9 @@ impl PlayerSessionManager {
             );
             return;
         }
-        self.indices.insert(player.uuid(), connection_id);
+        self.player_list
+            .indices
+            .insert(player.uuid(), connection_id);
 
         // The spawn teleport (issue #158): `PlayerList.placeNewPlayer` calls
         // `playerConnection.teleport(player.getX(), ...)` — Paper's
@@ -852,7 +881,7 @@ impl PlayerSessionManager {
             // on overflow. The indices entry is rolled back so a later
             // re-connect starts clean.
             tracing::warn!(%connection_id, %e, "play session burst failed");
-            self.indices.remove(&player.uuid());
+            self.player_list.indices.remove(&player.uuid());
             loader.remove(&mut self.level);
             let _ = ctx.connections.send(
                 connection_id,
@@ -944,7 +973,7 @@ impl PlayerSessionManager {
     /// whose handoff has not been applied yet are retained FIFO (bounded);
     /// otherwise the frame is dispatched.
     fn route_inbound(&mut self, ctx: &mut TickContext, id: ConnectionId, frame: ServerboundFrame) {
-        if self.indices.uuid_for(id).is_none() {
+        if self.player_list.indices.uuid_for(id).is_none() {
             let frames = self.pending.entry(id).or_default();
             if frames.len() >= MAX_PENDING_SESSION_FRAMES {
                 // Anti-flood: a connection flooding play frames before its
@@ -1162,9 +1191,22 @@ impl PlayerSessionManager {
     /// reason, and the follow-up `Disconnect` is a `Gone` no-op: the socket still
     /// closes, just under that terminal reason instead of `Unsupported`.
     fn disconnect_invalid_movement(&mut self, ctx: &mut TickContext, id: ConnectionId) {
-        let packet = ClientboundDisconnectPacket::new(Component::translatable(
-            "multiplayer.disconnect.invalid_player_movement",
-        ));
+        self.disconnect_player(
+            ctx,
+            id,
+            Component::translatable("multiplayer.disconnect.invalid_player_movement"),
+            DisconnectReason::InvalidPlayerMovement,
+        );
+    }
+
+    fn disconnect_player(
+        &mut self,
+        ctx: &mut TickContext,
+        id: ConnectionId,
+        message: Component,
+        reason: DisconnectReason,
+    ) {
+        let packet = ClientboundDisconnectPacket::new(message);
         let reason = match self
             .sender
             .encode_body(ClientboundDisconnectPacket::stream_codec(), &packet)
@@ -1173,7 +1215,7 @@ impl PlayerSessionManager {
                     .send_packet(ctx.connections, id, PLAY_CLIENTBOUND_DISCONNECT_ID, &body)
                     .map_err(|e| e.to_string())
             }) {
-            Ok(()) => DisconnectReason::InvalidPlayerMovement,
+            Ok(()) => reason,
             Err(e) => DisconnectReason::Unsupported(format!("send disconnect: {e}")),
         };
         let _ = ctx
@@ -1436,12 +1478,12 @@ impl PlayerSessionManager {
     /// and the keepalive state for a lost connection are dropped so the indices
     /// stay a bijection with live connections.
     fn prune_lost(&mut self, ctx: &mut TickContext) {
-        let ids: Vec<ConnectionId> = self.indices.connection_ids().collect();
+        let ids: Vec<ConnectionId> = self.player_list.indices.connection_ids().collect();
         for id in ids {
             if !ctx.connections.contains(id)
-                && let Some(uuid) = self.indices.uuid_for(id)
+                && let Some(uuid) = self.player_list.indices.uuid_for(id)
             {
-                self.indices.remove(&uuid);
+                self.player_list.indices.remove(&uuid);
             }
         }
         let pending_ids: Vec<ConnectionId> = self.pending.keys().copied().collect();
@@ -1734,6 +1776,7 @@ mod tests {
         assert_eq!(manager.level.game_time(), 11);
         assert!(shutdown.is_requested());
         manager
+            .player_list
             .native_events
             .as_ref()
             .unwrap()
@@ -2431,9 +2474,15 @@ mod tests {
         apply_enter_play(&mut registry);
         manager = run_tick(manager, &mut registry, vec![]);
         assert_eq!(manager.session_count(), 1);
-        assert!(manager.indices.uuid_for(ID).is_some(), "uuid indexed");
+        assert!(
+            manager.player_list.indices.uuid_for(ID).is_some(),
+            "uuid indexed"
+        );
         assert_eq!(
-            manager.indices.connection_for(&probe_profile().id()),
+            manager
+                .player_list
+                .indices
+                .connection_for(&probe_profile().id()),
             Some(ID),
             "playersByUUID forward lookup"
         );
@@ -2502,8 +2551,8 @@ mod tests {
                 if reason == "player UUID is already held by a native world entity"
         ));
         assert_eq!(manager.session_count(), 0);
-        assert!(manager.indices.connection_for(&uuid).is_none());
-        assert!(manager.indices.uuid_for(ID).is_none());
+        assert!(manager.player_list.indices.connection_for(&uuid).is_none());
+        assert!(manager.player_list.indices.uuid_for(ID).is_none());
         let lookup = manager.level.entity_lookup().unwrap();
         assert_eq!(
             lookup.get_raw_by_uuid(&uuid).unwrap().entity_id(),
