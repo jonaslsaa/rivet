@@ -67,7 +67,7 @@ mkdir -p "$FAKE_FULL/target/debug"
 touch "$FAKE_FULL/tools/rivet-oracle/work/jars/paper-paperclip-26.2.local-SNAPSHOT.jar"
 touch "$FAKE_FULL/working/Paper/paper-server/build/libs/paper-server-26.2.local-SNAPSHOT.jar"
 touch "$FAKE_FULL/tools/rivet-oracle/work/run/versions/26.2/paper-26.2.jar"
-touch "$FAKE_FULL/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
+touch "$FAKE_FULL/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c"
 touch "$FAKE_FULL/target/debug/rivet-client"
 
 # Neutralise host JDK discovery via absolute paths (SDKMAN / JAVA_HOME) so the
@@ -136,7 +136,7 @@ add_stub javac 'javac 25.0.2'
 add_stub python3 'Python 3.14.6'
 FAKE_NO_CLIENT="$TMP/no-client"
 cp -a "$FAKE_FULL/." "$FAKE_NO_CLIENT/"
-rm -f "$FAKE_NO_CLIENT/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
+rm -f "$FAKE_NO_CLIENT/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c"
 unset RIVET_CLIENT_BIN
 run_check "$FAKE_NO_CLIENT" > "$TMP/out3-missing" 2>&1
 [ "$VERIFY_RUNNABLE" = 1 ] || fail "verify should remain runnable when only client is missing"
@@ -165,7 +165,7 @@ run_check "$FAKE_FULL" > "$TMP/out3" 2>&1
 [ "$VERIFY_RUNNABLE" = 1 ] || fail "verify not runnable with all prereqs present"
 [ "$PARITY_RUNNABLE" = 1 ] || fail "parity not runnable with all prereqs present"
 [ "$SCENARIO_RUNNABLE" = 1 ] || { cat "$TMP/out3"; fail "scenario not runnable with all prereqs present"; }
-[ "$RIVET_CLIENT_BIN" = "$FAKE_FULL/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45" ] \
+[ "$RIVET_CLIENT_BIN" = "$FAKE_FULL/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c" ] \
   || fail "canonical trusted client was not exported to downstream capture/scenario tools"
 grep -F "$FAKE_FULL/target/debug/rivet-client" "$TMP/out3" >/dev/null \
   && fail "arbitrary target/debug client was selected or reported"
@@ -180,12 +180,12 @@ mkdir -p "$FAKE_SHARED/.git/worktrees/probe" "$FAKE_WORKTREE"
 cp -a "$FAKE_FULL/." "$FAKE_WORKTREE/"
 rm -rf "$FAKE_WORKTREE/tools/rivet-oracle/work/bin"
 mkdir -p "$FAKE_SHARED/tools/rivet-oracle/work/bin"
-touch "$FAKE_SHARED/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
+touch "$FAKE_SHARED/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c"
 printf 'gitdir: %s\n' "$FAKE_SHARED/.git/worktrees/probe" > "$FAKE_WORKTREE/.git"
 unset RIVET_CLIENT_BIN
 run_check "$FAKE_WORKTREE" > "$TMP/out-worktree" 2>&1
 [ "$SCENARIO_RUNNABLE" = 1 ] || fail "scenario not runnable from worktree with shared canonical client"
-[ "$RIVET_CLIENT_BIN" = "$FAKE_SHARED/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45" ] \
+[ "$RIVET_CLIENT_BIN" = "$FAKE_SHARED/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c" ] \
   || fail "worktree did not resolve main shared canonical client"
 pass "isolated worktree resolves the main shared canonical client"
 

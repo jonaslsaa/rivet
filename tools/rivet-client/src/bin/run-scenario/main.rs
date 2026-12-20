@@ -897,7 +897,7 @@ pub(crate) fn cargo_target_dir() -> PathBuf {
     crate_root().join("../../target")
 }
 
-const TRUSTED_CLIENT_ARTIFACT: &str = "rivet-client-26.2-f96e8c45";
+const TRUSTED_CLIENT_ARTIFACT: &str = "rivet-client-26.2-c319d59c";
 
 /// Path to the exact `rivet-client` binary. An explicit override is
 /// authoritative selection, but its bytes still must match the committed trust

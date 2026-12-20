@@ -53,7 +53,7 @@ exit zero. `RIVET_CLIENT_BIN` is authoritative only for selecting the source
 path; neither that path, an environment-provided digest, nor the client's
 self-reported `starting` record establishes trust. The independently committed
 contract in `fixtures/trusted-client-26.2-x86_64-linux.json` pins the exact
-preserved `rivet-client-26.2-f96e8c45` bytes, size, Minecraft/Azalea versions,
+preserved `rivet-client-26.2-c319d59c` bytes, size, Minecraft/Azalea versions,
 Rust toolchain, target, and ELF build ID. Unknown bytes fail closed before spawn.
 The verifier copies the selected bytes through one open source descriptor into a
 private no-write staging inode, validates the committed digest, unlinks it, and
