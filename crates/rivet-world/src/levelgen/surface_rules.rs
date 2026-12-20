@@ -4799,7 +4799,7 @@ mod tests {
         let ops = ops();
         let codec = rule_source_codec::<TestOps>();
         let getter = ops.getter(&*rivet_registry::registries::BIOME).unwrap();
-        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        let fixture = JsonOps::parse_json(include_str!(
             "../../../../tools/rivet-oracle/fixtures/surface-rule-data/surface-rule-data.json"
         ))
         .expect("fixture parses");

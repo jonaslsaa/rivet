@@ -232,7 +232,7 @@ pub(crate) fn number_to_json_value(n: Number) -> JsonValue {
             }
             JsonValue::Number(JsonNumber::from_string_unchecked(java_float_to_string(v)))
         }
-        Number::Double(v) => {
+        Number::Double(v) | Number::Json { double: v, .. } => {
             if !v.is_finite() {
                 return JsonValue::Null;
             }
@@ -248,7 +248,7 @@ pub(crate) fn number_to_string(n: Number) -> String {
         Number::Int(v) => v.to_string(),
         Number::Long(v) => v.to_string(),
         Number::Float(v) => java_float_to_string(v),
-        Number::Double(v) => java_double_to_string(v),
+        Number::Double(v) | Number::Json { double: v, .. } => java_double_to_string(v),
     }
 }
 
@@ -385,7 +385,7 @@ pub(crate) fn number_to_generic(
         Number::Int(v) => Generic::Int(v),
         Number::Long(v) => Generic::Long(v),
         Number::Float(v) => Generic::Float(v),
-        Number::Double(v) => Generic::Double(v),
+        Number::Double(v) | Number::Json { double: v, .. } => Generic::Double(v),
     }
 }
 

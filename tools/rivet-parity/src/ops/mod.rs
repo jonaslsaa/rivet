@@ -165,12 +165,17 @@ impl std::fmt::Display for LoadError {
     }
 }
 
-fn parse_corpus(name: &str, text: &str) -> Result<Vec<CorpusEntry>, String> {
+fn parse_corpus(op: &str, name: &str, text: &str) -> Result<Vec<CorpusEntry>, String> {
     let mut ids = BTreeSet::new();
     let mut entries = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let at = format!("{name}:{}", index + 1);
-        let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(line) else {
+        let parsed = if op == "codec.reencode" {
+            rivet_serialization::JsonOps::parse_json(line)
+        } else {
+            serde_json::from_str::<Value>(line)
+        };
+        let Ok(Value::Object(mut fields)) = parsed else {
             return Err(format!("{at}: corpus line is not a JSON object"));
         };
         let Some(Value::String(id)) = fields.shift_remove("id") else {
@@ -278,6 +283,7 @@ pub fn load_fixtures(dir: &Path, op_source: &Path) -> Result<Vec<OpFixture>, Loa
         let corpus_n = manifest_count(entry, "corpus_n")?;
         let output_n = manifest_count(entry, "output_n")?;
         let corpus = parse_corpus(
+            &op,
             corpus_path,
             std::str::from_utf8(&corpus_bytes)
                 .map_err(|e| LoadError::Invalid(format!("{corpus_path}: {e}")))?,
@@ -1036,6 +1042,20 @@ mod tests {
 
     fn fixtures() -> Vec<OpFixture> {
         load_fixtures(&ops_dir(), &op_source()).expect("committed recorded ops load and close")
+    }
+
+    #[test]
+    fn codec_corpus_preserves_number_tokens_for_both_handlers() {
+        let op = "codec.reencode";
+        for literal in ["-0", "1E300"] {
+            let fields =
+                format!(r#""codec":"FloatProviders.CODEC","ops":"json","input":{literal}"#);
+            let line = format!(r#"{{"id":"test",{fields}}}"#);
+            let entries = parse_corpus(op, "test", &line).unwrap();
+            let entry = &entries[0];
+            assert_eq!(entry.request["input"].to_string(), literal);
+            assert_eq!(entry.body(op), format!(r#"{{"op":"{op}",{fields}}}"#));
+        }
     }
 
     /// The recorded ops other than the worldgen sweeps, which replay below.

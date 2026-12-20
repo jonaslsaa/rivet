@@ -129,6 +129,14 @@ where
         self.delegate.get_number_value(input)
     }
 
+    fn get_float_value(&self, input: &T) -> DataResult<f32> {
+        self.delegate.get_float_value(input)
+    }
+
+    fn get_double_value(&self, input: &T) -> DataResult<f64> {
+        self.delegate.get_double_value(input)
+    }
+
     fn create_numeric(&self, value: Number) -> T {
         self.delegate.create_numeric(value)
     }
@@ -638,6 +646,14 @@ where
 
     fn get_number_value(&self, input: &T) -> DataResult<Number> {
         self.base.get_number_value(input)
+    }
+
+    fn get_float_value(&self, input: &T) -> DataResult<f32> {
+        self.base.get_float_value(input)
+    }
+
+    fn get_double_value(&self, input: &T) -> DataResult<f64> {
+        self.base.get_double_value(input)
     }
 
     fn create_numeric(&self, value: Number) -> T {

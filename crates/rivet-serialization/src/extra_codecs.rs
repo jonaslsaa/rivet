@@ -928,8 +928,8 @@ mod interval_codec_tests {
     fn float_interval_encode_nan_payloads_are_all_equal() {
         // `Float.equals`: ALL NaN payloads are equal, so a degenerate NaN
         // interval encodes as the bare point even for distinct payloads.
-        // JsonOps renders a NaN as `Null` (documented deviation), so the bare
-        // point is `Null` while the array form would be `[Null, Null]`.
+        // Paper's ExtraCodecs.intervalCodec(Codec.FLOAT, ...) encodes both
+        // cases as a numeric JsonPrimitive containing a single NaN.
         let codec = float_interval_codec::<JsonOps>();
         let nan_a = f32::from_bits(0x7fc00001);
         let nan_b = f32::from_bits(0x7ff12345);
@@ -937,12 +937,12 @@ mod interval_codec_tests {
 
         let encoded = encode(&codec, &(f32::NAN, f32::NAN)).expect("encode");
         assert!(
-            encoded.is_null(),
+            encoded.is_number() && encoded.to_string().parse::<f32>().unwrap().is_nan(),
             "degenerate NaN interval must encode as the bare point, got {encoded}"
         );
         let encoded = encode(&codec, &(nan_a, nan_b)).expect("encode");
         assert!(
-            encoded.is_null(),
+            encoded.is_number() && encoded.to_string().parse::<f32>().unwrap().is_nan(),
             "distinct NaN payloads are equal under Float.equals -> bare point, got {encoded}"
         );
     }

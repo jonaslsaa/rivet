@@ -5,8 +5,8 @@
 //! `DynamicOps<T>` in Java has the element type as a type parameter and every
 //! method returns `DataResult<Number>`/`createNumeric(Number)` etc.
 //! `getNumberValue` returns a boxed `Number` — ported here as the typed
-//! [`Number`] enum (`Byte`/`Short`/`Int`/`Long`/`Float`/`Double`, see
-//! `number.rs`) with Java `intValue`/`longValue`/`floatValue`/`doubleValue`
+//! [`Number`] enum (primitive wrappers and Gson numbers) with Java
+//! `intValue`/`longValue`/`floatValue`/`doubleValue`
 //! narrowing semantics. `createNumeric` takes that `Number`. The primitive
 //! `create*` methods keep their exact Java types.
 //!
@@ -561,6 +561,17 @@ pub trait DynamicOps: Debug + Send + Sync {
 
     /// `getNumberValue(T input)` — the boxed `Number`.
     fn get_number_value(&self, input: &Self::Output) -> DataResult<Number>;
+
+    /// `getNumberValue(input).map(Number::floatValue)`. Gson can parse a
+    /// floating-point value even when its BigDecimal scale is unsupported.
+    fn get_float_value(&self, input: &Self::Output) -> DataResult<f32> {
+        self.get_number_value(input).map(|n| n.float_value())
+    }
+
+    /// `getNumberValue(input).map(Number::doubleValue)`.
+    fn get_double_value(&self, input: &Self::Output) -> DataResult<f64> {
+        self.get_number_value(input).map(|n| n.double_value())
+    }
 
     /// `getNumberValue(T input, Number defaultValue)`.
     fn get_number_value_or(&self, input: &Self::Output, default_value: Number) -> Number {
