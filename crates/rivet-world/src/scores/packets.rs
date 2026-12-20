@@ -128,9 +128,7 @@ impl ClientboundSetDisplayObjectivePacket {
     }
 
     pub fn decode(input: &mut RegistryFriendlyByteBuf) -> Result<Self, CodecError> {
-        let slot_id = input.inner_mut().read_var_int();
-        let slot = DisplaySlot::from_id(slot_id)
-            .ok_or_else(|| CodecError::new(format!("Invalid DisplaySlot id: {slot_id}")))?;
+        let slot = DisplaySlot::by_id_or_zero(input.inner_mut().read_var_int());
         let objective_name = input.inner_mut().read_utf();
         Ok(Self {
             slot,
