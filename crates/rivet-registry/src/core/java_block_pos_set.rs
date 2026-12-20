@@ -1,7 +1,11 @@
-//! Java25 HashSet<BlockPos>, preserving HashMap bucket and red-black iteration.
+//! JDK 25 HashSet, preserving HashMap bucket and red-black iteration.
 //! BlockPos is Comparable<Vec3i>, not Comparable<BlockPos>; equal full hashes
 //! inside tree bins require JVM identityHashCode and fail explicitly here.
+//! Strings break such ties with String.compareTo (unsigned UTF-16 units).
 use super::BlockPos;
+use rivet_util::java_hash::string_hash;
+use std::borrow::Borrow;
+use std::cmp::Ordering;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JavaBlockPosSetError {
@@ -19,8 +23,8 @@ impl std::fmt::Display for JavaBlockPosSetError {
 }
 impl std::error::Error for JavaBlockPosSetError {}
 #[derive(Debug, Clone)]
-struct Node {
-    key: BlockPos,
+struct Node<K> {
+    key: K,
     hash: i32,
     parent: Option<usize>,
     child: [Option<usize>; 2],
@@ -31,12 +35,56 @@ struct Bin {
     order: Vec<usize>,
     tree: bool,
 }
-#[derive(Debug, Clone, Default)]
-pub struct JavaBlockPosSet {
+#[derive(Debug, Clone)]
+pub struct JavaHashSet<K> {
     bins: Vec<Bin>,
-    nodes: Vec<Node>,
+    nodes: Vec<Node<K>>,
+    free: Vec<usize>,
     size: usize,
     threshold: usize,
+    compare: Option<fn(&K, &K) -> Ordering>,
+}
+
+pub type JavaBlockPosSet = JavaHashSet<BlockPos>;
+pub type JavaStringSet = JavaHashSet<String>;
+
+impl Default for JavaBlockPosSet {
+    fn default() -> Self {
+        Self::empty(None)
+    }
+}
+
+impl Default for JavaStringSet {
+    fn default() -> Self {
+        Self::empty(Some(|a, b| a.encode_utf16().cmp(b.encode_utf16())))
+    }
+}
+
+impl JavaStringSet {
+    pub fn contains(&self, key: &str) -> bool {
+        self.find(key, spread(string_hash(key))).is_some()
+    }
+
+    pub fn insert(&mut self, key: String) -> bool {
+        let hash = spread(string_hash(&key));
+        self.insert_hashed(key, hash)
+            .expect("String.compareTo resolves every tree-bin tie")
+    }
+
+    pub fn remove(&mut self, key: &str) -> bool {
+        let Some(id) = self.remove_internal(key, spread(string_hash(key)), true) else {
+            return false;
+        };
+        // Keep the reusable slot, but release the former member's name.
+        self.nodes[id].key = String::new();
+        true
+    }
+}
+
+impl PartialEq for JavaStringSet {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len() && self.iter().all(|key| other.contains(key))
+    }
 }
 
 impl JavaBlockPosSet {
@@ -73,39 +121,76 @@ impl JavaBlockPosSet {
         }
         Ok(set)
     }
+    pub fn contains(&self, key: &BlockPos) -> bool {
+        self.find(key, spread(key.hash_code())).is_some()
+    }
+    pub fn try_insert(&mut self, key: BlockPos) -> Result<bool, JavaBlockPosSetError> {
+        self.insert_hashed(key, spread(key.hash_code()))
+    }
+    pub fn remove(&mut self, key: &BlockPos) -> bool {
+        self.remove_internal(key, spread(key.hash_code()), true)
+            .is_some()
+    }
+
+    /// Java iterator.next() followed by iterator.remove(). Unlike remove(key),
+    /// this must not move tree roots to the front or untreeify a small tree.
+    pub fn pop_first(&mut self) -> Option<BlockPos> {
+        let first = self.iter().next().copied()?;
+        self.remove_internal(&first, spread(first.hash_code()), false)?;
+        Some(first)
+    }
+}
+
+impl<K: Eq> JavaHashSet<K> {
+    fn empty(compare: Option<fn(&K, &K) -> Ordering>) -> Self {
+        Self {
+            bins: Vec::new(),
+            nodes: Vec::new(),
+            free: Vec::new(),
+            size: 0,
+            threshold: 0,
+            compare,
+        }
+    }
     pub fn len(&self) -> usize {
         self.size
     }
     pub fn is_empty(&self) -> bool {
         self.size == 0
     }
-    pub fn iter(&self) -> impl Iterator<Item = &BlockPos> {
+    pub fn iter(&self) -> impl Iterator<Item = &K> {
         self.bins
             .iter()
             .flat_map(|b| b.order.iter().map(|&id| &self.nodes[id].key))
     }
-    pub fn contains(&self, key: &BlockPos) -> bool {
-        !self.bins.is_empty()
-            && self.bins[self.bucket(spread(key))]
-                .order
-                .iter()
-                .any(|&id| self.nodes[id].key == *key)
+
+    fn find<Q: Eq + ?Sized>(&self, key: &Q, hash: i32) -> Option<(usize, usize)>
+    where
+        K: Borrow<Q>,
+    {
+        if self.bins.is_empty() {
+            return None;
+        }
+        let bucket = self.bucket(hash);
+        let index = self.bins[bucket]
+            .order
+            .iter()
+            .position(|&id| self.nodes[id].key.borrow() == key)?;
+        Some((bucket, index))
     }
-    pub fn try_insert(&mut self, key: BlockPos) -> Result<bool, JavaBlockPosSetError> {
+
+    fn insert_hashed(&mut self, key: K, hash: i32) -> Result<bool, JavaBlockPosSetError> {
+        if self.find(&key, hash).is_some() {
+            return Ok(false);
+        }
         if self.bins.is_empty() {
             self.resize();
         }
-        let hash = spread(&key);
         let bucket = self.bucket(hash);
-        if self.bins[bucket]
-            .order
-            .iter()
-            .any(|&id| self.nodes[id].key == key)
-        {
-            return Ok(false);
-        }
         let tree = self.bins[bucket].tree;
-        if tree || (self.bins[bucket].order.len() >= 8 && self.bins.len() >= 64) {
+        if self.compare.is_none()
+            && (tree || (self.bins[bucket].order.len() >= 8 && self.bins.len() >= 64))
+        {
             let mut hashes = std::collections::HashSet::new();
             for &id in &self.bins[bucket].order {
                 let existing = self.nodes[id].hash;
@@ -114,14 +199,20 @@ impl JavaBlockPosSet {
                 }
             }
         }
-        let id = self.nodes.len();
-        self.nodes.push(Node {
+        let node = Node {
             key,
             hash,
             parent: None,
             child: [None; 2],
             red: false,
-        });
+        };
+        let id = if let Some(id) = self.free.pop() {
+            self.nodes[id] = node;
+            id
+        } else {
+            self.nodes.push(node);
+            self.nodes.len() - 1
+        };
         if tree {
             let root = self.root(self.bins[bucket].order[0]);
             let parent = self.link(root, id);
@@ -149,35 +240,20 @@ impl JavaBlockPosSet {
         }
         Ok(true)
     }
-    pub fn remove(&mut self, key: &BlockPos) -> bool {
-        self.remove_internal(key, true)
-    }
-
-    /// Java iterator.next() followed by iterator.remove(). Unlike remove(key),
-    /// this must not move tree roots to the front or untreeify a small tree.
-    pub fn pop_first(&mut self) -> Option<BlockPos> {
-        let first = self.iter().next().copied()?;
-        self.remove_internal(&first, false);
-        Some(first)
-    }
-
-    fn remove_internal(&mut self, key: &BlockPos, movable: bool) -> bool {
-        if self.bins.is_empty() {
-            return false;
-        }
-        let bucket = self.bucket(spread(key));
-        let Some(index) = self.bins[bucket]
-            .order
-            .iter()
-            .position(|&id| self.nodes[id].key == *key)
-        else {
-            return false;
-        };
-        let id = self.bins[bucket].order[index];
-        let root = self.root(self.bins[bucket].order[0]);
-        self.bins[bucket].order.remove(index);
+    fn remove_internal<Q: Eq + ?Sized>(
+        &mut self,
+        key: &Q,
+        hash: i32,
+        movable: bool,
+    ) -> Option<usize>
+    where
+        K: Borrow<Q>,
+    {
+        let (bucket, index) = self.find(key, hash)?;
+        let id = self.bins[bucket].order.remove(index);
         self.size -= 1;
         if self.bins[bucket].tree && !self.bins[bucket].order.is_empty() {
+            let root = self.root(id);
             // Java tests pre-removal tree shape, not just the remaining count.
             let left = self.nodes[root].child[0];
             if movable
@@ -195,7 +271,9 @@ impl JavaBlockPosSet {
         } else if self.bins[bucket].order.is_empty() {
             self.bins[bucket].tree = false;
         }
-        true
+        // Long-lived teams can remove and re-add members indefinitely.
+        self.free.push(id);
+        Some(id)
     }
     fn bucket(&self, hash: i32) -> usize {
         hash as u32 as usize & (self.bins.len() - 1)
@@ -255,7 +333,15 @@ impl JavaBlockPosSet {
     }
     fn link(&mut self, mut parent: usize, id: usize) -> usize {
         loop {
-            let dir = usize::from(self.nodes[id].hash > self.nodes[parent].hash);
+            let entry = &self.nodes[id];
+            let current = &self.nodes[parent];
+            let ordering = entry.hash.cmp(&current.hash).then_with(|| {
+                let compare = self
+                    .compare
+                    .expect("non-comparable ties rejected before insertion");
+                compare(&entry.key, &current.key)
+            });
+            let dir = usize::from(ordering.is_gt());
             if let Some(next) = self.nodes[parent].child[dir] {
                 parent = next;
             } else {
@@ -441,8 +527,8 @@ impl JavaBlockPosSet {
         }
     }
 }
-fn spread(key: &BlockPos) -> i32 {
-    let hash = key.hash_code() as u32;
+fn spread(hash: i32) -> i32 {
+    let hash = hash as u32;
     (hash ^ (hash >> 16)) as i32
 }
 

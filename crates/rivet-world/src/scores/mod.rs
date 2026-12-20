@@ -9,6 +9,7 @@ pub mod packets;
 pub mod save_data;
 pub mod score;
 pub mod scoreboard;
+mod scoreboard_map;
 pub mod server_scoreboard;
 pub mod team;
 pub mod team_color;

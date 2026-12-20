@@ -332,7 +332,7 @@ impl ClientboundSetPlayerTeamPacket {
                 enable_player_collisions,
             )),
             players: if create_new {
-                team.players().iter().cloned().collect()
+                team.ordered_players().cloned().collect()
             } else {
                 Vec::new()
             },
