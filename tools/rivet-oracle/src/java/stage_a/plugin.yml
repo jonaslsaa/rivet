@@ -1,0 +1,5 @@
+name: RivetStageA
+main: rivet.stagea.StageAProbe
+version: '1'
+api-version: '1.21'
+load: STARTUP
