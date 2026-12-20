@@ -64,7 +64,7 @@ pub struct BrewingTickResult {
 }
 
 /// Paper `net.minecraft.world.level.block.entity.BrewingStandBlockEntity`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BrewingStandBlockEntity {
     pub base: BaseContainerState,
     items: [InventoryItemStack; BREWING_CONTAINER_SIZE],

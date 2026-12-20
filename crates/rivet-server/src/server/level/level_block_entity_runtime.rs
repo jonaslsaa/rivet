@@ -11,6 +11,9 @@ use std::{collections::HashMap, sync::Weak};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NativeTickerKind {
+    Furnace,
+    BrewingStand,
+    Hopper,
     Beehive,
     Spawner,
     CreakingHeart,
@@ -28,17 +31,19 @@ pub enum BlockEntityTickerError {
 /// require_ticker_body must not accept a stub or an unavailable entity/event
 /// authority merely because a wrapper can be allocated.
 pub trait BlockEntityTickerBackend {
+    // Borrow the list only between callbacks. A ticker may re-enter
+    // Level.setBlock and rebind its own wrapper or append pending tickers.
+    fn runtime(&mut self) -> &mut LevelBlockEntityRuntime;
     fn live_entity(&self, pos: BlockPos) -> Option<&NativeBlockEntity>;
     fn live_entity_mut(&mut self, pos: BlockPos) -> Option<&mut NativeBlockEntity>;
     fn current_state(&self, pos: BlockPos) -> Result<BlockState, BlockEntityTickerError>;
     fn on_block_entity_added(&mut self, pos: BlockPos) -> Result<(), BlockEntityTickerError>;
     fn require_ticker_body(&self, kind: NativeTickerKind) -> Result<(), BlockEntityTickerError>;
-    fn should_tick_blocks_at(&self, pos: BlockPos) -> bool;
+    fn should_tick_blocks_at(&self, pos: BlockPos) -> Result<bool, BlockEntityTickerError>;
     /// World border, actual BLOCK_TICKING status and areEntitiesLoaded.
     fn is_ticking(&self, pos: BlockPos) -> bool;
     fn tick_body(
         &mut self,
-        runtime: &mut LevelBlockEntityRuntime,
         pos: BlockPos,
         kind: NativeTickerKind,
     ) -> Result<(), BlockEntityTickerError>;
@@ -51,7 +56,7 @@ pub trait BlockEntityTickerBackend {
     fn mid_tick_tasks(&mut self) -> Result<(), BlockEntityTickerError>;
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct BoundTicker {
     pos: BlockPos,
     identity: Weak<()>,
@@ -76,10 +81,9 @@ impl LevelBlockEntityRuntime {
     }
 
     /// Caller supplies the actual live-map iteration order. Pending positions
-    /// are never enumerated or promoted. The four native families have no
+    /// are never enumerated or promoted. The native families here have no
     /// EntityBlock game-event listener; the debug registration hook is real.
     pub fn register_existing_live(
-        &mut self,
         backend: &mut impl BlockEntityTickerBackend,
         positions: impl IntoIterator<Item = BlockPos>,
         ticking_enabled: bool,
@@ -91,14 +95,13 @@ impl LevelBlockEntityRuntime {
             };
             entity.associate_level();
             backend.on_block_entity_added(pos)?;
-            self.update_ticker(backend, pos, ticking_enabled, chunk_in_level)?;
+            Self::update_ticker(backend, pos, ticking_enabled, chunk_in_level)?;
         }
         Ok(())
     }
 
     pub fn update_ticker(
-        &mut self,
-        backend: &impl BlockEntityTickerBackend,
+        backend: &mut impl BlockEntityTickerBackend,
         pos: BlockPos,
         ticking_enabled: bool,
         chunk_in_level: bool,
@@ -111,7 +114,7 @@ impl LevelBlockEntityRuntime {
             return Ok(());
         };
         let Some(kind) = server_ticker(entity) else {
-            self.remove_ticker(pos);
+            backend.runtime().remove_ticker(pos);
             return Ok(());
         };
         backend.require_ticker_body(kind)?;
@@ -120,6 +123,12 @@ impl LevelBlockEntityRuntime {
             identity: entity.ticker_identity(),
             kind,
         };
+        backend.runtime().bind_ticker(binding, chunk_in_level);
+        Ok(())
+    }
+
+    fn bind_ticker(&mut self, binding: BoundTicker, chunk_in_level: bool) {
+        let pos = binding.pos;
         if let Some(&id) = self.by_position.get(&pos) {
             self.wrappers[id] = Some(binding);
         } else if chunk_in_level {
@@ -138,7 +147,6 @@ impl LevelBlockEntityRuntime {
                 self.active.push(id)
             }
         }
-        Ok(())
     }
 
     pub fn remove_ticker(&mut self, pos: BlockPos) {
@@ -161,16 +169,16 @@ impl LevelBlockEntityRuntime {
     }
 
     pub fn tick(
-        &mut self,
         backend: &mut impl BlockEntityTickerBackend,
         runs_normally: bool,
     ) -> Result<(), BlockEntityTickerError> {
-        self.ticking = true;
-        self.active.append(&mut self.pending);
+        let runtime = backend.runtime();
+        runtime.ticking = true;
+        runtime.active.append(&mut runtime.pending);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.tick_inner(backend, runs_normally)
+            Self::tick_inner(backend, runs_normally)
         }));
-        self.ticking = false;
+        backend.runtime().ticking = false;
         match result {
             Ok(result) => result,
             Err(panic) => std::panic::resume_unwind(panic),
@@ -178,15 +186,15 @@ impl LevelBlockEntityRuntime {
     }
 
     fn tick_inner(
-        &mut self,
         backend: &mut impl BlockEntityTickerBackend,
         runs_normally: bool,
     ) -> Result<(), BlockEntityTickerError> {
         let mut remove = Vec::new();
         let mut ticked = 0usize;
-        for index in 0..self.active.len() {
-            let id = self.active[index];
-            let Some(bound) = self.wrappers[id].as_ref() else {
+        for index in 0..backend.runtime().active.len() {
+            let runtime = backend.runtime();
+            let id = runtime.active[index];
+            let Some(bound) = runtime.wrappers[id].clone() else {
                 remove.push(id);
                 continue;
             };
@@ -200,17 +208,17 @@ impl LevelBlockEntityRuntime {
                 remove.push(id);
                 continue;
             }
-            if !runs_normally || !backend.should_tick_blocks_at(pos) {
+            if !runs_normally || !backend.should_tick_blocks_at(pos)? {
                 continue;
             }
             if entity.is_some_and(NativeBlockEntity::has_level) && backend.is_ticking(pos) {
                 let state = backend.current_state(pos)?;
-                if !valid_state(kind, state) {
+                if !entity.is_some_and(|entity| entity.is_valid_block_state(state)) {
                     backend.remove_block_entity(pos)?;
-                    self.remove_ticker(pos);
+                    backend.runtime().remove_ticker(pos);
                 } else {
                     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        backend.tick_body(self, pos, kind)
+                        backend.tick_body(pos, kind)
                     }));
                     let failure = match result {
                         Ok(Ok(())) => None,
@@ -229,7 +237,7 @@ impl LevelBlockEntityRuntime {
                     if let Some(message) = failure {
                         backend.report_tick_exception(pos, &message)?;
                         backend.remove_block_entity(pos)?;
-                        self.remove_ticker(pos);
+                        backend.runtime().remove_ticker(pos);
                     }
                 }
             }
@@ -238,14 +246,15 @@ impl LevelBlockEntityRuntime {
                 backend.mid_tick_tasks()?;
             }
         }
-        self.active.retain(|id| !remove.contains(id));
+        let runtime = backend.runtime();
+        runtime.active.retain(|id| !remove.contains(id));
         for id in remove {
-            if let Some(bound) = self.wrappers[id].take()
-                && self.by_position.get(&bound.pos) == Some(&id)
+            if let Some(bound) = runtime.wrappers[id].take()
+                && runtime.by_position.get(&bound.pos) == Some(&id)
             {
-                self.by_position.remove(&bound.pos);
+                runtime.by_position.remove(&bound.pos);
             }
-            self.free_wrappers.push(id);
+            runtime.free_wrappers.push(id);
         }
         Ok(())
     }
@@ -255,6 +264,9 @@ pub fn server_ticker(entity: &NativeBlockEntity) -> Option<NativeTickerKind> {
     use rivet_registry::block_state_properties::{BlockStateProperties, CreakingHeartState};
     match entity.data() {
         NativeBlockEntityData::Chest(_) => None,
+        NativeBlockEntityData::Furnace(_) => Some(NativeTickerKind::Furnace),
+        NativeBlockEntityData::BrewingStand(_) => Some(NativeTickerKind::BrewingStand),
+        NativeBlockEntityData::Hopper(_) => Some(NativeTickerKind::Hopper),
         NativeBlockEntityData::Spawner(_) => Some(NativeTickerKind::Spawner),
         NativeBlockEntityData::Beehive(_) => Some(NativeTickerKind::Beehive),
         NativeBlockEntityData::CreakingHeart(_) => (entity
@@ -262,17 +274,6 @@ pub fn server_ticker(entity: &NativeBlockEntity) -> Option<NativeTickerKind> {
             .get_value(BlockStateProperties::CREAKING_HEART_STATE)
             != Some(CreakingHeartState::Uprooted.into()))
         .then_some(NativeTickerKind::CreakingHeart),
-    }
-}
-
-fn valid_state(kind: NativeTickerKind, state: BlockState) -> bool {
-    match kind {
-        NativeTickerKind::Beehive => matches!(
-            state.block().name(),
-            "minecraft:beehive" | "minecraft:bee_nest"
-        ),
-        NativeTickerKind::Spawner => state.block().name() == "minecraft:spawner",
-        NativeTickerKind::CreakingHeart => state.block().name() == "minecraft:creaking_heart",
     }
 }
 
@@ -395,6 +396,7 @@ mod tests {
 
     #[derive(Default)]
     struct Backend {
+        runtime: LevelBlockEntityRuntime,
         entities: HashMap<BlockPos, NativeBlockEntity>,
         states: HashMap<BlockPos, BlockState>,
         trace: Vec<String>,
@@ -413,6 +415,9 @@ mod tests {
         }
     }
     impl BlockEntityTickerBackend for Backend {
+        fn runtime(&mut self) -> &mut LevelBlockEntityRuntime {
+            &mut self.runtime
+        }
         fn live_entity(&self, pos: BlockPos) -> Option<&NativeBlockEntity> {
             self.entities.get(&pos)
         }
@@ -435,16 +440,15 @@ mod tests {
                 Err(BlockEntityTickerError::Unavailable(format!("{kind:?}")))
             }
         }
-        fn should_tick_blocks_at(&self, _: BlockPos) -> bool {
+        fn should_tick_blocks_at(&self, _: BlockPos) -> Result<bool, BlockEntityTickerError> {
             assert!(!self.panic_gate, "fixture gate failure");
-            true
+            Ok(true)
         }
         fn is_ticking(&self, _: BlockPos) -> bool {
             self.inner_gate
         }
         fn tick_body(
             &mut self,
-            runtime: &mut LevelBlockEntityRuntime,
             pos: BlockPos,
             _: NativeTickerKind,
         ) -> Result<(), BlockEntityTickerError> {
@@ -461,8 +465,8 @@ mod tests {
                     self.a_rebound = true;
                     let b = BlockPos::new(1, 64, 0);
                     self.insert_hive(b);
-                    runtime.update_ticker(self, b, true, true)?;
-                    runtime.update_ticker(self, pos, true, true)?;
+                    LevelBlockEntityRuntime::update_ticker(self, b, true, true)?;
+                    LevelBlockEntityRuntime::update_ticker(self, pos, true, true)?;
                 }
             } else {
                 self.trace.push("B".into());
@@ -495,27 +499,25 @@ mod tests {
             ..Backend::default()
         };
         backend.insert_hive(BlockPos::ZERO);
-        let mut runtime = LevelBlockEntityRuntime::new();
-        runtime
-            .register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
+        LevelBlockEntityRuntime::register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
             .unwrap();
-        runtime.tick(&mut backend, true).unwrap();
+        LevelBlockEntityRuntime::tick(&mut backend, true).unwrap();
         backend.trace.push("after1".into());
-        assert_eq!(runtime.pending_count(), 1);
-        runtime.tick(&mut backend, true).unwrap();
+        assert_eq!(backend.runtime.pending_count(), 1);
+        LevelBlockEntityRuntime::tick(&mut backend, true).unwrap();
         backend.trace.push("after2".into());
-        runtime.tick(&mut backend, false).unwrap();
+        LevelBlockEntityRuntime::tick(&mut backend, false).unwrap();
         backend.trace.push("frozen".into());
-        runtime.remove_ticker(BlockPos::ZERO);
-        runtime.tick(&mut backend, true).unwrap();
+        backend.runtime.remove_ticker(BlockPos::ZERO);
+        LevelBlockEntityRuntime::tick(&mut backend, true).unwrap();
         backend.trace.push("after_remove".into());
         let c = BlockPos::new(2, 64, 0);
         backend.insert_hive(c);
-        runtime.update_ticker(&backend, c, false, true).unwrap();
-        runtime.tick(&mut backend, true).unwrap();
+        LevelBlockEntityRuntime::update_ticker(&mut backend, c, false, true).unwrap();
+        LevelBlockEntityRuntime::tick(&mut backend, true).unwrap();
         let row = fixture().find(|row| row["kind"] == "lifecycle").unwrap();
         assert_eq!(serde_json::to_value(&backend.trace).unwrap(), row["trace"]);
-        assert_eq!(runtime.registered_count(), 1);
+        assert_eq!(backend.runtime.registered_count(), 1);
     }
 
     #[test]
@@ -526,20 +528,18 @@ mod tests {
             ..Backend::default()
         };
         backend.insert_hive(BlockPos::ZERO);
-        let mut runtime = LevelBlockEntityRuntime::new();
-        runtime
-            .register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
+        LevelBlockEntityRuntime::register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
             .unwrap();
-        runtime.tick(&mut backend, true).unwrap();
+        LevelBlockEntityRuntime::tick(&mut backend, true).unwrap();
         assert_eq!(backend.trace, ["exception", "removed"]);
-        assert_eq!(runtime.registered_count(), 0);
+        assert_eq!(backend.runtime.registered_count(), 0);
         let entity = NativeBlockEntity::fresh(BlockPos::ZERO, state("minecraft:spawner")).unwrap();
         backend.entities.insert(BlockPos::ZERO, entity);
         assert!(matches!(
-            runtime.register_existing_live(&mut backend, [BlockPos::ZERO], true, true),
+            LevelBlockEntityRuntime::register_existing_live(&mut backend, [BlockPos::ZERO], true, true),
             Err(BlockEntityTickerError::Unavailable(_))
         ));
-        assert_eq!(runtime.registered_count(), 0);
+        assert_eq!(backend.runtime.registered_count(), 0);
     }
 
     #[test]
@@ -550,19 +550,17 @@ mod tests {
             ..Backend::default()
         };
         backend.insert_hive(BlockPos::ZERO);
-        let mut runtime = LevelBlockEntityRuntime::new();
-        runtime
-            .register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
+        LevelBlockEntityRuntime::register_existing_live(&mut backend, [BlockPos::ZERO], true, true)
             .unwrap();
         assert!(
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-                || runtime.tick(&mut backend, true)
+                || LevelBlockEntityRuntime::tick(&mut backend, true)
             ))
             .is_err()
         );
         let other = BlockPos::new(1, 64, 0);
         backend.insert_hive(other);
-        runtime.update_ticker(&backend, other, true, true).unwrap();
-        assert_eq!(runtime.pending_count(), 0);
+        LevelBlockEntityRuntime::update_ticker(&mut backend, other, true, true).unwrap();
+        assert_eq!(backend.runtime.pending_count(), 0);
     }
 }

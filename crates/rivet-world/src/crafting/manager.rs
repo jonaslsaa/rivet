@@ -304,6 +304,30 @@ impl Default for RecipeManager {
 }
 
 impl RecipeManager {
+    /// Built-in smelting, blasting and smoking recipes for the server's furnaces.
+    /// `tools/rivet-codegen/scripts/extract_furnace_recipes.py` extracts the
+    /// pinned resource documents. Resolve tags against the same item registry
+    /// as other recipes, in resource location order.
+    pub fn vanilla_furnace_recipes() -> Self {
+        let documents: BTreeMap<String, serde_json::Value> =
+            serde_json::from_str(include_str!("furnace_recipes.json"))
+                .expect("generated furnace recipes");
+        let resolve = |tag: &Identifier| {
+            rivet_registry::generated::tags::ITEM_TAG_BY_NAME
+                .get(tag.to_string().as_str())
+                .expect("generated furnace ingredient tag")
+                .iter()
+                .map(|name| ItemId::from_name(name).expect("generated tag member"))
+                .collect()
+        };
+        Self::from_recipes(documents.into_iter().map(|(id, document)| {
+            let value = super::parse_recipe_json(&document, &resolve)
+                .unwrap_or_else(|error| panic!("invalid generated recipe {id}: {error}"));
+            RecipeHolder::new(super::recipe_key(Identifier::parse(&id)), value)
+        }))
+        .expect("unique generated furnace recipes")
+    }
+
     pub fn new() -> Self {
         Self {
             instance_id: next_manager_instance_id(),

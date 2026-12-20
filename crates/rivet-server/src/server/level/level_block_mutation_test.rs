@@ -1,16 +1,14 @@
 use super::*;
 use crate::server::{
     level::{
-        chunk_map::ChunkMap,
         generated_world::OverworldGenerator,
-        level_block_entity_runtime::{LevelBlockEntityRuntime, NativeTickerKind},
+        level_block_entity_runtime::NativeTickerKind,
         level_chunk::LevelChunk,
         server_level::ServerLevelConfig,
     },
     lighting::LiveLightRuntime,
 };
 use rivet_registry::generated::block_states::StateId;
-use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::{chunk::status::ChunkStatus, level::height_accessor::create};
 use serde_json::{Value, json};
 
@@ -33,9 +31,7 @@ impl BlockEntityWorldServices for Services {
     }
     fn tick_body(
         &mut self,
-        _: &mut LevelBlockEntityRuntime,
-        _: &mut ChunkMap,
-        _: &mut ThreadUnsafeRandom,
+        _: &mut ServerLevel,
         _: BlockPos,
         _: NativeTickerKind,
     ) -> Result<(), BlockEntityTickerError> {

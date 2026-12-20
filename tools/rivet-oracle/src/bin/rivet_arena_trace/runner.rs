@@ -40,7 +40,7 @@ use rivet_registry::{
 use rivet_server::server::level::{
     ServerLevel,
     level_block_entity_runtime::{
-        BlockEntityTickerError, LevelBlockEntityRuntime, NativeTickerKind,
+        BlockEntityTickerError, NativeTickerKind,
     },
     level_chunk::LevelChunk,
     level_clock_runtime::LevelClockRuntime,
@@ -52,11 +52,11 @@ use rivet_server::server::level::{
     world_events::NativeWorldEventHost,
     world_runtime_settings::WorldRuntimeSettings,
 };
-use rivet_server::server::{level::ChunkMap, lighting::LiveLightRuntime};
+use rivet_server::server::{level::full_chunk_status::{FullChunkStatus, FullChunkStatusBinding}, lighting::LiveLightRuntime};
 use rivet_util::{
     RandomSource,
     mth::Uuid,
-    random::{ThreadUnsafeRandom, random_support::mix_stafford13},
+    random::random_support::mix_stafford13,
 };
 use rivet_world::{
     block::Block,
@@ -361,18 +361,15 @@ impl BlockEntityWorldServices for ArenaEffects {
         Ok(())
     }
     fn require_ticker_body(&self, kind: NativeTickerKind) -> Result<(), BlockEntityTickerError> {
-        // The trait forbids accepting a ticker whose body cannot execute: the
-        // runner wires no tick-body world (entity construction, collision,
-        // events) for any native family yet.
+        // NativeWorldServices runs its own bodies. Refuse every family that
+        // still requires an external entity or event executor.
         be_refuse(format_args!(
             "{kind:?} tick-body world (entity construction, collision, events) is not wired"
         ))
     }
     fn tick_body(
         &mut self,
-        _: &mut LevelBlockEntityRuntime,
-        _: &mut ChunkMap,
-        _: &mut ThreadUnsafeRandom,
+        _: &mut ServerLevel,
         _: BlockPos,
         kind: NativeTickerKind,
     ) -> Result<(), BlockEntityTickerError> {
@@ -394,6 +391,19 @@ impl BlockEntityWorldServices for ArenaEffects {
 }
 
 impl NativeWorldEffects for ArenaEffects {
+    fn local_level_event(&mut self, _: &ServerLevel, _: i32, _: BlockPos, _: i32) -> Result<(), BlockEntityTickerError> {
+        // ServerLevel.levelEvent broadcasts to nearby players. There are
+        // no player connections in the arena world.
+        Ok(())
+    }
+    fn drop_container_item(
+        &mut self,
+        _: &mut ServerLevel,
+        pos: BlockPos,
+        _: rivet_world::inventory::InventoryItemStack,
+    ) -> Result<(), BlockEntityTickerError> {
+        be_refuse(format_args!("container item entity drop at {pos:?}"))
+    }
     fn external_block_effect(
         &mut self,
         _: &mut ServerLevel,
@@ -485,11 +495,22 @@ type Services = NativeWorldServices<ArenaEffects>;
 fn build_world(
     header: &ArenaHeader,
     world_defaults: &str,
+    root: &std::path::Path,
 ) -> Result<(ServerLevel, Services), String> {
-    let mut level = ServerLevel::new_region_backed(ServerLevelConfig {
+    let config = ServerLevelConfig {
         missing_chunk_policy: MissingChunkPolicy::RequireLoaded,
         ..ServerLevelConfig::default()
-    });
+    };
+    let access = rivet_world::data::worldgen::worldgen_bootstraps::build_worldgen_registries();
+    #[cfg(unix)]
+    let mut level = {
+        use rivet_server::server::level::level_storage_access::LevelStorageAccess;
+        let storage = LevelStorageAccess::open(root).map_err(|e| format!("level storage: {e}"))?;
+        ServerLevel::new_region_backed_with_poi(config, Arc::new(storage), access.clone(), false)
+            .map_err(|e| format!("POI storage: {e}"))?
+    };
+    #[cfg(not(unix))]
+    let mut level = ServerLevel::new_region_backed(config);
     level.install_world_uuid(WORLD_UUID);
     level.install_world_time(LevelWorldTime::new(true));
     let overworld = Identifier::with_default_namespace("overworld");
@@ -498,7 +519,7 @@ fn build_world(
     );
     let mut environment =
         rivet_server::server::level::generation_environment::GenerationEnvironment::load(
-            std::path::Path::new("/nonexistent-arena-world"),
+            root,
             &overworld,
             &rivet_world::flag::feature_flags::vanilla_set(),
             0,
@@ -512,14 +533,14 @@ fn build_world(
         .map_err(|e| format!("runtime settings: {e:?}"))?;
     let water_over_lava_flow_speed = settings.water_over_lava_flow_speed;
     level
-        .install_runtime_settings(
-            rivet_world::data::worldgen::worldgen_bootstraps::build_worldgen_registries(),
-            settings,
-        )
+        .install_runtime_settings(access, settings)
         .map_err(|e| format!("runtime settings install: {e:?}"))?;
     level.install_live_light(LiveLightRuntime::new(create(-64, 384), true, true));
     for pos in header.chunks() {
         let mut chunk = LevelChunk::new(pos);
+        // ArenaTraceProbe force-loads this entire set and waits for
+        // shouldTickBlocksAt and areEntitiesLoaded before placement.
+        chunk.bind_full_status(FullChunkStatusBinding::new(FullChunkStatus::BlockTicking));
         chunk.set_loaded(true);
         level
             .install_loaded_chunk(chunk)
@@ -858,7 +879,8 @@ pub fn run(
             header.opt_in
         ));
     }
-    let (level, services) = build_world(header, world_defaults)?;
+    let root = tempfile::tempdir().map_err(|e| format!("arena world: {e}"))?;
+    let (level, services) = build_world(header, world_defaults, root.path())?;
     let mut runner = Runner {
         header,
         exclusions,

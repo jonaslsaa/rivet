@@ -8,7 +8,7 @@ use crate::server::level::{
 };
 use rivet_registry::{
     block_state::BlockState,
-    core::{BlockPos, ChunkPos, Direction},
+    core::{BlockPos, ChunkPos, Direction, Plane},
     fluid_id::FluidId,
 };
 use rivet_world::{
@@ -395,6 +395,9 @@ pub fn dispatch_live_block_effect<S: LiveNeighborServices>(
                 )));
             }
         }
+        LiveBlockEffect::OutputSignal { pos, state } => {
+            level.update_neighbor_for_output_signal(pos, Block::new(state.block()), services)?;
+        }
         LiveBlockEffect::Neighbors { pos, old } => {
             if services.redstone_experiments_enabled() {
                 return Err(unavailable(
@@ -450,6 +453,36 @@ pub fn dispatch_live_block_effect<S: LiveNeighborServices>(
 }
 
 impl ServerLevel {
+    /// Level.updateNeighbourForOutputSignal. The second lookup is only
+    /// reached through a conductor and is not guarded by hasChunkAt.
+    fn update_neighbor_for_output_signal<S: LiveNeighborServices>(
+        &mut self,
+        pos: BlockPos,
+        source: Block,
+        services: &mut S,
+    ) -> Result<()> {
+        for direction in Plane::Horizontal.faces() {
+            let mut target = pos.relative(direction);
+            if self.chunk_map().get_chunk(ChunkPos::containing(&target)).is_none() {
+                continue;
+            }
+            let mut state = read(self, target)?;
+            if state.block().name() != "minecraft:comparator" {
+                if !state.static_redstone_conductor().ok_or_else(|| {
+                    unavailable(format!("dynamic redstone conductor at {target:?}"))
+                })? {
+                    continue;
+                }
+                target = target.relative(direction);
+                state = read(self, target)?;
+            }
+            if state.block().name() == "minecraft:comparator" {
+                self.neighbor_changed_state_live(target, state, source, false, services)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn neighbor_changed_live<S: LiveNeighborServices>(
         &mut self,
         pos: BlockPos,

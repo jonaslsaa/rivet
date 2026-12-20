@@ -1,6 +1,5 @@
 use super::*;
 use crate::server::level::{
-    chunk_map::ChunkMap,
     entity_construction::{EntityConstructionRuntime, StructureMinecartFactory},
     entity_id_allocator::{EntityIdAllocator, EntityIdOccupancy},
     entity_lookup::EntityLookupError,
@@ -11,14 +10,13 @@ use crate::server::level::{
     generated_chunk_owner::GenerationReadiness,
     generated_world::OverworldGenerator,
     generation_creature_runtime::WorldGenerationCreatureFactory,
-    level_block_entity_runtime::{LevelBlockEntityRuntime, NativeTickerKind},
+    level_block_entity_runtime::NativeTickerKind,
     level_storage_access::LevelStorageAccess,
     server_level::{MissingChunkPolicy, ServerLevelConfig},
     world_runtime_settings::WorldRuntimeSettings,
 };
 use rivet_nbt::tag_parser::parse_compound_fully;
 use rivet_registry::core::BlockPos;
-use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::{
     block::Block, block_entity::NativeBlockEntity, chunk::status::ChunkStatus,
     entity::loaded_entity::NativeLoadedEntity, flag::feature_flags,
@@ -106,9 +104,7 @@ impl BlockEntityWorldServices for Services {
     }
     fn tick_body(
         &mut self,
-        _: &mut LevelBlockEntityRuntime,
-        _: &mut ChunkMap,
-        _: &mut ThreadUnsafeRandom,
+        _: &mut ServerLevel,
         _: BlockPos,
         _: NativeTickerKind,
     ) -> Result<(), BlockEntityTickerError> {

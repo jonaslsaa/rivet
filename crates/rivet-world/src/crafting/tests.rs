@@ -20,6 +20,53 @@ fn key(path: &str) -> RecipeKey {
     recipe_key(Identifier::with_default_namespace(path))
 }
 
+/// Replay Paper's Recipe.matches / assemble answers against the actual
+/// built-in manager, including the tag and alternate-ingredient cases.
+#[test]
+fn vanilla_furnace_recipes_match_paper() {
+    use serde_json::Value;
+    let manager = RecipeManager::vanilla_furnace_recipes();
+    assert_eq!(manager.recipes().len(), 107);
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tools/rivet-reference-oracle/fixtures/ops");
+    let cases = std::fs::read_to_string(fixtures.join("corpus/recipe.match.jsonl")).unwrap();
+    let answers = std::fs::read_to_string(fixtures.join("recipe.match.jsonl")).unwrap();
+    let mut checked = 0;
+    for (case, answer) in cases.lines().zip(answers.lines()) {
+        let case: Value = serde_json::from_str(case).unwrap();
+        let id = recipe_key(Identifier::parse(case["recipe"].as_str().unwrap()));
+        let Some(recipe) = manager.by_key(&id) else {
+            continue;
+        };
+        let answer: Value = serde_json::from_str(answer).unwrap();
+        assert_eq!(case["id"], answer["id"]);
+        assert_eq!(answer["ok"], true);
+        let raw = case["input"].as_str().unwrap();
+        let input = SingleRecipeInput::new(match raw.split_once('#') {
+            Some((name, count)) => stack(name, count.parse().unwrap()),
+            None if raw.is_empty() => ItemStack::empty(),
+            None => stack(raw, 1),
+        });
+        let value = &recipe.value;
+        let matched = value.matches_single(&input);
+        assert_eq!(answer["result"]["match"], matched, "{case}");
+        if matched {
+            let result = value.assemble_single(&input).unwrap();
+            let expected = &answer["result"]["result"];
+            assert_eq!(expected["item"], result.item().name(), "{case}");
+            assert_eq!(expected["count"], result.count(), "{case}");
+            let components: BTreeMap<_, _> = result
+                .components()
+                .iter()
+                .map(|(id, value)| (id.to_string(), value))
+                .collect();
+            assert_eq!(expected["components"], json!(components), "{case}");
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 437);
+}
+
 fn empty_tag_resolver(_tag: &Identifier) -> Vec<ItemId> {
     Vec::new()
 }
