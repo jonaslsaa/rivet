@@ -384,8 +384,8 @@ fn run_once(row: &Row, ctx: &Context, dir: &Path) -> Result<Vec<Vec<u8>>, String
             break status;
         }
         if started.elapsed() > ctx.timeout {
-            // End option parsing before the negative process group ID.
-            // Otherwise procps kill can signal the test runner's group.
+            // End option parsing so kill treats the negative PID as the
+            // producer's process group (bash and its JVM), even on procps.
             let _ = Command::new("kill")
                 .args(["-KILL", "--", &format!("-{}", child.id())])
                 .status();

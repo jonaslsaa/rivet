@@ -59,7 +59,8 @@ printf '[package]\nname = "rivet-codegen"\nversion = "0.1.0"\nedition = "2024"\n
 cp "$PWD/scripts/gate.sh" "$SANDBOX/scripts/gate.sh"
 cp "$PWD/scripts/with-build-lock.sh" "$SANDBOX/scripts/with-build-lock.sh"
 cp "$PWD/scripts/cargo-target-dir.sh" "$SANDBOX/scripts/cargo-target-dir.sh"
-# The minimal workspace has neither the ledgers nor the Paper sources.
+# The gate reads worldgen row status. This sandbox lacks the ledger generators and Paper sources.
+cp "$PWD/VERIFY.tsv" "$SANDBOX/VERIFY.tsv"
 printf 'exit 0\n' > "$SANDBOX/scripts/ledger_check.sh"
 chmod +x "$SANDBOX/scripts/gate.sh" "$SANDBOX/scripts/with-build-lock.sh" "$SANDBOX/scripts/cargo-target-dir.sh"
 

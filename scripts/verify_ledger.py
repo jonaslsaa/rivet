@@ -1537,6 +1537,10 @@ def validate_structure(text: str) -> list[str]:
             errors.append(f"{r['id']}: negative must be y or n")
         if r["status"] not in STATUSES:
             errors.append(f"{r['id']}: bad status {r['status']}")
+        if r["id"] in ("generated-full", "hash.diff") and r["status"] == "INACTIVE":
+            for field in ("corpus_n", "matched", "mismatched", "unavailable", "last_verified_commit"):
+                if r[field] != "-":
+                    errors.append(f"{r['id']}: INACTIVE with a recorded {field}")
         for k in ("corpus_n", "matched", "mismatched", "unavailable"):
             if r[k] != "-" and not r[k].isdigit():
                 errors.append(f"{r['id']}: {k} must be a count or -")
@@ -1556,8 +1560,11 @@ def validate(text: str) -> list[str]:
         return errors
     excluded = op_excluded_ids()
     unavailable_table = op_unavailable_counts()
+    inactive = {spec["id"] for spec in CURATED if spec.get("seed_status") == "INACTIVE"}
     for line in text.splitlines()[1:]:
         r = dict(zip(COLUMNS, line.split("\t")))
+        if r["status"] == "INACTIVE" and r["id"] not in inactive:
+            errors.append(f"{r['id']}: the generator does not declare this row INACTIVE")
         # An op row's scoreboard count is its executed inputs: every recorded
         # input that no exclusions row takes out and the Rust side did not
         # decline as `unavailable` (not ported). A recorded result that does

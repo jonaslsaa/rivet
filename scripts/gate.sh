@@ -15,7 +15,9 @@
 #   ./scripts/gate.sh --tier nightly       # alias for --nightly
 #
 # Merge runs all workspace checks, D19 monotonicity, the live reference
-# self-test, parity and live ops. Every selected oracle row is mandatory.
+# self-test, parity and live ops. Every selected active row is mandatory.
+# The two pre-FULL comparisons remain opt-in while INACTIVE (§6.1 item 8).
+# Their ledger states appear in the final summary on every tier.
 # Missing Git history, unmapped rows and missing prerequisites are errors.
 # Unclassified paths promote the run to the full gate with --require-oracle.
 # The full gate also runs the oracle steps against the Paper Java oracle, plus the
@@ -155,9 +157,45 @@ GATE_MODE=full
 MERGE_RANGE=""
 MERGE_STEPS=""
 MERGE_PAPER_LINK=""
+GENERATED_FULL_STATUS=MISSING
+HASH_DIFF_STATUS=MISSING
 
 merge_wants() {
   [[ " $MERGE_STEPS " == *" $1 "* ]]
+}
+
+read_worldgen_status() {
+  local states
+  states="$(awk -F '\t' '
+    $1 == "generated-full" { generated = $10 }
+    $1 == "hash.diff" { hash = $10 }
+    END { print (generated ? generated : "MISSING"), (hash ? hash : "MISSING") }
+  ' VERIFY.tsv)"
+  read -r GENERATED_FULL_STATUS HASH_DIFF_STATUS <<< "$states"
+  if [ "$GENERATED_FULL_STATUS" = MISSING ] || [ "$HASH_DIFF_STATUS" = MISSING ]; then
+    echo "ERROR: VERIFY.tsv must declare generated-full and hash.diff" >&2
+    return 1
+  fi
+}
+
+# VERIFICATION §6.1 item 8. Selection still checks the tracked inputs and
+# runs the Paper-only hash checks. Only the two Rivet FULL comparisons can
+# be dormant. Promotion or an explicit opt-in requires the strict run even
+# on a merge whose diff does not touch worldgen.
+require_worldgen_comparisons() {
+  if [ "$GENERATED_FULL_STATUS" != INACTIVE ]; then
+    export RIVET_GENERATED_FULL=1
+  fi
+  if [ -n "${RIVET_GENERATED_FULL:-}" ] && [ "$RIVET_GENERATED_FULL" != 0 ]; then
+    MERGE_STEPS+=" generated"
+  fi
+  if [ "$HASH_DIFF_STATUS" != INACTIVE ] || [ -n "${RIVET_HASH_DIR:-}" ]; then
+    if [ ! -d "${RIVET_HASH_DIR:-}" ]; then
+      echo "ERROR: hash.diff requires RIVET_HASH_DIR pointing at Rivet FULL chunks" >&2
+      return 1
+    fi
+    MERGE_STEPS+=" hash"
+  fi
 }
 
 # ---- per-step wall-time ledger -------------------------------------------------
@@ -244,6 +282,7 @@ gate_on_exit() {
     i=$(( i + 1 ))
   done
   printf '    %8ss  TOTAL (exit %s)\n' "$(gate_fmt_secs "$total")" "$rc"
+  echo "==> VERIFY.tsv worldgen status: generated-full $GENERATED_FULL_STATUS, hash.diff $HASH_DIFF_STATUS"
   if mkdir -p "$tsv_dir" \
     && gate_timing_rows "$rc" "$total" "$failed_step" > "$tsv_dir/gate-timing.tsv.tmp" \
     && mv -f "$tsv_dir/gate-timing.tsv.tmp" "$tsv_dir/gate-timing.tsv"; then
@@ -1211,13 +1250,8 @@ prepare_worktree_paper() {
 }
 
 merge_prereqs() {
-  if merge_wants hash && [ ! -d "${RIVET_HASH_DIR:-}" ]; then
-    echo "ERROR: hash.diff requires RIVET_HASH_DIR pointing at Rivet FULL chunks" >&2
-    return 1
-  fi
   # A merge trigger cannot be cancelled by the full tier's milestone flags.
   if merge_wants arena || merge_wants full; then export RIVET_ARENA_TRACE=1; fi
-  if merge_wants generated; then export RIVET_GENERATED_FULL=1; fi
   if merge_wants generated-world; then export RIVET_GENERATED_WORLD=1; fi
 }
 
@@ -1337,6 +1371,7 @@ main() {
   gate_now_ms
   GATE_T0=$GATE_NOW_MS
   trap gate_on_exit EXIT
+  read_worldgen_status
   if [ "$REQUIRE_ORACLE" = 1 ] && [ "$GATE_MODE" = scoped ]; then
     echo "NOTE: --require-oracle is ignored for crate-scoped gates (oracle steps are skipped)"
   fi
@@ -1366,6 +1401,7 @@ main() {
   # --- oracle prereq pre-check -----------------------------------------------
   if [ "$FULL_GATE" = true ] || [ "$GATE_MODE" = merge ]; then
     step "oracle prereq pre-check"
+    require_worldgen_comparisons
     oracle_prereq_check
   fi
 

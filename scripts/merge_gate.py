@@ -58,8 +58,9 @@ def row_regressions(before: dict, after: dict) -> list[str]:
             errors.append(f"{rid}: row disappeared")
             continue
         new = after[rid]
-        if old["status"] == "PASS" and new["status"] != "PASS":
-            errors.append(f"{rid}: PASS -> {new['status']}")
+        if ((old["status"] == "PASS" and new["status"] != "PASS")
+                or (old["status"] != "INACTIVE" and new["status"] == "INACTIVE")):
+            errors.append(f"{rid}: {old['status']} -> {new['status']}")
         for key in ("corpus_n", "matched", "mismatched"):
             a, b = old[key], new[key]
             # A first measurement is welcome. Losing a measurement hides
@@ -256,6 +257,11 @@ def select(paths: set[str], before: dict, after: dict) -> set[str]:
             continue
         step = runner(row)
         fixtures = row["fixtures"].split(";")
+        if rid == "generated-full":
+            fixtures.extend(f"{fixtures[0]}/{name}" for name in
+                            ("contract.json", "server-normal-full.properties"))
+        if rid in ("hash.paper", "hash.diff"):
+            fixtures.append(f"{fixtures[0]}/manifest.json")
         if step == "fixtures" and rid != "oracle-kind.m0-chunks":
             # The generic oracle discovers each kind by its manifest. A
             # surviving directory with no manifest would disappear silently.
