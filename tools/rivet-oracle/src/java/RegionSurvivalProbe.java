@@ -51,9 +51,9 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 
 /** Paper 26.2 BlockState.canSurvive before placement, with the candidate separate
  * from the fluid-bearing state already at the target. Paper reads real palettes,
- * fluids and support shapes. For mushrooms, exercise both unlit CARVERS chunks
- * and WorldGenRegion -> LevelLightEngine -> Starlight on published LIGHT
- * nibbles. Light propagation and the live chunk scheduler are outside this probe. */
+ * fluids and support shapes. For mushrooms, compare WorldGenRegion and
+ * ServerLevel over the same Starlight nibbles, including invalidated light.
+ * Light propagation and the live chunk scheduler are outside this probe. */
 public final class RegionSurvivalProbe {
     // West and south reads cross chunk boundaries, including a negative x.
     private static final BlockPos POS = new BlockPos(0, 64, 15);
@@ -64,10 +64,29 @@ public final class RegionSurvivalProbe {
     private record Input(BlockState candidate, List<Cell> cells, Light light) {}
     private record Result(int total, String block, int state, int[] pos, List<int[]> cells,
                           Light light, int raw, boolean survives) {}
+    private record LightingInput(ChunkStatus status, boolean correct, boolean hasSky, Light light) {}
+    private record LightingResult(int total, String block, int state, int[] pos, int below,
+                                  String status, boolean light_correct, boolean has_sky, Light light,
+                                  int region_raw, boolean region_survives, int live_raw, boolean live_survives) {}
+
+    // Use Paper's inherited ServerLevel raw brightness, with the same published
+    // chunk and engine as the region. Only storage access is supplied here.
+    private static final class LiveLevel extends ServerLevel {
+        private Region region;
+
+        private LiveLevel() {
+            super(null, null, null, null, null, null, false, 0L, List.of(), false,
+                  null, null, null, null, null, null);
+        }
+
+        @Override public BlockState getBlockState(BlockPos pos) { return region.getBlockState(pos); }
+        @Override public LevelLightEngine getLightEngine() { return region.getLightEngine(); }
+    }
 
     private static final class Region extends WorldGenRegion {
         private Map<ChunkPos, ProtoChunk> chunks;
         private LevelLightEngine engine;
+        private LiveLevel live;
 
         private Region() {
             super(null, null, null, null);
@@ -79,7 +98,7 @@ public final class RegionSurvivalProbe {
             field.set(object, value);
         }
 
-        static Region create(PalettedContainerFactory factory) throws Exception {
+        static Region create(PalettedContainerFactory factory, boolean hasSky) throws Exception {
             // As in BlockEntityLifecycleProbe, bypass the ServerLevel-dependent constructor.
             var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
             field.setAccessible(true);
@@ -99,7 +118,9 @@ public final class RegionSurvivalProbe {
 
             // Starlight reads the last published chunk through ServerLevel.moonrise$getAnyChunkIfLoaded.
             // Give it a read-only lookup for the one chunk whose light the probe queries.
-            var level = (ServerLevel) unsafe.allocateInstance(ServerLevel.class);
+            var level = (LiveLevel) unsafe.allocateInstance(LiveLevel.class);
+            level.region = region;
+            region.live = level;
             set(Level.class, level, "minSectionY", HEIGHT.getMinSectionY());
             set(Level.class, level, "maxSectionY", HEIGHT.getMaxSectionY());
             var scheduler = (ChunkTaskScheduler) unsafe.allocateInstance(ChunkTaskScheduler.class);
@@ -116,7 +137,7 @@ public final class RegionSurvivalProbe {
             region.engine = new LevelLightEngine(new LightChunkGetter() {
                 @Override public ServerLevel getLevel() { return level; }
                 @Override public ProtoChunk getChunkForLighting(int x, int z) { return region.getChunk(x, z); }
-            }, true, true);
+            }, true, hasSky);
             return region;
         }
 
@@ -125,11 +146,22 @@ public final class RegionSurvivalProbe {
             return engine;
         }
 
-        private void publish(SWMRNibbleArray[] nibbles, int value) {
+        private void publish(SWMRNibbleArray[] nibbles, BlockPos pos, int value) {
             var nibble = new SWMRNibbleArray();
-            nibble.set(POS.getX(), POS.getY(), POS.getZ(), value);
+            nibble.set(pos.getX(), pos.getY(), pos.getZ(), value);
             nibble.updateVisible();
-            nibbles[HEIGHT.getSectionIndex(POS.getY()) + 1] = nibble;
+            nibbles[HEIGHT.getSectionIndex(pos.getY()) + 1] = nibble;
+            if (nibble.getVisible(pos.getX(), pos.getY(), pos.getZ()) != value) {
+                throw new AssertionError("Failed to publish light at " + pos);
+            }
+        }
+
+        void publishLight(BlockPos pos, Light light, ChunkStatus status, boolean correct) {
+            var center = getChunk(0, 0);
+            publish(center.starlight$getBlockNibbles(), pos, light.block());
+            publish(center.starlight$getSkyNibbles(), pos, light.sky());
+            center.setPersistedStatus(status);
+            center.setLightCorrect(correct);
         }
 
         Light light(Light light) {
@@ -139,10 +171,7 @@ public final class RegionSurvivalProbe {
                 center.setPersistedStatus(ChunkStatus.CARVERS);
                 return null;
             }
-            publish(center.starlight$getBlockNibbles(), light.block());
-            publish(center.starlight$getSkyNibbles(), light.sky());
-            center.setPersistedStatus(ChunkStatus.LIGHT);
-            center.setLightCorrect(true);
+            publishLight(POS, light, ChunkStatus.LIGHT, true);
             var observed = new Light(getBrightness(LightLayer.BLOCK, POS), getBrightness(LightLayer.SKY, POS));
             if (!observed.equals(light)) throw new AssertionError("Expected light input " + light + ", got " + observed);
             return observed;
@@ -321,13 +350,61 @@ public final class RegionSurvivalProbe {
         }
     }
 
+    private void captureLighting(Region skylit, Region skyless, BufferedWriter out) throws Exception {
+        var pos = new BlockPos(8, 64, 8);
+        var mushrooms = List.of(Blocks.RED_MUSHROOM, Blocks.BROWN_MUSHROOM);
+        var cases = List.of(
+            new LightingInput(ChunkStatus.FULL, false, true, new Light(7, 2)),
+            new LightingInput(ChunkStatus.INITIALIZE_LIGHT, true, true, new Light(7, 2)),
+            new LightingInput(ChunkStatus.LIGHT, true, true, new Light(7, 2)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(7, 2)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(12, 2)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(13, 2)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(7, 12)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(7, 13)),
+            new LightingInput(ChunkStatus.FULL, true, true, new Light(7, 15)),
+            new LightingInput(ChunkStatus.FULL, true, false, new Light(7, 15)),
+            new LightingInput(ChunkStatus.FULL, true, false, new Light(13, 15)),
+            new LightingInput(ChunkStatus.FULL, false, false, new Light(7, 15))
+        );
+        var gson = new Gson();
+        for (var mushroom : mushrooms) {
+            var state = mushroom.defaultBlockState();
+            for (var input : cases) {
+                var region = input.hasSky() ? skylit : skyless;
+                // Install the blocks before publishing light so no relight is scheduled.
+                region.light(null);
+                region.put(pos.below(), stone);
+                region.put(pos, state);
+                region.publishLight(pos, input.light(), input.status(), input.correct());
+                var chunk = region.getChunk(0, 0);
+                var live = region.live;
+                boolean survives = state.canSurvive(live, pos);
+                // LevelChunk.postProcessGeneration uses this same neighbor traversal.
+                var updated = Block.updateFromNeighbourShapes(state, live, pos);
+                if (updated != (survives ? state : air)) {
+                    throw new AssertionError("Unexpected mushroom shape update for " + input);
+                }
+                var result = new LightingResult(cases.size() * mushrooms.size(),
+                    BuiltInRegistries.BLOCK.getKey(mushroom).toString(), Block.getId(state),
+                    new int[] {pos.getX(), pos.getY(), pos.getZ()}, Block.getId(region.getBlockState(pos.below())),
+                    chunk.getPersistedStatus().getName(), chunk.isLightCorrect(), input.hasSky(), input.light(),
+                    region.getRawBrightness(pos, 0), state.canSurvive(region, pos),
+                    live.getRawBrightness(pos, 0), survives);
+                out.write(gson.toJson(result));
+                out.write('\n');
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         var packs = ServerPacksSource.createVanillaTrustedRepository();
         MinecraftServer.configurePackRepository(packs, WorldDataConfiguration.DEFAULT, true, false);
         try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, packs.openAllSelected());
-             var out = Files.newBufferedWriter(Path.of(args[0]))) {
+             var out = Files.newBufferedWriter(Path.of(args[0]));
+             var lighting = Files.newBufferedWriter(Path.of(args[1]))) {
             var layers = RegistryLayer.createRegistryAccess();
             var tags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC));
             var lookups = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(RegistryLayer.WORLDGEN), tags);
@@ -335,7 +412,11 @@ public final class RegionSurvivalProbe {
                 RegistryDataLoader.WORLDGEN_REGISTRIES, Runnable::run).join();
             tags.forEach(pending -> pending.apply());
             var access = layers.replaceFrom(RegistryLayer.WORLDGEN, worldgen).compositeAccess().freeze();
-            new RegionSurvivalProbe().capture(Region.create(PalettedContainerFactory.create(access)), out);
+            var factory = PalettedContainerFactory.create(access);
+            var region = Region.create(factory, true);
+            var probe = new RegionSurvivalProbe();
+            probe.capture(region, out);
+            probe.captureLighting(region, Region.create(factory, false), lighting);
         }
     }
 }

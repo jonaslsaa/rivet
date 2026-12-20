@@ -30,12 +30,12 @@ done < "$stage/libraries"
 
 "${java_home:+$java_home/bin/}javac" -cp "$classpath" -d "$stage" "$source_file"
 "${java_home:+$java_home/bin/}java" --enable-native-access=ALL-UNNAMED -cp "$stage:$classpath" \
-    RegionSurvivalProbe "$stage/cases.jsonl"
+    RegionSurvivalProbe "$stage/cases.jsonl" "$stage/lighting.jsonl"
 
 source "$root/scripts/write_fixture_manifest.sh"
 probe_sha="$(shasum -a 256 "$source_file" | awk '{print $1}')"
 write_fixture_manifest "$stage" "region-survival" "26.2-DEV-main@${revision:0:7}" \
     "BlockState.canSurvive on Paper $revision via RegionSurvivalProbe.java (SHA-256 $probe_sha)" \
-    "$stage/cases.jsonl"
+    "$stage/cases.jsonl" "$stage/lighting.jsonl"
 mkdir -p "$out"
-mv "$stage/cases.jsonl" "$stage/manifest.json" "$out/"
+mv "$stage/cases.jsonl" "$stage/lighting.jsonl" "$stage/manifest.json" "$out/"

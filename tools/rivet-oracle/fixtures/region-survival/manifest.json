@@ -2,12 +2,17 @@
   "format": 1,
   "paper": "26.2-DEV-main@0a99345",
   "kind": "region-survival",
-  "note": "BlockState.canSurvive on Paper 0a993450f129c4942c2a9ed45ba047412b4667cf via RegionSurvivalProbe.java (SHA-256 edd0f7b7724923daf4b728a7c8fafa3591f3d13cc320ea33c4046139b4259286)",
+  "note": "BlockState.canSurvive on Paper 0a993450f129c4942c2a9ed45ba047412b4667cf via RegionSurvivalProbe.java (SHA-256 e6401d2c72d3703dee89efbfdf7c40932b73e12fcde6d2b44f81f07309a5e3c0)",
   "captured": [
     {
       "path": "cases.jsonl",
       "sha256": "c93b3e0a6a0199dba6abd2fb40df14b16cfad870ef04b9e03f7214a3d0efdef2",
       "bytes": 159275
+    },
+    {
+      "path": "lighting.jsonl",
+      "sha256": "2190997215df5efd9954b148a44e012076d1ab52d11bfdb2105837c48fb15ba8",
+      "bytes": 6034
     }
   ]
 }
