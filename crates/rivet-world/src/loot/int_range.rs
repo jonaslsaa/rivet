@@ -93,13 +93,21 @@ impl IntRange {
     /// order (`min` then `max` when both present; only the present bound
     /// otherwise; identity when neither is set).
     pub fn clamp(&self, context: &mut LootContext<'_>, value: i32) -> i32 {
+        self.clamp_with(value, |provider| provider.get_int(context))
+    }
+
+    pub(crate) fn clamp_with(
+        &self,
+        value: i32,
+        mut sample: impl FnMut(&NumberProvider) -> i32,
+    ) -> i32 {
         match (&self.min, &self.max) {
             (None, None) => value,
-            (None, Some(max)) => max.get_int(context).min(value),
-            (Some(min), None) => min.get_int(context).max(value),
+            (None, Some(max)) => sample(max).min(value),
+            (Some(min), None) => sample(min).max(value),
             (Some(min), Some(max)) => {
-                let min_v = min.get_int(context);
-                let max_v = max.get_int(context);
+                let min_v = sample(min);
+                let max_v = sample(max);
                 mth::clamp(value, min_v, max_v)
             }
         }

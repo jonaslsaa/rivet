@@ -25,6 +25,7 @@ use rivet_registry::generated::blocks::BlockId;
 use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use rivet_registry::state_definition::StateDefinition;
 use rivet_registry::world::phys::Vec3;
+use rivet_serialization::{JsonOps, codec};
 use rivet_util::mth;
 use rivet_util::random::RandomSource;
 use serde_json::Value;
@@ -33,9 +34,10 @@ use thiserror::Error;
 use crate::entity::{EntityType, entity_types};
 use crate::item::{
     DataComponentGetter, DataComponentTypeId, DataComponentValue, ItemId, PatchedDataComponentMap,
+    data_result_into,
 };
+use crate::loot::IntRange;
 pub use crate::loot::NumberProvider;
-use crate::loot::java_round_f32;
 pub use predicates::{EntityProperties, LocationCheck, StatePropertiesPredicate};
 
 /// Tool material tiers matching Paper `net.minecraft.world.item.ToolMaterial`.
@@ -1435,7 +1437,7 @@ pub enum LootCondition {
         enchantment: String,
         chances: Vec<f32>,
     },
-    RandomChance(f32),
+    RandomChance(NumberProvider),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -1459,8 +1461,7 @@ pub enum LootFunction {
         conditions: Vec<LootCondition>,
     },
     LimitCount {
-        min: Option<i32>,
-        max: Option<i32>,
+        limit: IntRange,
         conditions: Vec<LootCondition>,
     },
     ExplosionDecay {
@@ -1790,7 +1791,10 @@ fn eval_condition<R: RandomSource>(
             let level = ctx.tool.enchantment_level(enchantment);
             test_table_bonus(random, level, chances)
         }
-        LootCondition::RandomChance(chance) => random.next_float() < *chance,
+        LootCondition::RandomChance(chance) => {
+            let probability = chance.sample_float(random, None);
+            random.next_float() < probability
+        }
     }
 }
 
@@ -1831,19 +1835,10 @@ fn apply_functions<R: RandomSource>(
                     };
                 }
             }
-            LootFunction::LimitCount {
-                min,
-                max,
-                conditions,
-            } => {
+            LootFunction::LimitCount { limit, conditions } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    stack.count = stack.get_count();
-                    if let Some(lo) = min {
-                        stack.count = stack.count.max(*lo);
-                    }
-                    if let Some(hi) = max {
-                        stack.count = stack.count.min(*hi);
-                    }
+                    stack.count =
+                        limit.clamp_with(stack.get_count(), |bound| bound.sample_int(random, None));
                 }
             }
             LootFunction::ExplosionDecay { conditions } => {
@@ -2077,11 +2072,10 @@ fn parse_condition(value: &Value) -> Result<LootCondition, LootTableError> {
             })
         }
         "random_chance" => {
-            let chance =
-                obj.get("chance").and_then(Value::as_f64).ok_or_else(|| {
-                    LootTableError::Schema("random_chance missing 'chance'".into())
-                })? as f32;
-            Ok(LootCondition::RandomChance(chance))
+            let chance = obj
+                .get("chance")
+                .ok_or_else(|| LootTableError::Schema("random_chance missing 'chance'".into()))?;
+            parse_number_provider(chance).map(LootCondition::RandomChance)
         }
         other => Err(LootTableError::Schema(format!(
             "unsupported loot condition '{other}'"
@@ -2243,35 +2237,24 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
             })
         }
         "limit_count" => {
-            let (min, max) = match obj.get("limit") {
-                Some(Value::Number(n)) => {
-                    let v = n
-                        .as_i64()
-                        .or_else(|| n.as_f64().map(|f| java_round_f32(f as f32) as i64))
-                        .ok_or_else(|| {
-                            LootTableError::Schema("limit_count 'limit' number out of range".into())
-                        })? as i32;
-                    (Some(v), Some(v))
-                }
-                Some(Value::Object(l)) => (
-                    l.get("min")
-                        .and_then(Value::as_f64)
-                        .map(|v| java_round_f32(v as f32)),
-                    l.get("max")
-                        .and_then(Value::as_f64)
-                        .map(|v| java_round_f32(v as f32)),
-                ),
-                _ => {
-                    return Err(LootTableError::Schema(
-                        "limit_count missing valid 'limit'".into(),
-                    ));
-                }
+            let value = obj
+                .get("limit")
+                .ok_or_else(|| LootTableError::Schema("limit_count missing 'limit'".into()))?;
+            // IntRange.CODEC uses Codec.INT for the scalar shorthand, while
+            // the min and max fields are independently sampled providers.
+            let limit = if let Some(bounds) = value.as_object() {
+                IntRange::new(
+                    bounds.get("min").map(parse_number_provider).transpose()?,
+                    bounds.get("max").map(parse_number_provider).transpose()?,
+                )
+            } else {
+                let exact = data_result_into(
+                    codec::int_codec::<JsonOps>().parse(&JsonOps::INSTANCE, value),
+                )
+                .map_err(LootTableError::Schema)?;
+                IntRange::exact(exact)
             };
-            Ok(LootFunction::LimitCount {
-                min,
-                max,
-                conditions,
-            })
+            Ok(LootFunction::LimitCount { limit, conditions })
         }
         "explosion_decay" => Ok(LootFunction::ExplosionDecay { conditions }),
         "copy_components" => {
@@ -2392,6 +2375,17 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
             provider("n")?,
             provider("p")?,
         )),
+        "sum" => {
+            let summands = obj
+                .get("summands")
+                .and_then(Value::as_array)
+                .ok_or_else(|| LootTableError::Schema("sum requires a list of summands".into()))?;
+            summands
+                .iter()
+                .map(parse_number_provider)
+                .collect::<Result<_, _>>()
+                .map(NumberProvider::Sum)
+        }
         other => Err(LootTableError::Schema(format!(
             "unsupported number provider '{other}'"
         ))),
@@ -3415,16 +3409,24 @@ mod tests {
     fn unsupported_loot_condition_returns_schema_error() {
         use serde_json::json;
 
-        // location_check itself is supported, including an omitted predicate.
-        // Unknown conditions and unhandled predicates must still fail closed.
+        // Unsupported subpredicates and invalid registry references must not
+        // silently become failed matches (which inversion could turn into drops).
         for (condition, field) in [
             (
                 json!({"condition": "minecraft:unknown_condition"}),
                 "unknown_condition",
             ),
             (
-                json!({"condition": "minecraft:location_check", "predicate": {"unknown_location": {}}}),
-                "unknown_location",
+                json!({"condition": "minecraft:location_check", "predicate": {"light": {}}}),
+                "light",
+            ),
+            (
+                json!({"condition": "minecraft:location_check", "predicate": {"block": {"blocks": "unknown_block"}}}),
+                "unknown_block",
+            ),
+            (
+                json!({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"entity_type": "#unknown_tag"}}),
+                "unknown_tag",
             ),
             (
                 json!({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"unknown_entity": {}}}),

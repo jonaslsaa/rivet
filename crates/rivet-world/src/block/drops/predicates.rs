@@ -3,12 +3,12 @@
 //! `LootItemBlockStatePropertyCondition` reads the original BLOCK_STATE.
 
 use indexmap::IndexMap;
-use rivet_registry::Identifier;
 use rivet_registry::block_state::BlockState;
 use rivet_registry::block_state_property::{Property, PropertyValue};
 use rivet_registry::core::BlockPos;
 use rivet_registry::generated::blocks::BlockId;
-use rivet_registry::generated::tags::ENTITY_TYPE_TAG_BY_NAME;
+use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
+use rivet_registry::generated::tags::{BLOCK_TAG_BY_NAME, ENTITY_TYPE_TAG_BY_NAME};
 use rivet_registry::state_definition::StateDefinition;
 use rivet_serialization::{JsonOps, codec};
 use serde_json::{Map, Value};
@@ -24,9 +24,28 @@ fn object<'a>(value: &'a Value, name: &str) -> Result<&'a Map<String, Value>, Lo
         .ok_or_else(|| LootTableError::Schema(format!("{name} must be an object")))
 }
 
-fn holder_set(value: &Value) -> Result<HolderSetRef, LootTableError> {
-    data_result_into(holder_set_ref_codec::<JsonOps>().parse(&JsonOps::INSTANCE, value))
-        .map_err(LootTableError::Schema)
+/// Bind a homogeneous holder set to the pinned registry at decode time.
+/// A missing key or tag is a codec failure, including inside an inverted condition.
+fn holder_set<T>(
+    value: &Value,
+    resolve: impl Fn(&str) -> Option<T>,
+    tag_members: impl Fn(&str) -> Option<&'static [&'static str]>,
+) -> Result<Vec<T>, LootTableError> {
+    let holders =
+        data_result_into(holder_set_ref_codec::<JsonOps>().parse(&JsonOps::INSTANCE, value))
+            .map_err(LootTableError::Schema)?;
+    let entry = |key: &str| {
+        resolve(key).ok_or_else(|| LootTableError::Schema(format!("unknown registry key '{key}'")))
+    };
+    match holders {
+        HolderSetRef::Direct(ids) => ids.iter().map(|id| entry(&id.to_string())).collect(),
+        HolderSetRef::Tag(tag) => tag_members(&tag.to_string())
+            .ok_or_else(|| LootTableError::Schema(format!("unknown tag '#{tag}'")))?
+            .iter()
+            .copied()
+            .map(entry)
+            .collect(),
+    }
 }
 
 /// A present EntityPredicate (even `{}`) always requires an entity. An
@@ -39,7 +58,7 @@ pub struct EntityProperties {
 
 #[derive(Clone, PartialEq, Debug)]
 struct EntityPredicate {
-    types: Option<HolderSetRef>,
+    types: Option<Vec<u16>>,
 }
 
 impl EntityProperties {
@@ -47,6 +66,7 @@ impl EntityProperties {
         let target = obj
             .get("entity")
             .and_then(Value::as_str)
+            .filter(|name| !name.contains(':'))
             .and_then(LootContextEntityTarget::from_serialized_name)
             .ok_or_else(|| {
                 LootTableError::Schema("entity_properties requires an entity target".into())
@@ -64,9 +84,12 @@ impl EntityProperties {
         };
         // THIS_ENTITY is the only entity parameter in LootContextParamSets.BLOCK.
         self.target == LootContextEntityTarget::This
-            && ctx
-                .this_entity
-                .is_some_and(|entity| predicate.matches(entity.get_key()))
+            && ctx.this_entity.is_some_and(|entity| {
+                predicate
+                    .types
+                    .as_ref()
+                    .is_none_or(|types| types.contains(&entity.id()))
+            })
     }
 }
 
@@ -79,19 +102,13 @@ impl EntityPredicate {
                     "unsupported or duplicate entity predicate '{name}'"
                 )));
             }
-            types = Some(holder_set(value)?);
+            types = Some(holder_set(
+                value,
+                |name| ENTITY_TYPE_BY_NAME.get(name).copied(),
+                |name| ENTITY_TYPE_TAG_BY_NAME.get(name).copied(),
+            )?);
         }
         Ok(Self { types })
-    }
-
-    fn matches(&self, entity: &str) -> bool {
-        match &self.types {
-            None => true,
-            Some(HolderSetRef::Tag(tag)) => ENTITY_TYPE_TAG_BY_NAME
-                .get(tag.to_string().as_str())
-                .is_some_and(|types| types.contains(&entity)),
-            Some(types) => types.contains_direct(&Identifier::parse(entity)),
-        }
     }
 }
 
@@ -129,11 +146,14 @@ impl LocationCheck {
                         }
                     }
                     "block" => check.block = Some(BlockPredicate::parse(value)?),
-                    _ => {
+                    "biomes" | "structures" | "dimension" | "smokey" | "light" | "fluid"
+                    | "can_see_sky" => {
                         return Err(LootTableError::Schema(format!(
                             "unsupported location predicate '{key}'"
                         )));
                     }
+                    // RecordCodecBuilder reads only the named fields.
+                    _ => {}
                 }
             }
         }
@@ -173,10 +193,12 @@ impl Bounds {
                     LootTableError::Schema("expected number for position bound".into())
                 })
             };
-            Ok(Self {
-                min: bounds.get("min").map(number).transpose()?,
-                max: bounds.get("max").map(number).transpose()?,
-            })
+            let min = bounds.get("min").map(number).transpose()?;
+            let max = bounds.get("max").map(number).transpose()?;
+            if min.zip(max).is_some_and(|(lo, hi)| lo > hi) {
+                return Err(LootTableError::Schema("swapped position bounds".into()));
+            }
+            Ok(Self { min, max })
         } else {
             let exact = value.as_f64().ok_or_else(|| {
                 LootTableError::Schema("expected number or range for position".into())
@@ -196,33 +218,38 @@ impl Bounds {
 /// The advancement BlockPredicate, evaluated only at loaded positions.
 #[derive(Clone, PartialEq, Debug)]
 struct BlockPredicate {
-    blocks: Option<HolderSetRef>,
+    blocks: Option<Vec<BlockId>>,
     state: StatePropertiesPredicate,
 }
 
 impl BlockPredicate {
     fn parse(value: &Value) -> Result<Self, LootTableError> {
         let predicate = object(value, "block predicate")?;
-        for key in predicate.keys() {
-            if !matches!(key.as_str(), "blocks" | "state") {
+        for key in ["nbt", "components", "predicates"] {
+            if predicate.contains_key(key) {
                 return Err(LootTableError::Schema(format!(
                     "unsupported block predicate '{key}'"
                 )));
             }
         }
         Ok(Self {
-            blocks: predicate.get("blocks").map(holder_set).transpose()?,
+            blocks: predicate
+                .get("blocks")
+                .map(|value| {
+                    holder_set(value, BlockId::from_name, |name| {
+                        BLOCK_TAG_BY_NAME.get(name).copied()
+                    })
+                })
+                .transpose()?,
             state: StatePropertiesPredicate::parse(predicate.get("state"))?,
         })
     }
 
     fn matches(&self, state: BlockState) -> bool {
-        let matches_block = match &self.blocks {
-            None => true,
-            Some(HolderSetRef::Tag(tag)) => state.is_in_tag(&tag.to_string()),
-            Some(blocks) => blocks.contains_direct(&Identifier::parse(state.block().name())),
-        };
-        matches_block && self.state.matches(state)
+        self.blocks
+            .as_ref()
+            .is_none_or(|blocks| blocks.contains(&state.block()))
+            && self.state.matches(state)
     }
 }
 

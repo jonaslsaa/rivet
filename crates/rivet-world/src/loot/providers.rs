@@ -5,6 +5,7 @@
 //! - `providers/number/ConstantValue.java`
 //! - `providers/number/UniformGenerator.java`
 //! - `providers/number/BinomialDistributionGenerator.java`
+//! - `providers/number/Sum.java`
 //! - `providers/number/ScoreboardValue.java`
 
 use indexmap::IndexSet;
@@ -14,7 +15,9 @@ use rivet_util::random::RandomSource;
 use super::context::{LootContext, LootParams};
 use super::java_round_f32;
 use super::parameters::{ContextKey, LootContextParams};
-use super::validation::{LootContextUser, Validatable, ValidationContext, validate_field};
+use super::validation::{
+    LootContextUser, Validatable, ValidationContext, validate_field, validate_list,
+};
 
 /// Target entity/holder selector for [`NumberProvider::Score`]
 /// (`net.minecraft.world.level.storage.loot.providers.score.ScoreboardNameProvider`).
@@ -67,6 +70,8 @@ pub enum NumberProvider {
         n: Box<NumberProvider>,
         p: Box<NumberProvider>,
     },
+    /// `Sum`: accumulate floats in document order, flooring only the final integer result.
+    Sum(Vec<NumberProvider>),
     /// `ScoreboardValue` (`target`, `score`, `scale`).
     Score {
         target: ScoreTarget,
@@ -154,6 +159,9 @@ impl NumberProvider {
                 mth::next_float(random, min_v, max_v)
             }
             Self::Binomial { .. } => self.sample_int(random, params) as f32,
+            Self::Sum(summands) => summands.iter().fold(0.0_f32, |sum, provider| {
+                sum + provider.sample_float(random, params)
+            }),
             Self::Score {
                 target,
                 score,
@@ -183,7 +191,7 @@ impl NumberProvider {
     }
 
     /// `NumberProvider.getInt(LootContext)` — defaults to Java `Math.round(getFloat(ctx))`,
-    /// overridden by `UniformGenerator` and `BinomialDistributionGenerator` to match Paper.
+    /// overridden by `UniformGenerator`, `BinomialDistributionGenerator` and `Sum`.
     pub fn get_int(&self, context: &mut LootContext<'_>) -> i32 {
         let (params, random) = context.params_and_random();
         self.sample_int(random, Some(params))
@@ -211,6 +219,7 @@ impl NumberProvider {
                 }
                 result
             }
+            Self::Sum(_) => mth::floor(self.sample_float(random, params)),
             Self::Constant(_) | Self::Score { .. } | Self::EnchantmentLevel { .. } => {
                 java_round_f32(self.sample_float(random, params))
             }
@@ -231,6 +240,7 @@ impl Validatable for NumberProvider {
                 validate_field(context, "n", n.as_ref());
                 validate_field(context, "p", p.as_ref());
             }
+            Self::Sum(summands) => validate_list(context, "summands", summands),
         }
     }
 }
@@ -239,7 +249,9 @@ impl LootContextUser for NumberProvider {
     fn referenced_context_params(&self) -> IndexSet<ContextKey> {
         let mut set = IndexSet::new();
         match self {
-            Self::Constant(_) => {}
+            // Sum inherits LootContextUser's empty set and validates each
+            // summand independently in validate().
+            Self::Constant(_) | Self::Sum(_) => {}
             Self::Uniform { min, max } => {
                 set.extend(min.referenced_context_params());
                 set.extend(max.referenced_context_params());
