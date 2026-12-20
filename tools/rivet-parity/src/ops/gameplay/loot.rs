@@ -19,22 +19,27 @@
 //! functions, conditions and entity/level context that are not ported, so those
 //! cells are unported. The block tables run with the oracle's context: the default
 //! state of `block`, a diamond pickaxe, luck 1.0, no explosion radius, no block
-//! entity, over `LegacyRandomSource(seed)` (`RandomSource.create(seed)`). A
-//! stack is answered as `{}` if empty or `{count:N,id:"ID"}` without components;
-//! a stack that carries components answers with them appended so that it can
-//! never equal a component-less golden.
+//! entity, over `LegacyRandomSource(seed)` (`RandomSource.create(seed)`). As in
+//! the Java op, `ItemStack.OPTIONAL_CODEC` encodes empty stacks as `{}` and
+//! non-empty stacks with their component patch relative to the item prototype.
 
-use rivet_registry::generated::blocks::BLOCK_BY_NAME;
-use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use std::collections::BTreeMap;
 use std::fs;
 use std::sync::OnceLock;
 
+use rivet_nbt::nbt_ops::NbtOps;
+use rivet_nbt::string_tag_visitor::StringTagVisitor;
 use rivet_registry::block_state::BlockState;
+use rivet_registry::generated::blocks::BLOCK_BY_NAME;
+use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use rivet_registry::world::phys::Vec3;
+use rivet_serialization::JsonOps;
 use rivet_util::random::LegacyRandomSource;
 use rivet_world::block::drops::{
     BlockDropContext, BlockDropStack, BlockLootTable, ToolKind, ToolStack, ToolTier,
+};
+use rivet_world::item::{
+    DataComponentTypeId, ItemId, ItemStack, decode_component_value, item_stack_optional_codec,
 };
 use serde_json::{Map, Value, json};
 
@@ -92,19 +97,17 @@ fn block_tables() -> &'static BTreeMap<String, Value> {
 }
 
 /// The stack as the oracle's stack codec prints it.
-fn stack_snbt(stack: &BlockDropStack) -> String {
-    // ItemStack.OPTIONAL_CODEC uses ExtraCodecs.optionalEmptyMap.
-    if stack.is_empty() {
-        return "{}".into();
+fn stack_snbt(drop: &BlockDropStack) -> Option<Value> {
+    let mut stack = ItemStack::with_count(ItemId::from_name(&drop.item_id)?, drop.count);
+    for (name, value) in &drop.components {
+        let key = DataComponentTypeId::from_name(name)?;
+        let decoded = decode_component_value(key, &JsonOps::INSTANCE, value);
+        stack.set(key, decoded.result()?.clone());
     }
-    let mut out = format!("{{count:{},id:\"{}\"", stack.count, stack.item_id);
-    if !stack.components.is_empty() {
-        out += &format!(
-            ",components:{}",
-            Value::Object(stack.components.clone().into_iter().collect())
-        );
-    }
-    out + "}"
+    let encoded = item_stack_optional_codec::<NbtOps>().encode_start(&NbtOps::instance(), &stack);
+    Some(Value::String(StringTagVisitor::to_string(
+        encoded.result()?,
+    )))
 }
 
 pub fn loot_roll(request: &Map<String, Value>) -> Outcome {
@@ -138,11 +141,14 @@ pub fn loot_roll(request: &Map<String, Value>) -> Outcome {
     )
     .with_luck(luck as f32);
     let mut random = LegacyRandomSource::new(seed);
-    let items: Vec<Value> = parsed
+    let Some(items) = parsed
         .evaluate(&context, &mut random)
         .iter()
-        .map(|stack| json!(stack_snbt(stack)))
-        .collect();
+        .map(stack_snbt)
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Outcome::Rejected;
+    };
     let mut out = Map::new();
     out.insert("items".into(), Value::Array(items));
     Outcome::Accepted(out)

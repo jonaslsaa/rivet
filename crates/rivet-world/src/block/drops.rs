@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 use rivet_registry::block_state::BlockState;
-use rivet_registry::block_state_property::PropertyValue;
+use rivet_registry::block_state_property::{Property, PropertyValue};
 use rivet_registry::core::{BlockPos, GameType};
 use rivet_registry::generated::blocks::BlockId;
 use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
@@ -31,6 +31,9 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::entity::{EntityType, entity_types};
+use crate::item::{
+    DataComponentGetter, DataComponentTypeId, DataComponentValue, ItemId, PatchedDataComponentMap,
+};
 pub use crate::loot::NumberProvider;
 use crate::loot::java_round_f32;
 pub use predicates::{EntityProperties, LocationCheck, StatePropertiesPredicate};
@@ -531,8 +534,7 @@ pub struct BlockDropStack {
     pub item_id: String,
     /// Raw count. Loot tables can emit an empty stack before `Block.popResource`.
     pub count: i32,
-    /// Item data components (e.g. `minecraft:block_state`, `minecraft:custom_name`,
-    /// `minecraft:container`) populated by `copy_components` / `copy_state` loot functions.
+    /// Component overrides relative to the item's prototype.
     pub components: BTreeMap<String, Value>,
 }
 
@@ -559,6 +561,39 @@ impl BlockDropStack {
     pub fn with_component(mut self, key: impl Into<String>, value: Value) -> Self {
         self.components.insert(normalize_id(&key.into()), value);
         self
+    }
+
+    /// `CopyBlockState.run` calls ItemStack.update: start from the effective
+    /// component, keep its other properties, then store only a non-default patch.
+    fn copy_state(&mut self, state: BlockState, properties: &[Property]) {
+        let key = DataComponentTypeId::BLOCK_STATE;
+        let name = key.name().expect("registered block_state component");
+        let prototype = ItemId::from_name(&self.item_id)
+            .map(ItemId::default_components)
+            .unwrap_or_default();
+        let mut components = PatchedDataComponentMap::new(prototype);
+        if let Some(value) = self.components.remove(name) {
+            components.set(key, DataComponentValue::RawJson(value));
+        }
+        let mut updated = match components.get(key) {
+            Some(DataComponentValue::RawJson(Value::Object(map))) if !self.is_empty() => {
+                map.clone()
+            }
+            _ => serde_json::Map::new(),
+        };
+        for &property in properties {
+            if let Some(value) = state
+                .get_value(property)
+                .and_then(|v| property.value_name(v))
+            {
+                updated.insert(property.name().into(), Value::String(value.into()));
+            }
+        }
+        let value = Value::Object(updated);
+        components.set(key, DataComponentValue::RawJson(value.clone()));
+        if components.has_non_default(key) {
+            self.components.insert(name.into(), value);
+        }
     }
 }
 
@@ -1438,8 +1473,7 @@ pub enum LootFunction {
         conditions: Vec<LootCondition>,
     },
     CopyState {
-        block: String,
-        properties: Vec<String>,
+        properties: Vec<Property>,
         conditions: Vec<LootCondition>,
     },
 }
@@ -1835,27 +1869,11 @@ fn apply_functions<R: RandomSource>(
                 }
             }
             LootFunction::CopyState {
-                block,
                 properties,
                 conditions,
             } => {
-                if all_conditions_pass(conditions, ctx, random)
-                    && block_name_matches(ctx.block_state.block().name(), block)
-                {
-                    let entry = stack
-                        .components
-                        .entry("minecraft:block_state".to_string())
-                        .or_insert_with(|| Value::Object(serde_json::Map::new()));
-                    if !entry.is_object() {
-                        *entry = Value::Object(serde_json::Map::new());
-                    }
-                    if let Some(map) = entry.as_object_mut() {
-                        for prop in properties {
-                            if let Some(val) = block_state_property_value(ctx.block_state, prop) {
-                                map.insert(prop.clone(), Value::String(val));
-                            }
-                        }
-                    }
+                if all_conditions_pass(conditions, ctx, random) {
+                    stack.copy_state(ctx.block_state, properties);
                 }
             }
         }
@@ -2310,22 +2328,29 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
             let block = obj
                 .get("block")
                 .and_then(Value::as_str)
-                .ok_or_else(|| LootTableError::Schema("copy_state missing 'block'".into()))?;
-            let properties = obj
+                .and_then(|id| BlockId::from_name(&normalize_id(id)))
+                .ok_or_else(|| {
+                    LootTableError::Schema("copy_state requires a known block".into())
+                })?;
+            // CopyBlockState.of resolves properties on the declared block and
+            // drops unknown names. A different source block may share them.
+            let definition = StateDefinition::for_block(block);
+            let names = obj
                 .get("properties")
                 .and_then(Value::as_array)
-                .ok_or_else(|| LootTableError::Schema("copy_state missing 'properties'".into()))?
-                .iter()
-                .map(|v| {
-                    v.as_str().map(str::to_string).ok_or_else(|| {
-                        LootTableError::Schema(
-                            "copy_state 'properties' entries must be strings".into(),
-                        )
-                    })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
+                .ok_or_else(|| LootTableError::Schema("copy_state missing 'properties'".into()))?;
+            let mut properties = Vec::new();
+            for name in names {
+                let name = name.as_str().ok_or_else(|| {
+                    LootTableError::Schema("copy_state 'properties' entries must be strings".into())
+                })?;
+                if let Some(property) = definition.get_property(name)
+                    && !properties.contains(&property)
+                {
+                    properties.push(property);
+                }
+            }
             Ok(LootFunction::CopyState {
-                block: normalize_id(block),
                 properties,
                 conditions,
             })
@@ -2411,17 +2436,6 @@ fn matches_item_tag(tool: &ToolStack, tag: &str) -> bool {
         "shears" => tool.is_shears(),
         _ => false,
     }
-}
-
-fn block_state_property_value(state: BlockState, prop_name: &str) -> Option<String> {
-    let def = StateDefinition::for_block(state.block());
-    let prop = def.get_property(prop_name)?;
-    let val = state.get_value(prop)?;
-    Some(match val {
-        PropertyValue::Bool(b) => b.to_string(),
-        PropertyValue::Int(i) => i.to_string(),
-        PropertyValue::Enum(s) => s.to_string(),
-    })
 }
 
 fn block_state_property_equals(state: BlockState, prop_name: &str, expected: &str) -> bool {
