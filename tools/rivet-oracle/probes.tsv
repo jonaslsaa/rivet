@@ -63,6 +63,7 @@ tools/rivet-oracle/scripts/run_lighting_core_probe.sh	none	-	-	-	writes a key=va
 tools/rivet-oracle/scripts/run_liquid_block_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/liquid-block.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_mutation_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-mutation.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_packets_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-packets.jsonl	-
+tools/rivet-oracle/scripts/run_login_events_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/login-events/events.tsv	Paper login and configuration callback order, flags and results at MONITOR (#838)
 tools/rivet-oracle/scripts/run_long_reference_set_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/long-reference-set.tsv	-
 tools/rivet-oracle/scripts/run_mineshaft_authority_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/mineshaft-authority.jsonl	-
 tools/rivet-oracle/scripts/run_mineshaft_chest_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/mineshaft-chest.jsonl	-
@@ -74,6 +75,7 @@ tools/rivet-oracle/scripts/run_moss_carpet_placement_probe.sh	stdout	-	-	tools/r
 tools/rivet-oracle/scripts/run_neighbor_collector_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/neighbor-collector.jsonl	-
 tools/rivet-oracle/scripts/run_placement_count_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/placement-count/placement-count.json,tools/rivet-oracle/fixtures/placement-count/manifest.json	-
 tools/rivet-oracle/scripts/run_plant_survival_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/plant-survival.tsv	-
+tools/rivet-oracle/scripts/run_player_admission_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/player-admission/admission.jsonl,tools/rivet-oracle/fixtures/player-admission/manifest.json	Live Paper TCP PlayerList admission at login and configuration, duplicate replacement
 tools/rivet-oracle/scripts/run_poi_chunk_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-chunk.jsonl	-
 tools/rivet-oracle/scripts/run_poi_distance_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-distance.jsonl	-
 tools/rivet-oracle/scripts/run_poi_manager_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-manager.jsonl	-
@@ -82,6 +84,7 @@ tools/rivet-oracle/scripts/run_poi_section_probe.sh	stdout	-	-	tools/rivet-oracl
 tools/rivet-oracle/scripts/run_poi_storage_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-storage.jsonl	-
 tools/rivet-oracle/scripts/run_region_deflate_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/region-deflate.jsonl	-
 tools/rivet-oracle/scripts/run_seq_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/seq/seq-random.json,tools/rivet-oracle/fixtures/seq/manifest.json	-
+tools/rivet-oracle/scripts/run_server_network_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/server-network/status.jsonl,tools/rivet-oracle/fixtures/server-network/manifest.json	Live Paper TCP status, legacy pings, login_finished and session lifetime (#837)
 tools/rivet-oracle/scripts/run_spawner_tick_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/spawner-tick.jsonl	-
 tools/rivet-oracle/scripts/run_spawner_tick_probe.sh	stdout	reload	-	tools/rivet-oracle/fixtures/spawner-reload.jsonl	-
 tools/rivet-oracle/scripts/run_spline_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/spline/spline-goldens.json,tools/rivet-oracle/fixtures/spline/manifest.json	-

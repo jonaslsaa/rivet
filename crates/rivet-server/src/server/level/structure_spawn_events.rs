@@ -8,8 +8,11 @@ use super::structure_generate_events::{
     StructureGeneratePayload, StructureTransformers,
 };
 use super::world_events::{WorldEventKind, WorldExceptionListener, WorldListener};
+#[path = "login_event_channels.rs"]
+mod login_event_channels;
 #[path = "world_event_channels.rs"]
 mod world_event_channels;
+use crate::server::players::login_events::{LoginEventKind, LoginExceptionListener, LoginListener};
 use rivet_registry::{
     Holder, Identifier, RegistryAccess, ResourceKey, core::ChunkPos, holder_lookup::HolderGetter,
 };
@@ -252,6 +255,8 @@ enum Callback {
     GenerateException(Arc<GenerateExceptionListener>),
     World(WorldEventKind, Arc<WorldListener>),
     WorldException(Arc<WorldExceptionListener>),
+    Login(LoginEventKind, Arc<LoginListener>),
+    LoginException(Arc<LoginExceptionListener>),
 }
 struct Registration {
     id: NativeListenerId,
@@ -267,6 +272,8 @@ struct Listeners {
     generate_exception: [Vec<Arc<Registration>>; 6],
     world: [[Vec<Arc<Registration>>; 6]; 4],
     world_exception: [Vec<Arc<Registration>>; 6],
+    login: [[Vec<Arc<Registration>>; 6]; 4],
+    login_exception: [Vec<Arc<Registration>>; 6],
 }
 pub struct NativeStructureEventRegistry {
     primary_thread: ThreadId,
@@ -289,6 +296,8 @@ impl NativeStructureEventRegistry {
                 generate_exception: std::array::from_fn(|_| Vec::new()),
                 world: std::array::from_fn(|_| std::array::from_fn(|_| Vec::new())),
                 world_exception: std::array::from_fn(|_| Vec::new()),
+                login: std::array::from_fn(|_| std::array::from_fn(|_| Vec::new())),
+                login_exception: std::array::from_fn(|_| Vec::new()),
             }),
             diagnostics,
         }
@@ -328,6 +337,12 @@ impl NativeStructureEventRegistry {
             .get(&id)
             .ok_or(StructureSpawnDispatchError::UnknownPlugin(id.0))?;
         plugin.enabled.store(false, Ordering::Release);
+        for bucket in lists.login.iter_mut().flatten() {
+            bucket.retain(|entry| entry.plugin.id != id);
+        }
+        for bucket in &mut lists.login_exception {
+            bucket.retain(|entry| entry.plugin.id != id);
+        }
         for bucket in lists.world.iter_mut().flatten() {
             bucket.retain(|entry| entry.plugin.id != id);
         }
@@ -371,6 +386,16 @@ impl NativeStructureEventRegistry {
             .write()
             .map_err(|_| StructureSpawnDispatchError::RegistryPoisoned)?;
         let mut removed = false;
+        for bucket in lists.login.iter_mut().flatten() {
+            let old = bucket.len();
+            bucket.retain(|entry| entry.id != id);
+            removed |= old != bucket.len();
+        }
+        for bucket in &mut lists.login_exception {
+            let old = bucket.len();
+            bucket.retain(|entry| entry.id != id);
+            removed |= old != bucket.len();
+        }
         for bucket in lists.world.iter_mut().flatten() {
             let old = bucket.len();
             bucket.retain(|entry| entry.id != id);
@@ -480,6 +505,8 @@ impl NativeStructureEventRegistry {
             Callback::GenerateException(_) => &mut lists.generate_exception[priority.index()],
             Callback::World(kind, _) => &mut lists.world[kind.index()][priority.index()],
             Callback::WorldException(_) => &mut lists.world_exception[priority.index()],
+            Callback::Login(kind, _) => &mut lists.login[*kind as usize][priority.index()],
+            Callback::LoginException(_) => &mut lists.login_exception[priority.index()],
         };
         bucket.push(entry);
         Ok(id)

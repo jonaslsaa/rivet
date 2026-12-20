@@ -1,16 +1,18 @@
 use bytes::{Bytes, BytesMut};
 
+use crate::server::tick::channels::LoginDecision;
+use crate::server::tick::endpoint::NetworkEndpoint;
 use rivet_protocol::codec::StreamEncoder;
 use rivet_protocol::friendly_byte_buf::FriendlyByteBuf;
 use rivet_protocol::generated::protocol::ConnectionProtocol;
 use rivet_protocol::protocol::login::clientbound_login_compression_packet::ClientboundLoginCompressionPacket;
+use rivet_protocol::protocol::login::clientbound_login_disconnect_packet::ClientboundLoginDisconnectPacket;
 use rivet_protocol::protocol::login::clientbound_login_finished_packet::ClientboundLoginFinishedPacket;
 use rivet_protocol::protocol::login::serverbound_hello_packet::ServerboundHelloPacket;
 use rivet_protocol::protocol::login::serverbound_login_acknowledged_packet::{
     ServerboundLoginAcknowledgedPacket, stream_codec,
 };
 use rivet_registry::core::{GameProfile, create_offline_player_uuid};
-use rivet_util::mth::Uuid;
 
 use super::connection::Connection;
 use super::packet_listener::{
@@ -44,28 +46,9 @@ const CLIENTBOUND_LOGIN_COMPRESSION_ID: u32 = 3;
 /// packet goes out uncompressed), then `ClientboundLoginFinishedPacket`. The
 /// client replies `ServerboundLoginAcknowledgedPacket`, which swaps the outbound
 /// protocol to configuration and hands off to [`ServerConfigurationPacketListener`].
-///
-/// The per-server lazy session UUID (`ServerConnectionListener.getSessionId()`,
-/// `UUID.randomUUID()` on first use) is canonicalized to the zero UUID here —
-/// there is no `rand`/`uuid` crate in the workspace, and the pinned capture
-/// fixture already normalizes `sessionId -> 0`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-enum LoginState {
-    /// `State.HELLO` — awaiting `ServerboundHelloPacket`.
-    #[default]
-    Hello,
-    /// `State.VERIFYING` — offline profile built; the next step sends the
-    /// compression + finished packets. Paper transitions on its next `tick()`;
-    /// this slice has no tick driver, so the transition is synchronous.
-    Verifying,
-    /// `State.PROTOCOL_SWITCHING` — awaiting `ServerboundLoginAcknowledgedPacket`.
-    ProtocolSwitching,
-}
-
-/// `net.minecraft.server.network.ServerLoginPacketListenerImpl` (offline slice).
 #[derive(Debug, Default)]
 pub struct ServerLoginPacketListener {
-    state: LoginState,
+    hostname: String,
     /// The authenticated `GameProfile` built by `handle_hello` (issue #101 Slice
     /// B). Carried to the configuration listener so the finish→play handoff can
     /// transfer it to the tick thread for the join burst.
@@ -73,8 +56,11 @@ pub struct ServerLoginPacketListener {
 }
 
 impl ServerLoginPacketListener {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(hostname: String) -> Self {
+        Self {
+            hostname,
+            profile: None,
+        }
     }
 }
 
@@ -90,7 +76,7 @@ impl PacketListener for ServerLoginPacketListener {
         config: &ServerConfig,
     ) -> Result<ListenerOutcome, DisconnectReason> {
         match packet_id(&frame)? {
-            HELLO_PACKET_ID => self.handle_hello(frame, conn, config),
+            HELLO_PACKET_ID => self.handle_hello(frame),
             LOGIN_ACKNOWLEDGED_PACKET_ID => self.handle_login_acknowledgement(frame, conn, config),
             KEY_PACKET_ID => Err(DisconnectReason::Unsupported(
                 // `handleKey` is the RSA online-auth path (`ClientboundHello`/
@@ -121,14 +107,9 @@ impl PacketListener for ServerLoginPacketListener {
 }
 
 impl ServerLoginPacketListener {
-    fn handle_hello(
-        &mut self,
-        frame: Bytes,
-        conn: &mut Connection,
-        config: &ServerConfig,
-    ) -> Result<ListenerOutcome, DisconnectReason> {
+    fn handle_hello(&mut self, frame: Bytes) -> Result<ListenerOutcome, DisconnectReason> {
         // `Validate.validState(this.state == HELLO, "Unexpected hello packet")`.
-        if self.state != LoginState::Hello {
+        if self.profile.is_some() {
             return Err(DisconnectReason::Malformed(
                 "Unexpected hello packet".into(),
             ));
@@ -142,15 +123,39 @@ impl ServerLoginPacketListener {
         // spoofed UUID/profile in this slice).
         let name = hello.name().to_string();
         let profile = GameProfile::new_without_properties(create_offline_player_uuid(&name), name);
-        // Stored so the configuration listener can carry it into the play state.
-        self.profile = Some(profile.clone());
+        Ok(ListenerOutcome::VerifyLogin(
+            profile,
+            std::mem::take(&mut self.hostname),
+        ))
+    }
 
-        // Paper's `startClientVerification` sets state VERIFYING, then `tick()`
-        // calls `verifyLoginAndFinishConnectionSetup`. No tick driver exists yet,
-        // so the two transitions run inline: VERIFYING then, on success,
-        // PROTOCOL_SWITCHING (compression + finished sent).
-        self.state = LoginState::Verifying;
-
+    /// PlayerList runs VERIFYING before this socket enables compression.
+    /// Install PROTOCOL_SWITCHING only after queueing login_finished.
+    pub(super) async fn verify_login(
+        conn: &mut Connection,
+        config: &ServerConfig,
+        profile: GameProfile,
+        hostname: String,
+        endpoint: &NetworkEndpoint,
+    ) -> Result<Self, DisconnectReason> {
+        let decision = endpoint
+            .verify_login(conn.id(), profile.clone(), hostname)
+            .await?;
+        if let LoginDecision::Rejected(message) = decision {
+            let body = encode_body(
+                ClientboundLoginDisconnectPacket::stream_codec(),
+                &ClientboundLoginDisconnectPacket::new(*message),
+            )
+            .map_err(DisconnectReason::Unsupported)?;
+            conn.send_packet(
+                ConnectionProtocol::Login,
+                rivet_protocol::generated::packets::login::clientbound::PacketType::LoginDisconnect
+                    .id(),
+                &body,
+            )
+            .map_err(|error| DisconnectReason::Unsupported(format!("send failed: {error}")))?;
+            return Err(DisconnectReason::LoginRejected);
+        }
         // `verifyLoginAndFinishConnectionSetup`: if the compression threshold is
         // >= 0, `send(ClientboundLoginCompressionPacket(threshold), thenRun(()
         // -> setupCompression(threshold, true)))`. The packet is queued BEFORE
@@ -171,19 +176,27 @@ impl ServerLoginPacketListener {
             conn.setup_compression(config.compression_threshold, true);
         }
 
-        // `finishLoginAndWaitForClient`: send `ClientboundLoginFinishedPacket`
-        // with the per-server lazy session id. `getSessionId()` is
-        // `UUID.randomUUID()` cached on first use; the random value is not
-        // reproducible offline, so this slice emits the zero UUID — the capture
-        // fixture's canonicalization (`sessionId -> 0`), asserted by the
-        // integration tests.
-        // RivetTodo(#96): the per-server lazy `ServerConnectionListener
-        // .getSessionId()` random UUID (needs a `rand`/`uuid` source); the zero
-        // UUID is the fixture-canonical placeholder until then.
-        const ZERO_SESSION_ID: Uuid = Uuid { most: 0, least: 0 };
+        let session_id = match decision {
+            LoginDecision::Accepted(id) => id,
+            LoginDecision::WaitForDuplicate {
+                compression_sent,
+                finished,
+            } => {
+                conn.flush_out()
+                    .await
+                    .map_err(|error| conn.flush_error_reason(&error))?;
+                compression_sent
+                    .send(())
+                    .map_err(|_| DisconnectReason::ServerShutdown)?;
+                finished
+                    .await
+                    .map_err(|_| DisconnectReason::ServerShutdown)??
+            }
+            LoginDecision::Rejected(_) => unreachable!("rejections return before compression"),
+        };
         let finished_body = encode_body(
             ClientboundLoginFinishedPacket::stream_codec(),
-            &ClientboundLoginFinishedPacket::new(profile, ZERO_SESSION_ID),
+            &ClientboundLoginFinishedPacket::new(profile.clone(), session_id),
         )
         .map_err(DisconnectReason::Unsupported)?;
         conn.send_packet(
@@ -193,8 +206,10 @@ impl ServerLoginPacketListener {
         )
         .map_err(|e| DisconnectReason::Unsupported(format!("send failed: {e}")))?;
 
-        self.state = LoginState::ProtocolSwitching;
-        Ok(ListenerOutcome::Keep)
+        Ok(Self {
+            profile: Some(profile),
+            hostname: String::new(),
+        })
     }
 
     fn handle_login_acknowledgement(
@@ -205,11 +220,9 @@ impl ServerLoginPacketListener {
     ) -> Result<ListenerOutcome, DisconnectReason> {
         // `Validate.validState(this.state == PROTOCOL_SWITCHING, "Unexpected
         // login acknowledgement packet")`.
-        if self.state != LoginState::ProtocolSwitching {
-            return Err(DisconnectReason::Malformed(
-                "Unexpected login acknowledgement packet".into(),
-            ));
-        }
+        let profile = self.profile.take().ok_or_else(|| {
+            DisconnectReason::Malformed("Unexpected login acknowledgement packet".into())
+        })?;
         // `ServerboundLoginAcknowledgedPacket.STREAM_CODEC` is `unit(INSTANCE)` —
         // a 0-byte body; `decode_packet` closes on any trailing bytes (the
         // `PacketDecoder` "was larger than I expected" close).
@@ -223,10 +236,6 @@ impl ServerLoginPacketListener {
         // a configuration packet. (Java's final `state = ACCEPTED` is moot here:
         // the listener is replaced by the configuration one.)
         conn.set_outbound_protocol(ConnectionProtocol::Configuration);
-        let profile = self
-            .profile
-            .clone()
-            .expect("handle_hello built the profile before the ack");
         // The configuration keepalive (issue #283) is seeded with the
         // connection's monotonic reading at construction — Paper's
         // `lastKeepAliveTx = System.nanoTime()` — and the configured kick limit

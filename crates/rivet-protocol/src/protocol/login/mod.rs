@@ -6,21 +6,23 @@
 //! `stream_codec()` + `Packet` impl, registered in `LoginProtocols` order (the
 //! generated table pins the vanilla ids).
 //!
-//! The M1 join path needs exactly four bodies: `ServerboundHelloPacket` (id 0),
+//! The successful join path uses `ServerboundHelloPacket` (id 0),
 //! `ClientboundLoginFinishedPacket` (id 2), `ClientboundLoginCompressionPacket`
 //! (id 3), and `ServerboundLoginAcknowledgedPacket` (id 3) — the offline
 //! `HELLO → VERIFYING → PROTOCOL_SWITCHING → ACK` exchange of
-//! `ServerLoginPacketListenerImpl` with `online-mode=false`.
+//! `ServerLoginPacketListenerImpl` with `online-mode=false`. A rejected login
+//! uses `ClientboundLoginDisconnectPacket` (id 0) before compression.
 //!
 //! Deferred, not stubbed (they are not on the M1 offline join path):
 //! RivetTodo(#88): the RSA online-auth pair (`ClientboundHelloPacket`/
 //! `ServerboundKeyPacket`, the `KEY` state) — M1 runs offline
 //! (`usesAuthentication()` false), so the login listener's `handleHello` goes
 //! straight to `createOfflineProfile`; the cipher/RSA work is #88.
-//! RivetTodo(#99): the `login_disconnect`/`custom_query`/`custom_query_answer`
+//! RivetTodo(#99): the `custom_query`/`custom_query_answer`
 //! bodies are not on the M1 offline join path; they land with their own units.
 
 pub mod clientbound_login_compression_packet;
+pub mod clientbound_login_disconnect_packet;
 pub mod clientbound_login_finished_packet;
 pub mod packet_types;
 pub mod serverbound_hello_packet;

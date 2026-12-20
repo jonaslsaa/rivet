@@ -8,6 +8,7 @@
 //! shared mutable structure — the OWNERSHIP "connection registry" exception.
 
 pub mod dataconverter;
+pub mod dedicated;
 pub mod gametest;
 pub mod interaction;
 pub mod keepalive;
@@ -17,6 +18,8 @@ pub mod movement_math;
 pub mod movement_trace;
 pub mod network;
 pub mod player;
+pub mod players;
+pub mod status;
 pub mod teleport_ack;
 pub mod tick;
 
@@ -40,6 +43,8 @@ use tick::{ServerTickLoop, TickScheduler, TickStats, Tickable};
 /// Fields are immutable after startup.
 #[derive(Debug, Clone)]
 pub struct ServerConfig {
+    /// Startup snapshot shared by the tick owner and network listeners.
+    pub properties: dedicated::DedicatedServerProperties,
     /// `ServerConnectionListener.startTcpServerListener(InetAddress, int)`.
     pub bind_host: IpAddr,
     /// Server port (Paper default 25565).
@@ -99,6 +104,7 @@ pub struct ServerConfig {
 impl Default for ServerConfig {
     fn default() -> Self {
         ServerConfig {
+            properties: dedicated::DedicatedServerProperties::default(),
             bind_host: IpAddr::from([0, 0, 0, 0]),
             port: 25565,
             max_connections: 100,
@@ -179,10 +185,17 @@ impl Server {
             || rivet_world::level::world_data_configuration::WorldDataConfiguration::default_config().enabled_features().clone(),
             |level| level.boot_settings().expect("region boot finalizes pack settings").enabled_features().clone(),
         );
+        // StoredUserList removes expired entries on the tick thread.
+        let player_lists = std::mem::take(&mut config.properties.player_lists);
         let config = Arc::new(config);
         let shutdown = Arc::new(Shutdown::new());
         let (lifecycle_tx, lifecycle_rx) = mpsc::channel(config.lifecycle_capacity);
-        let endpoint = Arc::new(NetworkEndpoint::new(lifecycle_tx, shutdown.clone()));
+        let status = status::StatusCache::new(&config.properties);
+        let endpoint = Arc::new(NetworkEndpoint::new(
+            lifecycle_tx,
+            shutdown.clone(),
+            status.subscribe(),
+        ));
         let mut tickables: Vec<Tickable> = Vec::new();
         // Live play sessions (issue #101 Slice B): the tick-owned session manager
         // that consumes configuration→play handoffs and fires the join burst. Off
@@ -210,11 +223,21 @@ impl Server {
                 session.join.is_flat = session.level.is_flat();
             }
             session.keepalive_timeout_ns = config.keepalive_timeout.as_nanos() as i64;
+            session.join.max_players = config.properties.max_players;
+            session.player_lists = *player_lists;
+            session.status = status;
             let level = &session.level;
             let flags = (level.is_flat(), level.seed());
             tickables.push(player::session::session_manager_tickable(session));
             flags
         } else {
+            let mut players =
+                players::PlayerList::new(*player_lists, config.properties.max_players);
+            tickables.push(Box::new(move |ctx| {
+                // A login-only library boot has no placed players to replace.
+                let duplicates = players.tick_logins(ctx);
+                debug_assert!(duplicates.is_empty());
+            }));
             // No live session manager installed: what a session would advertise
             // is the booted region-backed world, or the config's generated-world
             // seed for the no-level superflat boot.

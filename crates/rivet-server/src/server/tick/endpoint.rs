@@ -9,15 +9,19 @@ use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::TrySendError;
 
 use rivet_protocol::protocol::common::client_information::ClientInformation;
+use rivet_protocol::protocol::status::ServerStatus;
 use rivet_registry::core::GameProfile;
 
-use super::channels::{InboundDrained, LifecycleEvent, OutboundEvent, ServerboundFrame};
+use super::channels::{
+    InboundDrained, LifecycleEvent, LoginCheck, LoginDecision, OutboundEvent, ServerboundFrame,
+};
 use super::shutdown::Shutdown;
 use crate::server::network::connection_id::ConnectionId;
 use crate::server::network::packet_listener::DisconnectReason;
 
 #[derive(Clone, Debug)]
 pub struct NetworkEndpoint {
+    pub(crate) status: tokio::sync::watch::Receiver<ServerStatus>,
     lifecycle_tx: mpsc::Sender<LifecycleEvent>,
     shutdown: Arc<Shutdown>,
 }
@@ -33,8 +37,13 @@ pub enum RegisterResult {
 }
 
 impl NetworkEndpoint {
-    pub fn new(lifecycle_tx: mpsc::Sender<LifecycleEvent>, shutdown: Arc<Shutdown>) -> Self {
+    pub fn new(
+        lifecycle_tx: mpsc::Sender<LifecycleEvent>,
+        shutdown: Arc<Shutdown>,
+        status: tokio::sync::watch::Receiver<ServerStatus>,
+    ) -> Self {
         NetworkEndpoint {
+            status,
             lifecycle_tx,
             shutdown,
         }
@@ -117,6 +126,27 @@ impl NetworkEndpoint {
                 Err(_) => Err(()),
             },
         }
+    }
+
+    pub(crate) async fn verify_login(
+        &self,
+        id: ConnectionId,
+        profile: GameProfile,
+        hostname: String,
+    ) -> Result<LoginDecision, DisconnectReason> {
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.lifecycle_tx
+            .send(LifecycleEvent::VerifyLogin(LoginCheck {
+                id,
+                profile,
+                hostname,
+                reply,
+            }))
+            .await
+            .map_err(|_| DisconnectReason::ServerShutdown)?;
+        response
+            .await
+            .map_err(|_| DisconnectReason::ServerShutdown)?
     }
 
     pub fn shutdown(&self) {

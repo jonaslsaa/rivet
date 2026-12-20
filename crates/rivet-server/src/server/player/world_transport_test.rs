@@ -36,6 +36,7 @@ fn batch_short_iteration_matches_actual_paper() {
 
 fn session(id: ConnectionId, at: Vec3, loader: PlayerChunkLoader) -> Session {
     Session {
+        allows_listing: true,
         player: ServerPlayer::new(
             id,
             GameProfile::new_without_properties(
@@ -110,7 +111,7 @@ fn outbound_batches_use_sent_watchers_and_current_states() {
     let mut sent = PlayerChunkLoader::new(ChunkPos::ZERO);
     sent.add_and_send_chunks(&mut level, None).unwrap();
     assert!(sent.has_sent(ChunkPos::ZERO));
-    let mut sessions = HashMap::from([
+    let mut sessions = indexmap::IndexMap::from([
         (
             ConnectionId(1),
             session(ConnectionId(1), Vec3::new(0., 64., 0.), sent),

@@ -32,8 +32,7 @@ const HELLO_PACKET_ID: i32 = 0;
 const KEY_PACKET_ID: i32 = 1;
 const LOGIN_ACKNOWLEDGED_PACKET_ID: i32 = 3;
 
-/// Login clientbound ids — `login_finished` 2, `login_compression` 3.
-const CLIENTBOUND_LOGIN_FINISHED_ID: i32 = 2;
+/// Login clientbound `login_compression`.
 const CLIENTBOUND_LOGIN_COMPRESSION_ID: i32 = 3;
 
 /// Configuration serverbound id for `client_information`.
@@ -63,19 +62,15 @@ const CONFIG_KEEP_ALIVE_PACKET_ID: i32 = 4;
 /// challenge direction.
 const CONFIG_CLIENTBOUND_KEEP_ALIVE_ID: i32 = 4;
 
-/// The pinned capture fixture's offline profile for the test player
-/// (`UUID.nameUUIDFromBytes("OfflinePlayer:RivetProbe")`, issue #198): most
-/// `0x0a9ffa92a7063e6f`, least `0x900cf12f869d37ea`. The listener derives this
-/// from the hello name and carries it in `ClientboundLoginFinishedPacket`, so
-/// asserting these bytes pins the offline-UUID canonicalization to the fixture.
-const RIVET_PROBE_OFFLINE_UUID_BYTES: [u8; 16] = [
-    0x0a, 0x9f, 0xfa, 0x92, 0xa7, 0x06, 0x3e, 0x6f, //
-    0x90, 0x0c, 0xf1, 0x2f, 0x86, 0x9d, 0x37, 0xea,
-];
+#[path = "support/network_capture.rs"]
+mod network_capture;
 
 /// Start a server on an ephemeral port; returns the bound address and the serve task.
 async fn start_server(config: ServerConfig) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
-    let server = Server::new(config);
+    serve(Server::new(config)).await
+}
+
+async fn serve(server: Server) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
     let listener = server.bind().await.expect("bind");
     let addr = listener.local_addr().expect("local_addr");
     let handle = tokio::spawn(async move {
@@ -102,6 +97,7 @@ fn config_with_threshold(compression_threshold: i32) -> ServerConfig {
         time_affects_all_worlds: false,
         seed: ServerLevelConfig::M1_FIXTURE_SEED,
         enabled_features: rivet_world::flag::feature_flags::vanilla_set(),
+        properties: Default::default(),
     }
 }
 
@@ -297,29 +293,19 @@ async fn read_compressed_packet(stream: &mut TcpStream) -> (i32, Vec<u8>) {
     }
 }
 
-/// The full `ClientboundLoginFinishedPacket` payload for `name`: packet id 2,
-/// the offline profile `(uuid, name, 0 properties)`, then the zero session id.
-/// `GameProfile` writes UUID first then name (`ByteBufCodecs.GAME_PROFILE`),
-/// and the composite appends `UUIDUtil.STREAM_CODEC` — 16 zero bytes for the
-/// session id (RivetTodo #96). Total 45 bytes for "RivetProbe".
-fn finished_payload(name: &str) -> Vec<u8> {
-    let mut payload = varint(CLIENTBOUND_LOGIN_FINISHED_ID);
-    payload.extend_from_slice(&RIVET_PROBE_OFFLINE_UUID_BYTES);
-    payload.extend_from_slice(&varint(name.len() as i32));
-    payload.extend_from_slice(name.as_bytes());
-    payload.push(0x00); // PropertyMap size 0
-    payload.extend_from_slice(&[0u8; 16]); // zero session id
-    payload
-}
-
-/// The `ClientboundLoginFinishedPacket` frame payload under compression (the
-/// `varint(0)` declaredLength prefix — sub-threshold, so not zlib-compressed).
-/// Returns the bytes after the VarInt21 length header (what `read_frame_payload`
-/// yields).
-fn expected_finished_frame(name: &str) -> Vec<u8> {
-    let mut wire = varint(0); // declaredLength 0 → raw payload
-    wire.extend_from_slice(&finished_payload(name));
-    wire
+/// Check the entire Paper packet, including the offline UUID. The captured
+/// frame has a declaredLength prefix. Only normalize the trailing UUID after
+/// verifying its version/variant, just as the producer does.
+fn assert_finished(mut actual: Vec<u8>, has_compression_prefix: bool) {
+    let captured = network_capture::payload("login");
+    let expected = &captured[usize::from(!has_compression_prefix)..];
+    assert_eq!(actual.len(), expected.len());
+    let offset = actual.len() - 16;
+    let session = &mut actual[offset..];
+    assert_eq!(session[6] >> 4, 4, "UUID.randomUUID version");
+    assert_eq!(session[8] >> 6, 2, "UUID.randomUUID variant");
+    session.fill(0);
+    assert_eq!(actual, expected, "login_finished");
 }
 
 /// The expected `ClientboundCustomPayloadPacket` (brand) frame payload: config
@@ -501,11 +487,7 @@ async fn login_and_assert_response(stream: &mut TcpStream, threshold: i32) -> Ve
 
     // login_finished: uncompressed under the default threshold.
     let finished = read_frame_payload(stream).await;
-    assert_eq!(
-        finished,
-        expected_finished_frame("RivetProbe"),
-        "login_finished frame"
-    );
+    assert_finished(finished, true);
 
     // The client acks (compressed form now that compression is enabled).
     stream
@@ -559,11 +541,7 @@ async fn compression_activates_above_threshold() {
     // login_finished, 45 bytes > 16 → compressed.
     let (declared, packet) = read_compressed_packet(&mut client).await;
     assert_eq!(declared, 45, "finished declared length");
-    assert_eq!(
-        packet,
-        finished_payload("RivetProbe"),
-        "compressed finished payload"
-    );
+    assert_finished(packet, false);
 
     // Ack, 1 byte < 16 → declaredLength 0 pass-through.
     client
@@ -606,11 +584,7 @@ async fn disabled_compression_sends_no_compression_packet() {
     // No login_compression frame — the first response is the finished packet,
     // with NO `varint(0)` declaredLength prefix (compression never enabled).
     let finished = read_frame_payload(&mut client).await;
-    assert_eq!(
-        finished,
-        finished_payload("RivetProbe"),
-        "uncompressed finished"
-    );
+    assert_finished(finished, false);
 
     // Ack in the uncompressed form (no declaredLength prefix).
     client
@@ -642,7 +616,7 @@ async fn fragmented_login_frames_accumulate() {
     let compression = read_frame_payload(&mut client).await;
     assert_eq!(compression, vec![0x03, 0x80, 0x02], "login_compression 256");
     let finished = read_frame_payload(&mut client).await;
-    assert_eq!(finished, expected_finished_frame("RivetProbe"));
+    assert_finished(finished, true);
 
     server_task.abort();
 }
@@ -660,7 +634,7 @@ async fn coalesced_login_frames_decode_in_one_batch() {
     let compression = read_frame_payload(&mut client).await;
     assert_eq!(compression, vec![0x03, 0x80, 0x02], "login_compression 256");
     let finished = read_frame_payload(&mut client).await;
-    assert_eq!(finished, expected_finished_frame("RivetProbe"));
+    assert_finished(finished, true);
 
     server_task.abort();
 }
@@ -1128,17 +1102,31 @@ async fn play_frame_crosses_to_tick_thread_tickable() {
 async fn play_flood_over_inbound_budget_closes_with_eof() {
     // The compressed-frame memory-amplification bound at the TCP level: a
     // hostile client flooding play-state frames whose decompressed size exceeds
-    // the inbound drain byte budget (16 MiB) is disconnected with EOF. A long
-    // tick interval keeps the tick thread from draining mid-flood, so the
-    // byte budget trips deterministically in `forward_play`.
-    let mut config = config_with_threshold(256);
-    config.tick_interval = Duration::from_secs(60);
-    let (addr, server_task) = start_server(config).await;
+    // the inbound drain byte budget (16 MiB) is disconnected with EOF.
+    // Login needs a tick for PlayerList and the session UUID. Stop the tick
+    // thread only after login, before forwarding any play frames, so the
+    // drain cannot race the test. Dropping resume also releases it on panic.
+    let (pause, requested) = std::sync::mpsc::channel();
+    let (resume, resumed) = std::sync::mpsc::channel::<()>();
+    let (paused, barrier) = tokio::sync::oneshot::channel();
+    let mut paused = Some(paused);
+    let server = Server::new(config_with_threshold(256)).with_tickable(move |_| {
+        if requested.try_recv().is_ok() {
+            let _ = paused.take().unwrap().send(());
+            let _ = resumed.recv();
+        }
+    });
+    let (addr, server_task) = serve(server).await;
     let mut client = TcpStream::connect(addr).await.expect("connect");
 
     login_and_assert_response(&mut client, 256).await;
     consume_config_sync_opening(&mut client).await;
     complete_sync_and_consume_finish(&mut client).await;
+    pause.send(()).expect("pause tick thread");
+    tokio::time::timeout(Duration::from_secs(5), barrier)
+        .await
+        .expect("tick did not pause")
+        .expect("server stopped");
     client
         .write_all(&finish_configuration_reply_frame())
         .await
@@ -1161,6 +1149,7 @@ async fn play_flood_over_inbound_budget_closes_with_eof() {
         .expect("write compressed flood");
 
     expect_eof(&mut client).await;
+    drop(resume);
     server_task.abort();
 }
 
@@ -1187,6 +1176,7 @@ fn config_with_join() -> ServerConfig {
         time_affects_all_worlds: false,
         seed: ServerLevelConfig::M1_FIXTURE_SEED,
         enabled_features: rivet_world::flag::feature_flags::vanilla_set(),
+        properties: Default::default(),
     }
 }
 

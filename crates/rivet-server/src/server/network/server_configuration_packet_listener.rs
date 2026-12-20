@@ -736,13 +736,9 @@ impl PacketListener for ServerConfigurationPacketListener {
                 // `JoinWorldTask` (whose `start` sent
                 // `ClientboundFinishConfigurationPacket`), then swap the
                 // outbound protocol to play and hand the connection off to the
-                // tick thread. The duplicate-login / can-login gates and
-                // `prepareSpawnTask.spawnPlayer(...)` (the join burst) run
-                // tick-side via the play listener (issue #101 Slice B), which
-                // consumes the forwarded frames there.
-                // RivetTodo(#101): the duplicate-login / canPlayerLogin gates —
-                // the can-login checks run on the tick side before the session
-                // spawns in `PlayerSessionManager::spawn_session`.
+                // tick thread. PlayerSessionManager checks duplicate UUIDs
+                // and re-runs PlayerList admission immediately before spawn.
+                // Any rejection therefore uses a play disconnect packet.
                 let _: ServerboundFinishConfigurationPacket = decode_packet(
                     frame,
                     rivet_protocol::protocol::configuration::serverbound_finish_configuration::stream_codec(),

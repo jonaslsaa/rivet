@@ -1,0 +1,17 @@
+event	primary	state
+PlayerConnectionValidateLoginEvent	true	login false true
+PlayerLoginEvent	true	RivetBanned KICK_BANNED false true true
+ProfileWhitelistVerifyEvent	true	RivetVisitor true false false true
+PlayerConnectionValidateLoginEvent	true	login false true
+PlayerLoginEvent	true	RivetVisitor KICK_WHITELIST false true true
+ProfileWhitelistVerifyEvent	true	RivetProbe true false true true
+PlayerServerFullCheckEvent	true	RivetProbe true
+PlayerConnectionValidateLoginEvent	true	login true false
+PlayerLoginEvent	true	RivetProbe ALLOWED true true true
+ProfileWhitelistVerifyEvent	true	RivetProbe true false true true
+PlayerServerFullCheckEvent	true	RivetProbe true
+PlayerConnectionValidateLoginEvent	true	configuration true false
+ProfileWhitelistVerifyEvent	true	RivetOp true true true true
+PlayerServerFullCheckEvent	true	RivetOp false
+PlayerConnectionValidateLoginEvent	true	login false true
+PlayerLoginEvent	true	RivetOp KICK_FULL false true true
