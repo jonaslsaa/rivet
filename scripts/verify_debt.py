@@ -133,7 +133,7 @@ def glob_regex(glob: str) -> re.Pattern:
         else:
             out += re.escape(glob[i])
             i += 1
-    return re.compile(out + r"\Z")
+    return re.compile(out + r"\Z", re.DOTALL)
 
 
 def subsystem_of(path: str) -> str:
@@ -143,16 +143,19 @@ def subsystem_of(path: str) -> str:
     return "other"
 
 
-def production_files() -> dict[str, int]:
+def production_files(tracked: list[str] | None = None, read=None) -> dict[str, int]:
     """repo path -> production LOC for every file in the unit of account."""
-    tracked = verify_ledger.git_files()
-    tree = verify_ledger.RustTree(tracked)
+    if tracked is None:
+        tracked = verify_ledger.git_files()
+    tree = verify_ledger.RustTree(tracked, read)
     out = {}
-    for rel in rust_scan.tracked_crate_sources():
-        path = rel.as_posix()
+    for path in tracked:
+        if not re.fullmatch(r"crates/[^/]+/src/.*\.rs", path, re.DOTALL):
+            continue
+        rel = Path(path)
         if rel.parts[1] in EXCLUDED_CRATES or rust_scan.is_generated_path(rel):
             continue
-        text = (REPO / rel).read_text(encoding="utf-8", errors="replace")
+        text = tree.text(path)
         if rust_scan.has_generated_header(text) or tree.is_test_only(path, text):
             continue
         loc = rust_scan.production_line_count(text)
@@ -194,9 +197,11 @@ def row_class(r: dict[str, str]) -> str | None:
     return None
 
 
-def allocate(rows: list[dict[str, str]], files: dict[str, int]) -> tuple[dict, dict, list[str]]:
+def allocate(rows: list[dict[str, str]], files: dict[str, int],
+             tracked: set[str] | None = None) -> tuple[dict, dict, list[str]]:
     """Per-file V2/V1 credit, and the globs that match no tracked file."""
-    tracked = set(verify_ledger.git_files())
+    if tracked is None:
+        tracked = set(verify_ledger.git_files())
     credit = {"V2": defaultdict(int), "V1": defaultdict(int)}
     dead = []
     remaining = dict(files)

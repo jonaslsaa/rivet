@@ -9,6 +9,17 @@
 #
 #   ./scripts/gate.sh                     # full gate: fmt, clippy, tests, manifest, codegen, oracle, scenario, machete
 #   ./scripts/gate.sh crates/rivet-nbt     # fmt+clippy+test for rivet-nbt only
+#   ./scripts/gate.sh --tier scoped crates/rivet-nbt
+#   ./scripts/gate.sh --tier merge         # D17 T1, clean HEAD vs merge base with origin/main
+#   ./scripts/gate.sh --tier full          # default
+#   ./scripts/gate.sh --tier nightly       # alias for --nightly
+#
+# Merge runs all workspace checks, D19 monotonicity, the live reference
+# self-test, parity and live ops. Every selected active row is mandatory.
+# The two pre-FULL comparisons remain opt-in while INACTIVE (§6.1 item 8).
+# Their ledger states appear in the final summary on every tier.
+# Missing Git history, unmapped rows and missing prerequisites are errors.
+# Unclassified paths promote the run to the full gate with --require-oracle.
 # The full gate also runs the oracle steps against the Paper Java oracle, plus the
 # scenario runner:
 #   - rivet-oracle (default)  verifies ALL committed fixture kinds: the M0 chunk
@@ -121,9 +132,8 @@
 # reference oracle's op record mode twice (into work/regen/, never /tmp) and
 # byte-diffs against the committed goldens (tools/rivet-oracle/probes.tsv). It
 # exits 0 PASS / 1 FAIL / 3 UNVERIFIED like every oracle row. The merge-tier
-# (T1) path trigger is the same tool scoped to a diff:
-# `rivet-oracle regen --check --changed origin/main...HEAD` re-runs only the
-# rows whose script, Java source, corpus or golden the PR touches.
+# (T1) path trigger uses --only for the selected producers, including those
+# reached via Rust globs. Unlike --changed, an empty selection is an error.
 #
 # Every cargo invocation passes --locked (a stale Cargo.lock fails the gate
 # instead of being silently rewritten). Every run ends with a per-step wall-time
@@ -142,9 +152,51 @@ VERIFY_RUNNABLE=0
 PARITY_RUNNABLE=0
 CAPTURE_RUNNABLE=0
 SCENARIO_RUNNABLE=0
-# Gate tier: full (default), fast (--fast) or scoped (crate arguments). main()
-# sets it; the exit trap reads it.
+# main() resolves the gate tier. The exit trap reads it.
 GATE_MODE=full
+MERGE_RANGE=""
+MERGE_STEPS=""
+MERGE_PAPER_LINK=""
+GENERATED_FULL_STATUS=MISSING
+HASH_DIFF_STATUS=MISSING
+
+merge_wants() {
+  [[ " $MERGE_STEPS " == *" $1 "* ]]
+}
+
+read_worldgen_status() {
+  local states
+  states="$(awk -F '\t' '
+    $1 == "generated-full" { generated = $10 }
+    $1 == "hash.diff" { hash = $10 }
+    END { print (generated ? generated : "MISSING"), (hash ? hash : "MISSING") }
+  ' VERIFY.tsv)"
+  read -r GENERATED_FULL_STATUS HASH_DIFF_STATUS <<< "$states"
+  if [ "$GENERATED_FULL_STATUS" = MISSING ] || [ "$HASH_DIFF_STATUS" = MISSING ]; then
+    echo "ERROR: VERIFY.tsv must declare generated-full and hash.diff" >&2
+    return 1
+  fi
+}
+
+# VERIFICATION §6.1 item 8. Selection still checks the tracked inputs and
+# runs the Paper-only hash checks. Only the two Rivet FULL comparisons can
+# be dormant. Promotion or an explicit opt-in requires the strict run even
+# on a merge whose diff does not touch worldgen.
+require_worldgen_comparisons() {
+  if [ "$GENERATED_FULL_STATUS" != INACTIVE ]; then
+    export RIVET_GENERATED_FULL=1
+  fi
+  if [ -n "${RIVET_GENERATED_FULL:-}" ] && [ "$RIVET_GENERATED_FULL" != 0 ]; then
+    MERGE_STEPS+=" generated"
+  fi
+  if [ "$HASH_DIFF_STATUS" != INACTIVE ] || [ -n "${RIVET_HASH_DIR:-}" ]; then
+    if [ ! -d "${RIVET_HASH_DIR:-}" ]; then
+      echo "ERROR: hash.diff requires RIVET_HASH_DIR pointing at Rivet FULL chunks" >&2
+      return 1
+    fi
+    MERGE_STEPS+=" hash"
+  fi
+}
 
 # ---- per-step wall-time ledger -------------------------------------------------
 #
@@ -207,8 +259,8 @@ gate_timing_rows() {
 }
 
 # EXIT trap (installed by main): the summary prints on every exit, green or red,
-# so a failed run still shows where its time went. In --fast mode it also folds
-# any nonzero exit into 1 (the fast tier's contract is exit 0/1 only).
+# so a failed run still shows where its time went. Fast and merge fold any
+# nonzero exit into 1, including an oracle's UNVERIFIED status on merge.
 gate_on_exit() {
   local rc=$? failed_step="" total i=0 n mark tsv_dir="$REPO_DIR/work"
   set +e
@@ -230,6 +282,7 @@ gate_on_exit() {
     i=$(( i + 1 ))
   done
   printf '    %8ss  TOTAL (exit %s)\n' "$(gate_fmt_secs "$total")" "$rc"
+  echo "==> VERIFY.tsv worldgen status: generated-full $GENERATED_FULL_STATUS, hash.diff $HASH_DIFF_STATUS"
   if mkdir -p "$tsv_dir" \
     && gate_timing_rows "$rc" "$total" "$failed_step" > "$tsv_dir/gate-timing.tsv.tmp" \
     && mv -f "$tsv_dir/gate-timing.tsv.tmp" "$tsv_dir/gate-timing.tsv"; then
@@ -237,7 +290,11 @@ gate_on_exit() {
   else
     echo "    (could not write $tsv_dir/gate-timing.tsv)" >&2
   fi
-  if [ "$GATE_MODE" = fast ] && [ "$rc" -ne 0 ]; then
+  if [ -n "$MERGE_PAPER_LINK" ] && [ -L "$REPO_DIR/working/Paper" ] &&
+     [ "$(readlink "$REPO_DIR/working/Paper")" = "$MERGE_PAPER_LINK" ]; then
+    rm "$REPO_DIR/working/Paper"
+  fi
+  if { [ "$GATE_MODE" = fast ] || [ "$GATE_MODE" = merge ]; } && [ "$rc" -ne 0 ]; then
     exit 1
   fi
   exit "$rc"
@@ -293,7 +350,7 @@ shared_repo_dir_for() {
   printf '%s\n' "$REPO_DIR"
 }
 
-# ---- oracle prereq pre-check (full gate only) --------------------------------
+# ---- oracle prereq pre-check -------------------------------------------------
 #
 # Validates the prerequisites the two oracle steps need and prints an actionable
 # [ok] / [MISSING] report. Sets the per-step runnability flags VERIFY_RUNNABLE and
@@ -303,6 +360,18 @@ shared_repo_dir_for() {
 # REQUIRE_ORACLE=1 any missing prereq is a hard failure (exit 1).
 oracle_prereq_check() {
   local missing=0 shared_repo_dir canonical_client
+  local need_boot=1 need_client=1
+  if [ "$GATE_MODE" = merge ] && ! merge_wants full; then
+    need_boot=0
+    need_client=0
+    if merge_wants verify || merge_wants scenarios || merge_wants capture; then
+      need_boot=1
+    fi
+    if merge_wants scenarios || merge_wants capture || merge_wants loaded-world ||
+       merge_wants recenter || merge_wants generated-world; then
+      need_client=1
+    fi
+  fi
   JAVA_BARE_OK=0; PYTHON3_OK=0; DISK_OK=0; JAVAC25_OK=0
   PAPERCLIP_JAR=""; COMPILE_JAR=""; LIBRARIES_DIR=""; RUNTIME_JAR=""
   # VERIFY_RUNNABLE / PARITY_RUNNABLE / CAPTURE_RUNNABLE / SCENARIO_RUNNABLE are
@@ -310,7 +379,9 @@ oracle_prereq_check() {
   VERIFY_RUNNABLE=0; PARITY_RUNNABLE=0; CAPTURE_RUNNABLE=0; SCENARIO_RUNNABLE=0
 
   # rivet-oracle verify boots `java` directly, so bare java 25+ must be on PATH.
-  if command -v java >/dev/null 2>&1; then
+  if [ "$need_boot" = 0 ]; then
+    echo "  no paperclip boot selected (Java 25 JDK checked below)"
+  elif command -v java >/dev/null 2>&1; then
     # Parse the version with bash builtins (no head/sed): first quoted token.
     local jv="" ver="" major=""
     jv="$(java -version 2>&1 || true)"
@@ -371,7 +442,7 @@ oracle_prereq_check() {
   fi
   if [ -n "$PAPERCLIP_JAR" ]; then
     echo "  [ok]      paperclip jar ($(basename "$PAPERCLIP_JAR"))"
-  else
+  elif [ "$need_boot" = 1 ]; then
     echo "  [MISSING] paperclip jar (paper-paperclip-26.2.local-SNAPSHOT.jar) — build working/Paper, copy it to tools/rivet-oracle/work/jars/, or set RIVET_ORACLE_JAR"
     missing=$((missing + 1))
   fi
@@ -385,7 +456,9 @@ oracle_prereq_check() {
   CLIENT_BIN=""
   shared_repo_dir="$(shared_repo_dir_for)"
   canonical_client="$shared_repo_dir/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
-  if [ -n "${RIVET_CLIENT_BIN:-}" ]; then
+  if [ "$need_client" = 0 ]; then
+    echo "  no client rows selected"
+  elif [ -n "${RIVET_CLIENT_BIN:-}" ]; then
     if [ -f "$RIVET_CLIENT_BIN" ]; then
       CLIENT_BIN="$RIVET_CLIENT_BIN"
     else
@@ -531,7 +604,7 @@ oracle_prereq_check() {
   return 0
 }
 
-# ---- oracle steps (full gate only) -------------------------------------------
+# ---- oracle steps -----------------------------------------------------------
 
 # NOTE: oracle verify PASS depends on the local working/Paper matching the commit
 # pinned in tools/rivet-oracle/fixtures/manifest.json (26.2-DEV-main@0a99345). verify
@@ -547,9 +620,13 @@ oracle_prereq_check() {
 # boot->extract->diff chain is not vacuously green. A nonzero exit aborts the
 # gate like any other oracle stage; the tamper never touches the committed
 # fixtures.
-run_oracle_verify() {
+run_fixture_check() {
   step "oracle verify (all committed fixture kinds: M0 slice + worldgen samples + M2 regions + text corpus + spline + composed-noise + surface-column)"
   cargo run -q -p rivet-oracle --locked
+}
+
+run_oracle_verify() {
+  run_fixture_check
   if [ "$VERIFY_RUNNABLE" = 1 ]; then
     step "oracle verify (M0 sanity gate: green against vanilla itself)"
     cargo run -q -p rivet-oracle --locked -- verify
@@ -919,7 +996,12 @@ run_oracle_ops_live() {
   step "oracle ops live (one JVM boot: Paper vs Rivet + recorded-golden freshness)"
   if [ "$PARITY_RUNNABLE" = 1 ]; then
     local rc=0
-    cargo run -q -p rivet-parity --locked -- ops live || rc=$?
+    if [ "$GATE_MODE" = merge ]; then
+      cargo run -q -p rivet-parity --locked -- ops live |
+        python3 scripts/merge_gate.py --check-ops "$MERGE_STEPS" || rc=$?
+    else
+      cargo run -q -p rivet-parity --locked -- ops live || rc=$?
+    fi
     if [ "$rc" -eq 0 ]; then
       echo "    VERIFIED — every recorded op matches live Paper and the Rust handlers; tamper negatives detected"
     elif [ "$rc" -eq 3 ]; then
@@ -1143,6 +1225,57 @@ run_scenario_generated_world() {
   fi
 }
 
+# Resolve only ignored Paper inputs from the main checkout. The Git range,
+# ledgers, scripts, manifests, fixtures and Cargo target belong to this HEAD.
+prepare_worktree_paper() {
+  local shared run jars
+  shared="$(cargo_project_root_for "$REPO_DIR")"
+  run="$shared/tools/rivet-oracle/work/run"
+  jars="$shared/tools/rivet-oracle/work/jars"
+  if [ "$shared" != "$REPO_DIR" ]; then
+    # The manifest/coverage tools use working/Paper directly. Workflows
+    # normally provide the link, but plain git worktree add does not.
+    if [ ! -e "$REPO_DIR/working/Paper" ] && [ -d "$shared/working/Paper" ]; then
+      mkdir -p "$REPO_DIR/working"
+      ln -s "$shared/working/Paper" "$REPO_DIR/working/Paper"
+      MERGE_PAPER_LINK="$shared/working/Paper"
+    fi
+    if [ -z "${RIVET_PAPER_LIBRARIES:-}" ] && [ ! -d "$REPO_DIR/tools/rivet-oracle/work/run/libraries" ]; then
+      export RIVET_PAPER_LIBRARIES="$run/libraries"
+    fi
+    if [ -z "${RIVET_ORACLE_JAR:-}" ] && [ -f "$jars/paper-paperclip-26.2.local-SNAPSHOT.jar" ]; then
+      export RIVET_ORACLE_JAR="$jars/paper-paperclip-26.2.local-SNAPSHOT.jar"
+    fi
+  fi
+}
+
+merge_prereqs() {
+  # A merge trigger cannot be cancelled by the full tier's milestone flags.
+  if merge_wants arena || merge_wants full; then export RIVET_ARENA_TRACE=1; fi
+  if merge_wants generated-world; then export RIVET_GENERATED_WORLD=1; fi
+}
+
+run_merge_probes() {
+  local action actions=()
+  # regen discovers nonstandard runtimes only when both inputs are set.
+  export RIVET_PAPER_LIBRARIES="${RIVET_PAPER_LIBRARIES:-$LIBRARIES_DIR}"
+  export RIVET_PAPER_RUNTIME_JAR="${RIVET_PAPER_RUNTIME_JAR:-$RUNTIME_JAR}"
+  if merge_wants regen; then
+    run_regen_check
+    return
+  fi
+  read -r -a actions <<< "$MERGE_STEPS"
+  for action in "${actions[@]}"; do
+    case "$action" in
+      probe:*)
+        # Include every args/env-qualified row of this producer.
+        step "regen --check --only ${action#probe:}*"
+        cargo run -q -p rivet-oracle --locked -- regen --check --only "${action#probe:}*"
+        ;;
+    esac
+  done
+}
+
 # ---- main --------------------------------------------------------------------
 
 main() {
@@ -1150,12 +1283,25 @@ main() {
   cd "$REPO_DIR"
 
   # --- flags & scope resolution ----------------------------------------------
-  local SCOPE_ARGS=() FAST=0 NIGHTLY=0
-  for a in "$@"; do
+  local SCOPE_ARGS=() FAST=0 NIGHTLY=0 tier="" a
+  while [ "$#" -gt 0 ]; do
+    a="$1"
+    shift
     case "$a" in
       --require-oracle) REQUIRE_ORACLE=1 ;;
       --fast) FAST=1 ;;
       --nightly) NIGHTLY=1 ;;
+      --tier)
+        if [ -n "$tier" ] || [ "$#" -eq 0 ]; then
+          echo "ERROR: specify --tier scoped|merge|full|nightly once" >&2
+          exit 1
+        fi
+        case "$1" in
+          scoped|merge|full|nightly) tier="$1"; shift ;;
+          *) echo "ERROR: unknown tier '$1' (expected scoped|merge|full|nightly)" >&2; exit 1 ;;
+        esac
+        ;;
+      -*) echo "ERROR: unknown gate option '$a'" >&2; exit 1 ;;
       *) SCOPE_ARGS+=("$a") ;;
     esac
   done
@@ -1181,12 +1327,25 @@ main() {
     PKG_FLAGS+=(-p "$p")
   done
 
-  # WORKSPACE: no crate scope (full or fast tier) — the repo-wide offline steps
-  # run. FULL_GATE: the default full tier — additionally the oracle, scenario,
-  # and JVM steps.
+  # WORKSPACE covers every tier except scoped. FULL_GATE runs the whole
+  # oracle suite, including a merge promoted for an unclassified change.
   local WORKSPACE=false FULL_GATE=false
   if [ ${#PKG_FLAGS[@]} -eq 0 ]; then
     WORKSPACE=true
+  fi
+  if [ -n "$tier" ]; then
+    if [ "$FAST" = 1 ] || [ "$NIGHTLY" = 1 ]; then
+      echo "ERROR: --tier cannot be combined with --fast or --nightly" >&2
+      exit 1
+    fi
+    if [ "$tier" = scoped ] && [ "$WORKSPACE" = true ]; then
+      echo "ERROR: --tier scoped requires a crate scope" >&2
+      exit 1
+    elif [ "$tier" != scoped ] && [ "$WORKSPACE" != true ]; then
+      echo "ERROR: --tier $tier cannot be combined with a crate scope" >&2
+      exit 1
+    fi
+    if [ "$tier" = nightly ]; then NIGHTLY=1; fi
   fi
   if [ "$NIGHTLY" = 1 ] && { [ "$FAST" = 1 ] || [ "$WORKSPACE" != true ]; }; then
     echo "ERROR: --nightly is the full gate plus T3 rows; it cannot be combined with --fast or a crate scope" >&2
@@ -1198,6 +1357,9 @@ main() {
       echo "ERROR: --fast is workspace-wide and cannot be combined with a crate scope (${PKGS[*]})" >&2
       exit 1
     fi
+  elif [ "$tier" = merge ]; then
+    GATE_MODE=merge
+    REQUIRE_ORACLE=1
   elif [ "$WORKSPACE" = true ]; then
     FULL_GATE=true
     if [ "$NIGHTLY" = 1 ]; then
@@ -1209,6 +1371,7 @@ main() {
   gate_now_ms
   GATE_T0=$GATE_NOW_MS
   trap gate_on_exit EXIT
+  read_worldgen_status
   if [ "$REQUIRE_ORACLE" = 1 ] && [ "$GATE_MODE" = scoped ]; then
     echo "NOTE: --require-oracle is ignored for crate-scoped gates (oracle steps are skipped)"
   fi
@@ -1216,9 +1379,29 @@ main() {
     echo "NOTE: --require-oracle is ignored for the --fast gate (oracle steps are skipped)"
   fi
 
-  # --- oracle prereq pre-check (full gate only) -------------------------------
-  if [ "$FULL_GATE" = true ]; then
+  if [ "$tier" = scoped ] || [ "$tier" = merge ]; then
+    prepare_worktree_paper
+  fi
+  if [ "$tier" = scoped ]; then
+    step "scoped: hub definitions"
+    python3 scripts/merge_gate.py --hubs-only
+  elif [ "$GATE_MODE" = merge ]; then
+    step "merge: ledger monotonicity, hub definitions and path triggers"
+    local plan
+    plan="$(python3 scripts/merge_gate.py)"
+    read -r MERGE_RANGE MERGE_STEPS <<< "$plan"
+    if [[ "$plan" == *$'\n'* ]] || [ -z "$MERGE_RANGE" ] || ! merge_wants workspace || ! merge_wants reference; then
+      echo "ERROR: missing merge plan" >&2
+      exit 1
+    fi
+    if merge_wants full; then FULL_GATE=true; fi
+    merge_prereqs
+  fi
+
+  # --- oracle prereq pre-check -----------------------------------------------
+  if [ "$FULL_GATE" = true ] || [ "$GATE_MODE" = merge ]; then
     step "oracle prereq pre-check"
+    require_worldgen_comparisons
     oracle_prereq_check
   fi
 
@@ -1355,7 +1538,7 @@ main() {
       GATE_ANVIL=true
     fi
   done
-  if [ "$FULL_GATE" = true ] || [ "$GATE_ANVIL" = true ]; then
+  if [ "$FULL_GATE" = true ] || [ "$GATE_ANVIL" = true ] || merge_wants anvil; then
     run_anvil_roundtrip_v1a
   fi
 
@@ -1373,7 +1556,7 @@ main() {
     python3 scripts/test_analyze_graph.py
   fi
 
-  # --- marker audit (full gate only) ---------------------------------------------
+  # --- marker audit (workspace and explicit T0) ----------------------------------
   # scripts/check_markers.py validates the STUB(...) / RivetTodo(#N) comment
   # conventions offline (git-tracked *.rs files + MANIFEST.tsv, never GitHub):
   # canonical marker shape, STUB unit ids resolving in the manifest, stale STUBs
@@ -1382,9 +1565,8 @@ main() {
   # adjacent RivetTodo. The workspace-excluded tools (tools/rivet-codegen,
   # spikes/) are not governed source and are skipped alongside fuzz/tests/
   # generated. scripts/test_check_markers.py is the sandbox suite for the
-  # checker itself. Skipped when gating a crate subset — the marker audit is
-  # repo-wide and does not target a workspace crate.
-  if [ "$WORKSPACE" = true ]; then
+  # checker itself. The legacy positional crate invocation keeps its scope.
+  if [ "$WORKSPACE" = true ] || [ "$tier" = scoped ]; then
     step "marker audit (scripts/check_markers.py)"
     python3 scripts/check_markers.py
     python3 scripts/test_check_markers.py
@@ -1419,8 +1601,8 @@ main() {
     fi
   fi
 
-  # The probes boot the Paper bundler JVM, so they belong to the full tier only.
-  if [ "$FULL_GATE" = true ]; then
+  # Live codegen probes need the Paper bundler, independently of paperclip.
+  if [ "$FULL_GATE" = true ] || merge_wants codegen; then
     # --- block-state global-id probe (full gate; needs the Paper bundler) ------
     # GlobalPaletteProbe boots the real Paper block-state registry and
     # cross-checks the emitted global-id table: size 32366,
@@ -1439,6 +1621,9 @@ main() {
     if [ -z "$PROBE_BUNDLER" ] || [ ! -f "$PROBE_BUNDLER" ]; then
       PROBE_BUNDLER="$REPO_DIR/tools/rivet-oracle/work/jars/paper-bundler-26.2.local-SNAPSHOT.jar"
     fi
+    if [ ! -f "$PROBE_BUNDLER" ] && [ "$GATE_MODE" = merge ]; then
+      PROBE_BUNDLER="$(cargo_project_root_for "$REPO_DIR")/tools/rivet-oracle/work/jars/paper-bundler-26.2.local-SNAPSHOT.jar"
+    fi
     if [ -f "$PROBE_BUNDLER" ]; then
       step "rivet-codegen probe-block-states (live Paper block-state registry)"
       cargo run --release --quiet --manifest-path tools/rivet-codegen/Cargo.toml --locked -- \
@@ -1455,6 +1640,9 @@ main() {
       step "rivet-codegen probe-feature-data (live Paper seed-42 FEATURES feature data)"
       cargo run --release --quiet --manifest-path tools/rivet-codegen/Cargo.toml --locked -- \
         probe-feature-data --bundler "$PROBE_BUNDLER"
+    elif [ "$GATE_MODE" = merge ]; then
+      echo "ERROR: the selected codegen probes require the Paper bundler jar" >&2
+      exit 1
     else
       echo "    SKIPPED (no Paper bundler jar: build working/Paper (paper-bundler-*.jar) or place it in tools/rivet-oracle/work/jars/)"
     fi
@@ -1481,20 +1669,34 @@ run_paper_junit_baseline() {
   fi
 }
 
-# --- oracle steps (full gate only; the oracle verifies the whole server) -----
+  # --- oracle steps (all on full, selected groups on merge) ------------------
   if [ "$FULL_GATE" = true ]; then
     run_paper_junit_baseline
+  fi
+  if [ "$FULL_GATE" = true ] || merge_wants verify; then
     run_oracle_verify
+  elif merge_wants fixtures; then
+    run_fixture_check
+  fi
+  if [ "$FULL_GATE" = true ] || merge_wants generated; then
     run_oracle_generated_full
+  fi
+  if [ "$FULL_GATE" = true ] || merge_wants hash; then
     run_oracle_hash
+  fi
+  if [ "$FULL_GATE" = true ] || [ "$GATE_MODE" = merge ]; then
     run_oracle_self_test
     run_rivet_parity
     run_oracle_ops_live
+  fi
+  if [ "$FULL_GATE" = true ] || merge_wants capture; then
     run_join_capture
+  fi
+  if [ "$FULL_GATE" = true ] || merge_wants arena; then
     run_arena_trace
   fi
 
-  # --- scenario runner (full gate only; terminal M1 acceptance harness) ------
+  # --- scenario runner (terminal M1 acceptance harness) ----------------------
   # Boots local servers (Paper and/or Rivet), joins each with the Azalea
   # headless client, and requires identical normalized transcripts (plus a
   # negative case proving the comparator detects a tampered transcript). The
@@ -1590,9 +1792,24 @@ run_paper_junit_baseline() {
     run_scenario_loaded_world
     run_scenario_recenter
     run_scenario_generated_world
+  elif [ "$GATE_MODE" = merge ]; then
+    if merge_wants scenarios; then
+      run_scenario_paper_rows
+    fi
+    if merge_wants loaded-world; then
+      run_scenario_loaded_world
+    fi
+    if merge_wants recenter; then
+      run_scenario_recenter
+    fi
+    if merge_wants generated-world; then
+      run_scenario_generated_world
+    fi
   fi
   if [ "$NIGHTLY" = 1 ]; then
     run_regen_check
+  elif [ "$GATE_MODE" = merge ]; then
+    run_merge_probes
   fi
 
   # --- unused dependencies (cargo-machete) -------------------------------------
@@ -1605,6 +1822,10 @@ run_paper_junit_baseline() {
   fi
   cargo --locked machete
   cargo --locked machete tools/rivet-codegen
+  if [ "$GATE_MODE" = merge ]; then
+    step "merge: confirm clean, unchanged Git range"
+    python3 scripts/merge_gate.py --check-range "$MERGE_RANGE"
+  fi
   gate_step_close
 
   # --- final verdict ------------------------------------------------------------
@@ -1618,6 +1839,8 @@ run_paper_junit_baseline() {
   fi
   if [ "$GATE_MODE" = fast ]; then
     echo "FAST GATE GREEN — offline tier only: no oracle, scenario, or JVM step ran (not a full-gate green)"
+  elif [ "$GATE_MODE" = merge ]; then
+    echo "MERGE GATE GREEN — $MERGE_RANGE"
   else
     echo "GATE GREEN"
   fi

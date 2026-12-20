@@ -1152,8 +1152,9 @@ def expand_use(tree: str) -> list[str]:
 
 
 class RustTree:
-    def __init__(self, tracked: list[str]):
+    def __init__(self, tracked: list[str], read=None):
         self.files = {p for p in tracked if p.endswith(".rs")}
+        self._read = read
         self._text_cache: dict[str, str] = {}
         self._test_only: dict[str, bool] = {}
         self.crate_roots = {}
@@ -1162,12 +1163,15 @@ class RustTree:
             if len(parts) == 4 and parts[0] in ("crates", "tools") and parts[2] == "src" \
                     and parts[3] in ("lib.rs", "main.rs"):
                 self.crate_roots.setdefault(parts[1].replace("-", "_"), p)
-        self.modules = rust_scan.module_map(self.files, self._text)
+        self.modules = rust_scan.module_map(self.files, self.text)
         self.by_module = {(m.root, m.path): f for f, m in sorted(self.modules.items())}
 
-    def _text(self, path: str) -> str:
+    def text(self, path: str) -> str:
         if path not in self._text_cache:
-            self._text_cache[path] = (REPO / path).read_text(encoding="utf-8", errors="replace")
+            if self._read:
+                self._text_cache[path] = self._read(path)
+            else:
+                self._text_cache[path] = (REPO / path).read_text(encoding="utf-8", errors="replace")
         return self._text_cache[path]
 
     def module_file(self, root: str, segs: list[str]) -> str | None:
@@ -1223,12 +1227,12 @@ class RustTree:
             primary.add(consumer)
         if test_only:
             stem = re.sub(r"_(?:tests?|fixture)\.rs$", ".rs", consumer)
-            if stem != consumer and stem in self.files and not self.is_test_only(stem, self._text(stem)):
+            if stem != consumer and stem in self.files and not self.is_test_only(stem, self.text(stem)):
                 primary.add(stem)
             info = self.modules.get(consumer)
             parent = info.parent if info else None
             if parent and parent.startswith("crates/") and self.modules[parent].parent is not None \
-                    and not self.is_test_only(parent, self._text(parent)):
+                    and not self.is_test_only(parent, self.text(parent)):
                 primary.add(parent)
         if test_only or not in_crates:
             own_crate = "/".join(consumer.split("/")[:2]) + "/"
@@ -1239,7 +1243,7 @@ class RustTree:
                     if target and target.startswith("crates/") and target in self.modules \
                             and self.modules[target].parent is not None \
                             and (not in_crates or target.startswith(own_crate)) \
-                            and not self.is_test_only(target, self._text(target)):
+                            and not self.is_test_only(target, self.text(target)):
                         secondary.add(target)
         return primary, secondary - primary
 
@@ -1509,11 +1513,9 @@ def op_unavailable_counts() -> dict[str, int]:
 OP_ROW_RE = re.compile(r"^op\.(.+)\.(recorded|live)$")
 
 
-def validate(text: str) -> list[str]:
-    """Malformed-ledger findings for a rendered VERIFY.tsv."""
+def validate_structure(text: str) -> list[str]:
+    """Checks intrinsic to a ledger, even at a different Git revision."""
     errors = []
-    excluded = op_excluded_ids()
-    unavailable_table = op_unavailable_counts()
     lines = text.splitlines()
     if not lines or lines[0].split("\t") != COLUMNS:
         return ["header does not match the VERIFY.tsv columns"]
@@ -1535,6 +1537,10 @@ def validate(text: str) -> list[str]:
             errors.append(f"{r['id']}: negative must be y or n")
         if r["status"] not in STATUSES:
             errors.append(f"{r['id']}: bad status {r['status']}")
+        if r["id"] in ("generated-full", "hash.diff") and r["status"] == "INACTIVE":
+            for field in ("corpus_n", "matched", "mismatched", "unavailable", "last_verified_commit"):
+                if r[field] != "-":
+                    errors.append(f"{r['id']}: INACTIVE with a recorded {field}")
         for k in ("corpus_n", "matched", "mismatched", "unavailable"):
             if r[k] != "-" and not r[k].isdigit():
                 errors.append(f"{r['id']}: {k} must be a count or -")
@@ -1544,6 +1550,21 @@ def validate(text: str) -> list[str]:
             errors.append(f"{r['id']}: PASS at {r['layer']} without a negative control (VERIFICATION 2.4)")
         if r["status"] == "PASS" and r["mismatched"] not in ("-", "0"):
             errors.append(f"{r['id']}: PASS with mismatches")
+    return errors
+
+
+def validate(text: str) -> list[str]:
+    """Validate the current ledger against this checkout's op corpora too."""
+    errors = validate_structure(text)
+    if errors:
+        return errors
+    excluded = op_excluded_ids()
+    unavailable_table = op_unavailable_counts()
+    inactive = {spec["id"] for spec in CURATED if spec.get("seed_status") == "INACTIVE"}
+    for line in text.splitlines()[1:]:
+        r = dict(zip(COLUMNS, line.split("\t")))
+        if r["status"] == "INACTIVE" and r["id"] not in inactive:
+            errors.append(f"{r['id']}: the generator does not declare this row INACTIVE")
         # An op row's scoreboard count is its executed inputs: every recorded
         # input that no exclusions row takes out and the Rust side did not
         # decline as `unavailable` (not ported). A recorded result that does
