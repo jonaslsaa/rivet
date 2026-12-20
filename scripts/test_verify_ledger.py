@@ -210,6 +210,26 @@ class TrackedListingTest(unittest.TestCase):
 
 
 class DebtTest(unittest.TestCase):
+    def test_scoreboard_preserves_partial_results_and_charges_each_line_once(self):
+        files = {"crates/rivet-nbt/src/tag.rs": 200, "crates/rivet-text/src/text.rs": 100}
+        totals = vd.table(files, {"crates/rivet-nbt/src/tag.rs": 100},
+                          {"crates/rivet-text/src/text.rs": 50})
+        rows = [
+            row(id="test.unverified"),
+            row(id="test.inactive", status="INACTIVE", corpus_n="9653", matched="0"),
+            row(id="test.failure", status="FAIL", corpus_n="5", matched="1", mismatched="2",
+                unavailable="2", rust_globs="crates/rivet-nbt/src/tag.rs;crates/rivet-text/src/**",
+                last_verified_commit="0123456789abcdef"),
+        ]
+        text = vd.render_scoreboard(rows, totals)
+        self.assertEqual(text, vd.render_scoreboard(rows[::-1], totals))
+        self.assertIn("| TOTAL | 300 | 100 | 50 | 150 | 50.0% |", text)
+        self.assertIn("| nbt | 200 | 100 | 0 | 100 | 50.0% |", text)
+        self.assertEqual(text.count("`test.failure`"), 1)
+        self.assertIn("| `test.failure` | L1 | T0 | 5 | 1 | 2 | 2 | FAIL | 0123456789ab |", text)
+        self.assertIn("| 9653 | 0 | - | - | INACTIVE |", text)
+        self.assertIn("| 1 | - | - | - | UNVERIFIED |", text)
+
     def test_glob_regex(self):
         rx = vd.glob_regex("crates/rivet-nbt/src/*_tag.rs")
         self.assertTrue(rx.match("crates/rivet-nbt/src/int_tag.rs"))

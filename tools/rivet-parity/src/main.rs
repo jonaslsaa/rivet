@@ -760,13 +760,7 @@ fn m1_scenario_gate_section() -> String {
     s
 }
 
-/// Emit or refresh the workspace-root `PARITY.md` scoreboard.
-///
-/// Sections are driven purely by the live run's stats, so a check that stops
-/// being exercised disappears from the scoreboard and a red gate (hard
-/// mismatches) leaves the `mismatched` column visibly nonzero instead of
-/// writing a green-washed table. When `fixture_cap` is set, a provenance note
-/// is appended so a capped snapshot is not mistaken for full-corpus coverage.
+/// Counts for the live fixture snapshot, including any deliberate corpus cap.
 struct ClosureReport {
     manifest_sha256: String,
     declared: usize,
@@ -880,14 +874,28 @@ fn render_scoreboard(summary: &Summary, closure: &ClosureReport, date: &str) -> 
     md
 }
 
-fn write_scoreboard(summary: &Summary, closure: &ClosureReport) {
+fn write_scoreboard(summary: &Summary, closure: &ClosureReport) -> std::io::Result<()> {
     let date = chrono::Local::now().format("%Y-%m-%d").to_string();
     let md = render_scoreboard(summary, closure, &date);
     let path = scoreboard_path();
-    match std::fs::write(&path, md) {
-        Ok(()) => eprintln!("[rivet-parity] scoreboard written to {}", path.display()),
-        Err(e) => eprintln!("[rivet-parity] scoreboard write failed: {e}"),
+    let root = path.parent().expect("workspace root");
+    // Use the same validated ledger, subsystem boundaries and LOC caps as the gate.
+    let ledger = std::process::Command::new("python3")
+        .current_dir(root)
+        .args(["scripts/verify_debt.py", "--scoreboard"])
+        .stderr(std::process::Stdio::inherit())
+        .output()?;
+    if !ledger.status.success() || ledger.stdout.is_empty() {
+        return Err(std::io::Error::other(
+            "could not render verification ledger",
+        ));
     }
+    let mut report = tempfile::NamedTempFile::new_in(root)?;
+    writeln!(report, "{md}")?;
+    report.write_all(&ledger.stdout)?;
+    report.persist(&path)?;
+    eprintln!("[rivet-parity] scoreboard written to {}", path.display());
+    Ok(())
 }
 
 fn parse_fixture_limit(value: &str) -> usize {
@@ -1207,8 +1215,9 @@ fn main() {
     // Refresh the checked-in PARITY.md scoreboard (in place, at the workspace
     // root) when asked. Runs regardless of hard mismatches so a red gate is
     // reflected in the committed numbers.
-    if write_scoreboard_flag {
-        write_scoreboard(&summary, &closure_report);
+    if write_scoreboard_flag && let Err(error) = write_scoreboard(&summary, &closure_report) {
+        eprintln!("[rivet-parity] scoreboard write failed: {error}");
+        std::process::exit(1);
     }
 
     // Human summary on stderr.
