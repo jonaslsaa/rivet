@@ -5,6 +5,8 @@ Run:  python3 scripts/verify_debt.py                    # debt table + top-20 V0
       python3 scripts/verify_debt.py --tsv OUT          # also write the table as TSV
       python3 scripts/verify_debt.py --baseline OLD.tsv # add debt_delta vs a previous --tsv
       python3 scripts/verify_debt.py --check            # exit 1 only on malformed ledgers
+      python3 scripts/verify_debt.py --scoreboard       # Markdown for rivet-parity
+      python3 scripts/verify_debt.py --scoreboard --check  # check the committed ledger section
 
 Deterministic and offline: reads VERIFY.tsv, COVERAGE.tsv (validated only) and
 the git-tracked crate sources.
@@ -246,9 +248,51 @@ def load_baseline(path: Path) -> dict[str, int]:
         return {r["subsystem"]: int(r["debt_loc"]) for r in csv.DictReader(fh, delimiter="\t")}
 
 
+SCOREBOARD_HEADING = "## Verification ledger"
+
+
+def render_scoreboard(rows: list[dict[str, str]], totals: dict) -> str:
+    """Group each surface once, by its first (primary) Rust glob. LOC uses every glob."""
+    lines = [
+        SCOREBOARD_HEADING, "",
+        "Each row shows the last recorded result in `VERIFY.tsv`. A dash means the "
+        "ledger has no measurement for that cell. Rows follow their first Rust path.", "",
+        "Verified lines include live comparisons with negative controls (V2) and recorded "
+        f"Paper fixtures (V1). Each input credits up to {K} production lines. "
+        "A line counts once, with V2 taking priority.", "",
+        "| Subsystem | Production lines | V2 | V1 | Unverified | Verified |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for name in sorted(totals, key=lambda key: (key == "TOTAL", key)):
+        counts = totals[name]
+        loc = counts["loc"]
+        verified = (loc - counts["debt_loc"]) / loc
+        lines.append(f"| {name} | {loc} | {counts['v2_loc']} | {counts['thin_loc']} "
+                     f"| {counts['debt_loc']} | {verified:.1%} |")
+
+    groups = defaultdict(list)
+    for row in rows:
+        primary = row["rust_globs"].split(";", 1)[0]
+        name = subsystem_of(primary) if primary != "-" else "No assigned Rust path"
+        groups[name].append(row)
+    for name in sorted(groups, key=str.casefold):
+        lines.extend([
+            "", f"### {name}", "",
+            "| Surface | Layer | Tier | Inputs | Matched | Mismatched | Unavailable | Status | Revision |",
+            "|---|---|---|---:|---:|---:|---:|---|---|",
+        ])
+        for row in sorted(groups[name], key=lambda r: r["id"]):
+            revision = row["last_verified_commit"][:12]
+            lines.append(f"| `{row['id']}` | {row['layer']} | {row['tier']} | {row['corpus_n']} "
+                         f"| {row['matched']} | {row['mismatched']} | {row['unavailable']} "
+                         f"| {row['status']} | {revision} |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="exit 1 only on malformed ledgers")
+    ap.add_argument("--scoreboard", action="store_true", help="render or check the PARITY.md ledger section")
     ap.add_argument("--tsv", type=Path, help="write the per-subsystem table as TSV")
     ap.add_argument("--baseline", type=Path, help="a previous --tsv output, for debt_delta")
     ap.add_argument("--verify", type=Path, default=REPO / "VERIFY.tsv")
@@ -260,11 +304,22 @@ def main() -> int:
     files = production_files()
     v2, v1, dead = allocate(rows, files)
     errors += [f"VERIFY.tsv: rust glob matches no tracked file: {d}" for d in dead]
-    if args.check:
+    if args.check or args.scoreboard:
         for e in errors:
             print(e, file=sys.stderr)
         if errors:
             return 1
+        if args.scoreboard:
+            section = render_scoreboard(rows, table(files, v2, v1))
+            if not args.check:
+                sys.stdout.write(section)
+                return 0
+            path = REPO / "PARITY.md"
+            committed = path.read_text(encoding="utf-8") if path.is_file() else ""
+            if committed.count(SCOREBOARD_HEADING) != 1 or not committed.endswith("\n" + section):
+                print("PARITY.md is stale. Run cargo run -p rivet-parity -- --require-oracle --scoreboard",
+                      file=sys.stderr)
+                return 1
         print(f"ledgers well-formed ({len(rows)} VERIFY rows, {len(files)} production files)")
         return 0
     for e in errors:

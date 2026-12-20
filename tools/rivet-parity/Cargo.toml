@@ -24,6 +24,4 @@ rivet-world = { path = "../../crates/rivet-world" }
 # against Paper's Gson output (issue #98).
 serde_json = { workspace = true }
 sha2 = { workspace = true }
-
-[dev-dependencies]
 tempfile = { workspace = true }
