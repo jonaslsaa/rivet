@@ -32,8 +32,7 @@
 //!   is identical: `codec_fn` maps the name back to its registered `MapCodec`,
 //!   and the encode side still uses the value's own codec.
 //!
-//! RivetTodo(#89): `nbt`/`object` contents are not registered (they need
-//! `NbtOps`/path parsing and `ObjectInfo`). The NBT wire-codec family
+//! RivetTodo(#89): `object` contents need `ObjectInfo`. The NBT wire-codec family
 //! (`STREAM_CODEC`/`TRUSTED_STREAM_CODEC`/`TRUSTED_CONTEXT_FREE_STREAM_CODEC`
 //! and the optional variants) is ported in `rivet-protocol::chat`, which runs
 //! this same graph over `NbtOps`/`RegistryOps`; the Adventure localization path
@@ -42,7 +41,8 @@
 use crate::Component;
 use crate::component_contents::ComponentContents;
 use crate::contents::{
-    KeybindContents, PlainTextContents, ScoreContents, SelectorContents, TranslatableContents,
+    KeybindContents, NbtContents, PlainTextContents, ScoreContents, SelectorContents,
+    TranslatableContents,
 };
 use crate::style::Style;
 use rivet_serialization::codec::{self, Codec};
@@ -113,7 +113,13 @@ fn create_codec<Ops: DynamicOps + 'static>(
     // `codec()` graph is ever built per use (Java's `ComponentSerialization.CODEC`
     // static singleton is threaded the same way).
     let content_types = bootstrap(top.clone());
-    let contents_codec = create_legacy_component_matcher(top.clone(), &content_types);
+    let top_for_encoder = top.clone();
+    let contents_codec = create_legacy_component_matcher(
+        &content_types,
+        "type",
+        type_name,
+        Arc::new(move |c: &ComponentContents| c.codec(top_for_encoder.clone())),
+    );
 
     // `record { contents, extra: optionalFieldOf("extra", List.of()), style }`
     // apply `MutableComponent::new` — `RecordCodecBuilder.create(...)` returns
@@ -190,10 +196,8 @@ fn create_from_list(list: &[Component]) -> Component {
 
 /// `bootstrap(LateBoundIdMapper<String, MapCodec<? extends ComponentContents>>)`.
 ///
-/// `nbt` and `object` are deferred (RivetTodo(#89) at module scope); the five
-/// registered contents match the ported slice. `top` is threaded into the
-/// contents whose codecs recurse into `Component` (translatable args, selector
-/// separator) so they reuse this graph instead of building their own.
+/// Recursive content codecs share the enclosing `Component` codec for
+/// translatable arguments and for selector and NBT separators.
 fn bootstrap<Ops: DynamicOps + 'static>(
     top: Arc<dyn Codec<Component, Ops>>,
 ) -> extra_codecs::LateBoundIdMapper<String, Arc<dyn MapCodec<ComponentContents, Ops>>> {
@@ -209,86 +213,70 @@ fn bootstrap<Ops: DynamicOps + 'static>(
         "selector".to_string(),
         SelectorContents::map_codec(top.clone()),
     );
+    mapper.put("nbt".to_string(), NbtContents::map_codec(top));
     mapper
 }
 
 /// `createLegacyComponentMatcher(types, codecGetter, typeFieldName)` —
 /// `orCompressed(StrictEither(type, discriminator, fuzzy), discriminator)`.
-fn create_legacy_component_matcher<Ops: DynamicOps + 'static>(
-    top: Arc<dyn Codec<Component, Ops>>,
-    types: &extra_codecs::LateBoundIdMapper<String, Arc<dyn MapCodec<ComponentContents, Ops>>>,
-) -> Arc<dyn MapCodec<ComponentContents, Ops>> {
-    let values = extra_codecs::late_bound_values(types);
+pub(crate) fn create_legacy_component_matcher<T: 'static, Ops: DynamicOps + 'static>(
+    types: &extra_codecs::LateBoundIdMapper<String, Arc<dyn MapCodec<T, Ops>>>,
+    field: &'static str,
+    name_of: fn(&T) -> &'static str,
+    encoder_getter: CodecGetter<T, Ops>,
+) -> Arc<dyn MapCodec<T, Ops>> {
     let entries = extra_codecs::late_bound_entries(types);
-    let codec_getter: CodecGetter<ComponentContents, Ops> =
-        Arc::new(move |c: &ComponentContents| c.codec(top.clone()));
-
-    // `FuzzyCodec(types.values(), codecGetter)`.
-    let fuzzy: Arc<dyn MapCodec<ComponentContents, Ops>> = Arc::new(FuzzyCodec {
-        codecs: values,
-        encoder_getter: codec_getter,
+    let fuzzy = Arc::new(FuzzyCodec {
+        codecs: extra_codecs::late_bound_values(types),
+        encoder_getter,
     });
-
-    // `types.codec(STRING).dispatchMap(typeFieldName, codecGetter, c -> c)`.
-    let discriminator = key_dispatch(
+    let discriminator = rivet_serialization::key_dispatch_codec::dispatch_map(
+        field,
         codec::string_codec(),
-        Arc::new(|c: &ComponentContents| DataResult::success(type_name(c))),
+        Arc::new(move |value: &T| DataResult::success(name_of(value).to_string())),
         Arc::new(move |name: &String| {
             entries
                 .iter()
                 .find(|(k, _)| k == name)
                 .map(|(_, v)| DataResult::success(v.clone()))
-                .unwrap_or_else(|| DataResult::error(format!("Unknown element id: {}", name)))
+                .unwrap_or_else(|| DataResult::error(format!("Unknown element id: {name}")))
         }),
     );
-
-    // `StrictEither(typeFieldName, discriminator, fuzzy)`.
-    let strict: Arc<dyn MapCodec<ComponentContents, Ops>> = Arc::new(StrictEither {
-        type_field_name: "type".to_string(),
+    let strict = Arc::new(StrictEither {
+        type_field_name: field,
         typed: discriminator.clone(),
         fuzzy,
     });
-    // `ExtraCodecs.orCompressed(contentsCodec, discriminator)`.
     extra_codecs::or_compressed_map(strict, discriminator)
 }
 
-/// `types.codec(STRING).dispatchMap("type", codecGetter, c -> c)` — the
-/// `fieldOf("type", STRING)`-discriminated map codec. `K = String` (the type
-/// name; Java threads the `MapCodec` value — see module docs).
-fn key_dispatch<Ops: DynamicOps + 'static>(
-    id_codec: Arc<dyn Codec<String, Ops>>,
-    type_fn: rivet_serialization::key_dispatch_codec::TypeFn<String, ComponentContents>,
-    codec_fn: rivet_serialization::key_dispatch_codec::CodecFn<String, ComponentContents, Ops>,
-) -> Arc<dyn MapCodec<ComponentContents, Ops>> {
-    rivet_serialization::key_dispatch_codec::dispatch_map("type", id_codec, type_fn, codec_fn)
-}
-
 /// `ComponentContents::codec` — the type name registered in `bootstrap`.
-fn type_name(c: &ComponentContents) -> String {
+fn type_name(c: &ComponentContents) -> &'static str {
     match c {
-        ComponentContents::PlainText(_) => "text".to_string(),
-        ComponentContents::Translatable(_) => "translatable".to_string(),
-        ComponentContents::Keybind(_) => "keybind".to_string(),
-        ComponentContents::Score(_) => "score".to_string(),
-        ComponentContents::Selector(_) => "selector".to_string(),
+        ComponentContents::PlainText(_) => "text",
+        ComponentContents::Translatable(_) => "translatable",
+        ComponentContents::Keybind(_) => "keybind",
+        ComponentContents::Score(_) => "score",
+        ComponentContents::Selector(_) => "selector",
+        ComponentContents::Nbt(_) => "nbt",
     }
 }
 
 /// `ComponentSerialization.FuzzyCodec<T>` — tries every registered codec and
 /// returns the first successful decode; encodes via the value's own codec
 /// (`encoderGetter.apply(input)`).
-struct FuzzyCodec<Ops: DynamicOps + 'static> {
-    codecs: Vec<Arc<dyn MapCodec<ComponentContents, Ops>>>,
-    encoder_getter: CodecGetter<ComponentContents, Ops>,
+struct FuzzyCodec<T, Ops: DynamicOps + 'static> {
+    codecs: Vec<Arc<dyn MapCodec<T, Ops>>>,
+    encoder_getter: CodecGetter<T, Ops>,
 }
 
-impl<Ops: DynamicOps + 'static> std::fmt::Debug for FuzzyCodec<Ops> {
+impl<T: 'static, Ops: DynamicOps + 'static> std::fmt::Debug for FuzzyCodec<T, Ops> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "FuzzyCodec[{:?}]", self.codecs)
     }
 }
 
-impl<Ops: DynamicOps + 'static> Keyable<Ops> for FuzzyCodec<Ops> {
+impl<T: 'static, Ops: DynamicOps + 'static> Keyable<Ops> for FuzzyCodec<T, Ops> {
     fn keys(&self, ops: &Ops) -> Vec<Ops::Output> {
         let mut keys = Vec::new();
         for codec in &self.codecs {
@@ -299,8 +287,8 @@ impl<Ops: DynamicOps + 'static> Keyable<Ops> for FuzzyCodec<Ops> {
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapDecoder<ComponentContents, Ops> for FuzzyCodec<Ops> {
-    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<ComponentContents> {
+impl<T: 'static, Ops: DynamicOps + 'static> MapDecoder<T, Ops> for FuzzyCodec<T, Ops> {
+    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<T> {
         for codec in &self.codecs {
             let result = codec.decode(ops, input);
             if result.result().is_some() {
@@ -311,29 +299,19 @@ impl<Ops: DynamicOps + 'static> MapDecoder<ComponentContents, Ops> for FuzzyCode
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapEncoder<ComponentContents, Ops> for FuzzyCodec<Ops> {
-    fn encode(
-        &self,
-        input: &ComponentContents,
-        ops: &Ops,
-        prefix: &mut dyn RecordBuilder<Output = Ops::Output>,
-    ) {
+impl<T: 'static, Ops: DynamicOps + 'static> MapEncoder<T, Ops> for FuzzyCodec<T, Ops> {
+    fn encode(&self, input: &T, ops: &Ops, prefix: &mut dyn RecordBuilder<Output = Ops::Output>) {
         let encoder = (self.encoder_getter)(input);
         encoder.encode(input, ops, prefix);
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapCodec<ComponentContents, Ops> for FuzzyCodec<Ops> {
-    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<ComponentContents> {
+impl<T: 'static, Ops: DynamicOps + 'static> MapCodec<T, Ops> for FuzzyCodec<T, Ops> {
+    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<T> {
         MapDecoder::decode(self, ops, input)
     }
 
-    fn encode(
-        &self,
-        input: &ComponentContents,
-        ops: &Ops,
-        prefix: &mut dyn RecordBuilder<Output = Ops::Output>,
-    ) {
+    fn encode(&self, input: &T, ops: &Ops, prefix: &mut dyn RecordBuilder<Output = Ops::Output>) {
         MapEncoder::encode(self, input, ops, prefix)
     }
 }
@@ -341,19 +319,19 @@ impl<Ops: DynamicOps + 'static> MapCodec<ComponentContents, Ops> for FuzzyCodec<
 /// `ComponentSerialization.StrictEither<T>` — decodes through the typed
 /// discriminator when the `typeFieldName` key is present, else the fuzzy codec;
 /// encodes via the fuzzy codec.
-struct StrictEither<Ops: DynamicOps + 'static> {
-    type_field_name: String,
-    typed: Arc<dyn MapCodec<ComponentContents, Ops>>,
-    fuzzy: Arc<dyn MapCodec<ComponentContents, Ops>>,
+struct StrictEither<T, Ops: DynamicOps + 'static> {
+    type_field_name: &'static str,
+    typed: Arc<dyn MapCodec<T, Ops>>,
+    fuzzy: Arc<dyn MapCodec<T, Ops>>,
 }
 
-impl<Ops: DynamicOps + 'static> std::fmt::Debug for StrictEither<Ops> {
+impl<T: 'static, Ops: DynamicOps + 'static> std::fmt::Debug for StrictEither<T, Ops> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "StrictEither")
     }
 }
 
-impl<Ops: DynamicOps + 'static> Keyable<Ops> for StrictEither<Ops> {
+impl<T: 'static, Ops: DynamicOps + 'static> Keyable<Ops> for StrictEither<T, Ops> {
     fn keys(&self, ops: &Ops) -> Vec<Ops::Output> {
         let mut keys = self.typed.keys(ops);
         keys.extend(self.fuzzy.keys(ops));
@@ -362,10 +340,10 @@ impl<Ops: DynamicOps + 'static> Keyable<Ops> for StrictEither<Ops> {
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapDecoder<ComponentContents, Ops> for StrictEither<Ops> {
-    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<ComponentContents> {
+impl<T: 'static, Ops: DynamicOps + 'static> MapDecoder<T, Ops> for StrictEither<T, Ops> {
+    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<T> {
         if input
-            .get(&ops.create_string(self.type_field_name.clone()))
+            .get(&ops.create_string(self.type_field_name.to_string()))
             .is_some()
         {
             self.typed.decode(ops, input)
@@ -375,28 +353,18 @@ impl<Ops: DynamicOps + 'static> MapDecoder<ComponentContents, Ops> for StrictEit
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapEncoder<ComponentContents, Ops> for StrictEither<Ops> {
-    fn encode(
-        &self,
-        input: &ComponentContents,
-        ops: &Ops,
-        prefix: &mut dyn RecordBuilder<Output = Ops::Output>,
-    ) {
+impl<T: 'static, Ops: DynamicOps + 'static> MapEncoder<T, Ops> for StrictEither<T, Ops> {
+    fn encode(&self, input: &T, ops: &Ops, prefix: &mut dyn RecordBuilder<Output = Ops::Output>) {
         self.fuzzy.encode(input, ops, prefix);
     }
 }
 
-impl<Ops: DynamicOps + 'static> MapCodec<ComponentContents, Ops> for StrictEither<Ops> {
-    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<ComponentContents> {
+impl<T: 'static, Ops: DynamicOps + 'static> MapCodec<T, Ops> for StrictEither<T, Ops> {
+    fn decode(&self, ops: &Ops, input: &dyn MapLike<Ops::Output>) -> DataResult<T> {
         MapDecoder::decode(self, ops, input)
     }
 
-    fn encode(
-        &self,
-        input: &ComponentContents,
-        ops: &Ops,
-        prefix: &mut dyn RecordBuilder<Output = Ops::Output>,
-    ) {
+    fn encode(&self, input: &T, ops: &Ops, prefix: &mut dyn RecordBuilder<Output = Ops::Output>) {
         MapEncoder::encode(self, input, ops, prefix)
     }
 }

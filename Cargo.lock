@@ -762,6 +762,7 @@ dependencies = [
 name = "rivet-text"
 version = "0.1.0-dev+mc26.2"
 dependencies = [
+ "rivet-brigadier",
  "rivet-core",
  "rivet-registry",
  "rivet-serialization",
