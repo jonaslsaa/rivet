@@ -37,7 +37,9 @@ use rivet_world::chunk::storage::serializable_chunk_data::{
 use rivet_world::chunk::storage::{ChunkReconstructionError, RegionFileStorage, RegionStorageInfo};
 use rivet_world::level::height_accessor;
 use rivet_world::level::storage::level_data::{RespawnData, respawn_data_codec};
+use rivet_world::levelgen::settings::world_gen_settings;
 
+use super::generated_boot::BootSettingsError;
 use super::level_chunk::{LevelChunk, LevelChunkBridgeError};
 use super::server_level::{
     MissingChunkPolicy, ServerLevel, ServerLevelConfig, overworld_dimension,
@@ -235,8 +237,8 @@ pub fn load_and_reconstruct_chunk(
 /// Compose the read-only region-backed overworld boot: validate `level.dat`
 /// (`Data.DataVersion` 4903), decode the real spawn `RespawnData` through the
 /// finalized `respawn_data_codec` (#515), read the real world seed and the
-/// overworld generator type from `data/minecraft/world_gen_settings.dat` (the
-/// modern seed home; `minecraft:noise` → not flat), build the
+/// overworld generator type from Paper's dimension or vanilla's root
+/// `data/minecraft/world_gen_settings.dat`, build the
 /// `ServerLevelConfig`, reconstruct every chunk of the view-distance-4
 /// `ChunkTrackingView` (the exact 117-position square centered on the spawn
 /// chunk, #100), and install each owned `LevelChunk` into the
@@ -289,7 +291,8 @@ pub fn boot_level_with_time_policy(
         });
     }
     let spawn_chunk = ChunkPos::containing(&respawn.pos());
-    let world_gen = read_world_gen_settings(prepared.source().layout())?;
+    let dimension_path = root.join("dimensions/minecraft/overworld");
+    let world_gen = read_world_gen_settings(root, &dimension_path)?;
     let config = ServerLevelConfig {
         dimension: overworld_dimension(),
         seed: world_gen.seed,
@@ -308,7 +311,6 @@ pub fn boot_level_with_time_policy(
     let mut world = ServerLevel::new_region_backed(config);
     world.set_game_time(level.game_time);
     world.install_boot_settings(boot_settings);
-    let dimension_path = root.join("dimensions/minecraft/overworld");
     world.install_world_time(super::server_level::LevelWorldTime::load(
         &dimension_path,
         true,
@@ -369,6 +371,26 @@ struct LevelMetadata {
     pending_settings: super::generated_boot::PendingBootSettings,
 }
 
+// WorldDataConfiguration's lenient optional field can hide an invalid list of
+// custom packs behind the vanilla default. Require unambiguous input for the
+// read-only resource authority before applying Paper's normal selection.
+fn validate_saved_packs(raw: &Tag) -> Result<(), BootSettingsError> {
+    let decoded =
+        rivet_world::level::data_pack_config::codec::<NbtOps>().parse(&NbtOps::instance(), raw);
+    let packs = decoded.result().ok_or_else(|| {
+        BootSettingsError::PackAuthorityUnavailable("malformed level.dat DataPacks".into())
+    })?;
+    let mut seen = std::collections::BTreeSet::new();
+    for id in packs.get_enabled().iter().chain(packs.get_disabled()) {
+        if id.is_empty() || !seen.insert(id) {
+            return Err(BootSettingsError::PackAuthorityUnavailable(format!(
+                "empty or repeated level.dat pack id {id:?}"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Read + decompress `level.dat`, validate `Data.DataVersion` (4903), and
 /// decode `Data.spawn` through `LevelData.RespawnData.CODEC` (#515).
 fn read_level_metadata(layout: &RegionWorldLayout) -> Result<LevelMetadata, RegionBackedBootError> {
@@ -408,6 +430,9 @@ fn read_level_metadata(layout: &RegionWorldLayout) -> Result<LevelMetadata, Regi
         })?
         .0
         .clone();
+    if let Some(packs) = data.get("DataPacks") {
+        validate_saved_packs(packs)?;
+    }
     Ok(LevelMetadata {
         spawn,
         game_time: data.get_long_or("Time", 0),
@@ -434,9 +459,31 @@ struct WorldGenSettings {
 /// instanceof FlatLevelSource`). Missing fields are typed errors, never a
 /// silent flat/seed default.
 fn read_world_gen_settings(
-    layout: &RegionWorldLayout,
+    root: &Path,
+    dimension: &Path,
 ) -> Result<WorldGenSettings, RegionBackedBootError> {
-    let path = layout.root().join("data/minecraft/world_gen_settings.dat");
+    // VanillaWorldMigration.migrateSavedData checks the overworld before the
+    // root. Read the winning file in place, without copying or deleting it.
+    // A present but broken dimension file must never expose a stale root seed.
+    let file = world_gen_settings::TYPE.id().with_suffix(".dat");
+    let mut path = file.resolve_against(&dimension.join("data"));
+    let metadata = match path.symlink_metadata() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            path = file.resolve_against(&root.join("data"));
+            path.symlink_metadata()
+        }
+        result => result,
+    }
+    .map_err(|error| RegionBackedBootError::WorldGenSettingsRead(path.clone(), error))?;
+    if !metadata.is_file() {
+        return Err(RegionBackedBootError::WorldGenSettingsRead(
+            path,
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "expected a regular saved data file",
+            ),
+        ));
+    }
     let bytes = std::fs::read(&path)
         .map_err(|e| RegionBackedBootError::WorldGenSettingsRead(path.clone(), e))?;
     let tag = nbt_io::read_compressed(&bytes[..], &mut NbtAccounter::unlimited_heap())
@@ -483,7 +530,7 @@ pub enum RegionBackedBootError {
     #[error(transparent)]
     GenerationEnvironment(#[from] super::generation_environment::GenerationEnvironmentError),
     #[error(transparent)]
-    BootSettings(#[from] super::generated_boot::BootSettingsError),
+    BootSettings(#[from] BootSettingsError),
     #[error("could not read Paper world identity under {0}: {1}")]
     WorldIdentityRead(PathBuf, #[source] io::Error),
     #[error("UNVERIFIED invalid disposable level root: {0}")]
@@ -549,6 +596,10 @@ pub enum RegionBackedBootError {
     #[error("UNVERIFIED reconstructed chunk could not be bridged into the server level chunk: {0}")]
     LevelChunkBridge(#[source] LevelChunkBridgeError),
 }
+
+#[cfg(test)]
+#[path = "paper_save_boot_tests.rs"]
+mod paper_save_boot_tests;
 
 #[cfg(test)]
 mod tests {

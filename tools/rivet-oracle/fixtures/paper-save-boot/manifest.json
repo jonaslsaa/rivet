@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "paper-save-boot",
+  "note": "PaperSaveBootProbe.java (sha256 a9e1430c889606da1e6449e7ccb4725816116599c9530f3f642c7f57c20b8ce7) on Paper 0a993450f129c4942c2a9ed45ba047412b4667cf. Fresh normal world with 221 forced chunks. Inputs captured before migration, results from configurePackRepository, migrateStartupWorld and readExistingSavedData.",
+  "captured": [
+    {
+      "path": "bukkit-pack.json",
+      "sha256": "d381e4291625d9f37983abb7a13855fb03169ba285b4d632c51ba36131d84607",
+      "bytes": 313
+    },
+    {
+      "path": "boot.jsonl",
+      "sha256": "c522889f7e06ee76ae5ac8b5b0916f54d080c0dff1cdc19c545397d22f9f78ef",
+      "bytes": 7131
+    }
+  ]
+}

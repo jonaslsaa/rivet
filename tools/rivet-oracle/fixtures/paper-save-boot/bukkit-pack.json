@@ -1,0 +1,1 @@
+{"id":"file/bukkit","required":false,"fixed":false,"position":"TOP","auto":true,"feature_source":false,"features":[],"metadata":"{\n    \"pack\": {\n        \"description\": \"Data pack for resources provided by Bukkit plugins\",\n        \"min_format\": [107, 1],\n        \"max_format\": [107, 1]\n    }\n}\n"}
