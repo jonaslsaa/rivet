@@ -20,10 +20,8 @@
 //! existed only while those biome statics were still missing.
 //!
 //! Byte-exactness notes:
-//! - Both the canonical fixture and the Rust re-encode are serde_json Values
-//!   under `arbitrary_precision` + `preserve_order`, so the Java `1.7976931...
-//!   E308` exponent casing normalizes identically on both sides and the
-//!   comparison is a true byte compare.
+//! - The fixture reader retains Java's exponent spelling. A separate check
+//!   compares the compact JSON directly with the original Paper capture.
 //! - Bare-string `biome_is` holder sets (Java's compact form) decode through
 //!   the `HolderSetCodec` list arm to a single `Holder::reference` and re-encode
 //!   to the same bare identifier.
@@ -60,7 +58,7 @@ const FIXTURE_SHA256: &str = "8cd8795e78cb583654d2d6fbe0252a0937b204918c5b56911c
 const FIXTURE_BYTES: usize = 363441;
 
 fn fixture() -> Value {
-    serde_json::from_str(FIXTURE).expect("fixture JSON parses")
+    JsonOps::parse_json(FIXTURE).expect("fixture JSON parses")
 }
 
 fn manifest() -> Value {
@@ -273,6 +271,16 @@ fn reorder_first_sequence(value: &mut Value) {
 }
 
 // -- tests -------------------------------------------------------------------
+
+#[test]
+fn fixture_reader_preserves_paper_number_tokens() {
+    // The pinned capture contains no whitespace in its string values, so
+    // removing indentation gives an independent byte-for-byte reference.
+    assert_eq!(
+        serde_json::to_string(&fixture()).unwrap(),
+        FIXTURE.split_ascii_whitespace().collect::<String>()
+    );
+}
 
 /// The manifest pins the fixture provenance (format 1, Paper 0a99345, kind
 /// `surface-rule-data`) and the digest test catches any silent edit to the

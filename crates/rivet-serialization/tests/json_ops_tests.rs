@@ -736,10 +736,8 @@ fn convert_to_checks_decimal_integrality_before_rounding() {
 #[test]
 fn floating_reads_preserve_the_sign_of_json_zero() {
     let ops = JsonOps::INSTANCE;
-    // A bare -0 must reach JsonOps as the original token. Deserializing
-    // straight into serde_json::Value normalizes it to integer zero.
     for literal in ["-0", "-0.0", "-0e0", "-1e-999"] {
-        let input = Value::Number(Number::from_string_unchecked(literal.into()));
+        let input = JsonOps::parse_json(literal).unwrap();
         let n = ops.get_number_value(&input).unwrap_result("number");
         assert_eq!(n.long_value(), 0);
         assert_eq!(n.float_value().to_bits(), (-0.0f32).to_bits());
@@ -757,16 +755,38 @@ fn floating_reads_preserve_the_sign_of_json_zero() {
     }
 }
 
+#[test]
+fn codec_input_preserves_numeric_tokens_without_touching_strings() {
+    let text = r#"{"0":[-0,0,1E300,-2e3,{"x":-0}],"s":"\"-0 1E2\""}"#;
+    let input = JsonOps::parse_json(text).unwrap();
+    assert_eq!(input.to_string(), text);
+    let ops = JsonOps::INSTANCE;
+    for zero in [&input["0"][0], &input["0"][4]["x"]] {
+        assert!(
+            ops.get_float_value(zero)
+                .unwrap_result("zero")
+                .is_sign_negative()
+        );
+    }
+    assert!(JsonOps::parse_json(r#"{"x":-00}"#).is_err());
+    assert!(JsonOps::parse_json("[0E]").is_err());
+    assert!(JsonOps::parse_json("-0 trailing").is_err());
+}
+
 /// Gson 2.14 JsonReader.peekNumber returns an unquoted string when a token
 /// fills its buffer or the accumulated long wraps to zero before a digit.
 #[test]
 fn gson_numeric_token_boundaries() {
     let ops = JsonOps::INSTANCE;
-    for literal in ["9".repeat(1023), (1u128 << 64).to_string()] {
-        let input: Value = serde_json::from_str(&literal).unwrap();
+    for literal in [
+        "9".repeat(1023),
+        (1u128 << 64).to_string(),
+        format!("{}E2", "9".repeat(1021)),
+    ] {
+        let input = JsonOps::parse_json(&literal).unwrap();
         assert!(ops.get_number_value(&input).result().is_some());
         let extended = format!("{literal}1");
-        let input: Value = serde_json::from_str(&extended).unwrap();
+        let input = JsonOps::parse_json(&extended).unwrap();
         assert!(ops.get_number_value(&input).is_error());
         assert!(ops.get_float_value(&input).is_error());
         assert!(ops.get_double_value(&input).is_error());

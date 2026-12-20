@@ -34,7 +34,9 @@ use crate::dynamic_ops::{DynamicOps, MapLike, Pair, RecordBuilder};
 use crate::lifecycle::Lifecycle;
 use crate::number::Number;
 use serde_json::Number as JsonNumber;
+use serde_json::value::RawValue;
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 
 /// `JsonOps.INSTANCE` / `JsonOps.COMPRESSED` — a `DynamicOps` over
 /// `serde_json::Value`, faithful to `com.mojang.serialization.JsonOps`.
@@ -54,6 +56,49 @@ impl JsonOps {
     pub fn new(compressed: bool) -> Self {
         JsonOps { compressed }
     }
+
+    /// Parse codec input without losing the spelling of Gson's number tokens.
+    /// Even with arbitrary precision, serde_json reads `-0` as integer zero
+    /// and normalizes exponents. The sign matters for floating codecs, and
+    /// the original token length matters at JsonReader's buffer limit.
+    pub fn parse_json(input: &str) -> serde_json::Result<Value> {
+        let mut value = serde_json::from_str(input)?;
+        restore_number_tokens(input.trim_ascii(), &mut value)?;
+        Ok(value)
+    }
+}
+
+/// Only revisit subtrees where serde_json could have normalized a number.
+/// The first parse has already validated all tokens and the nesting depth.
+fn restore_number_tokens(text: &str, value: &mut Value) -> serde_json::Result<()> {
+    if !text
+        .as_bytes()
+        .windows(2)
+        .any(|pair| matches!(pair, [b'-', b'0'] | [b'0'..=b'9', b'e' | b'E']))
+    {
+        return Ok(());
+    }
+    match value {
+        Value::Number(number) if matches!(text.as_bytes().first(), Some(b'-' | b'0'..=b'9')) => {
+            *number = JsonNumber::from_string_unchecked(text.to_owned());
+        }
+        Value::Array(elements) => {
+            let raw: Vec<&RawValue> = serde_json::from_str(text)?;
+            for (element, token) in elements.iter_mut().zip(raw) {
+                restore_number_tokens(token.get(), element)?;
+            }
+        }
+        Value::Object(fields) => {
+            let raw: HashMap<String, &RawValue> = serde_json::from_str(text)?;
+            for (key, token) in raw {
+                if let Some(field) = fields.get_mut(&key) {
+                    restore_number_tokens(token.get(), field)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 impl JsonOps {
