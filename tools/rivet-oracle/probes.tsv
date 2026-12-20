@@ -82,6 +82,7 @@ tools/rivet-oracle/scripts/run_poi_section_probe.sh	stdout	-	-	tools/rivet-oracl
 tools/rivet-oracle/scripts/run_poi_storage_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-storage.jsonl	-
 tools/rivet-oracle/scripts/run_region_deflate_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/region-deflate.jsonl	-
 tools/rivet-oracle/scripts/run_seq_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/seq/seq-random.json,tools/rivet-oracle/fixtures/seq/manifest.json	-
+tools/rivet-oracle/scripts/run_spawn_collision_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/spawn-collision.jsonl	-
 tools/rivet-oracle/scripts/run_spawner_tick_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/spawner-tick.jsonl	-
 tools/rivet-oracle/scripts/run_spawner_tick_probe.sh	stdout	reload	-	tools/rivet-oracle/fixtures/spawner-reload.jsonl	-
 tools/rivet-oracle/scripts/run_spline_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/spline/spline-goldens.json,tools/rivet-oracle/fixtures/spline/manifest.json	-
