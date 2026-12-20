@@ -14,7 +14,7 @@ use crate::enchantment::{EquipmentSlot, EquipmentSlotGroup};
 use crate::item::codec_from_fns;
 use crate::item::components::core::{
     Filterable, HolderRef, SoundEvent, decode_sound, encode_sound, filterable_codec,
-    holder_ref_codec,
+    synchronized_holder_codec,
 };
 use crate::item::components::{
     decode_identifier, encode_identifier, get_map_field, result_of, validate_int_range,
@@ -24,6 +24,7 @@ use crate::item::recursive_components::{ItemStackTemplate, item_stack_template_c
 use indexmap::IndexMap;
 use rivet_registry::Identifier;
 use rivet_registry::core::{GlobalPos, global_pos_codec};
+use rivet_registry::generated::registries::ATTRIBUTE_BY_NAME;
 use rivet_registry::identifier::identifier_codec;
 use rivet_serialization::codec::unbounded_map;
 use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, Pair};
@@ -1160,11 +1161,11 @@ pub fn attribute_modifier_display_codec<Ops: DynamicOps + 'static>()
                     return DataResult::error("Failed to encode Display.OverrideText.value");
                 };
                 DataResult::success(ops.create_map(vec![
+                    rivet_serialization::Pair::of(ops.create_string("value".to_string()), val),
                     rivet_serialization::Pair::of(
                         ops.create_string("type".to_string()),
                         ops.create_string("override".to_string()),
                     ),
-                    rivet_serialization::Pair::of(ops.create_string("value".to_string()), val),
                 ]))
             }
         },
@@ -1239,6 +1240,9 @@ pub fn attribute_modifier_entry_codec<Ops: DynamicOps + 'static>()
     codec_from_fns(
         "attribute_modifier_entry",
         move |v: &AttributeModifierEntry, ops: &Ops| {
+            if !ATTRIBUTE_BY_NAME.contains_key(v.attribute.to_string().as_str()) {
+                return DataResult::error(format!("Unknown attribute: {}", v.attribute));
+            }
             let Some(op_val) = enc_op
                 .encode_start(ops, &v.modifier.operation)
                 .result()
@@ -1293,6 +1297,9 @@ pub fn attribute_modifier_entry_codec<Ops: DynamicOps + 'static>()
             let Some(attribute) = decode_identifier(ops, &attr_in).result().cloned() else {
                 return DataResult::error("Invalid ItemAttributeModifiers.Entry 'type'");
             };
+            if !ATTRIBUTE_BY_NAME.contains_key(attribute.to_string().as_str()) {
+                return DataResult::error(format!("Unknown attribute: {attribute}"));
+            }
             let Some(id_in) = get_map_field(ops, map.as_ref(), "id") else {
                 return DataResult::error("ItemAttributeModifiers.Entry missing 'id'");
             };
@@ -1511,11 +1518,12 @@ pub fn instrument_direct_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Ins
             let Some(desc_val) = desc_res.result().cloned() else {
                 return DataResult::error("Failed to encode Instrument.description");
             };
+            let sound = match crate::item::data_result_into(encode_sound(&v.sound_event, ops)) {
+                Ok(value) => value,
+                Err(e) => return DataResult::error(e),
+            };
             DataResult::success(ops.create_map(vec![
-                Pair::of(
-                    ops.create_string("sound_event".to_string()),
-                    encode_sound(&v.sound_event, ops),
-                ),
+                Pair::of(ops.create_string("sound_event".to_string()), sound),
                 Pair::of(
                     ops.create_string("use_duration".to_string()),
                     ops.create_float(v.use_duration),
@@ -1586,7 +1594,7 @@ impl InstrumentComponent {
 /// `InstrumentComponent.CODEC` = `Instrument.CODEC` (`RegistryFileCodec`) xmapped.
 pub fn instrument_component_codec<Ops: DynamicOps + 'static>()
 -> Arc<dyn Codec<InstrumentComponent, Ops>> {
-    let inner = holder_ref_codec(instrument_direct_codec::<Ops>());
+    let inner = synchronized_holder_codec("minecraft:instrument", instrument_direct_codec::<Ops>());
     let enc = Arc::clone(&inner);
     let dec = inner;
     codec_from_fns(
@@ -1746,7 +1754,10 @@ impl ProvidesTrimMaterial {
 /// `ProvidesTrimMaterial.CODEC` = `TrimMaterial.CODEC` (`RegistryFileCodec`) xmapped.
 pub fn provides_trim_material_codec<Ops: DynamicOps + 'static>()
 -> Arc<dyn Codec<ProvidesTrimMaterial, Ops>> {
-    let inner = holder_ref_codec(trim_material_direct_codec::<Ops>());
+    let inner = synchronized_holder_codec(
+        "minecraft:trim_material",
+        trim_material_direct_codec::<Ops>(),
+    );
     let enc = Arc::clone(&inner);
     let dec = inner;
     codec_from_fns(

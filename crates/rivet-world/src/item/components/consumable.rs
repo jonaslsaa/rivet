@@ -13,7 +13,7 @@
 use crate::effect::{MobEffectInstance, mob_effect_instance_codec};
 use crate::item::codec_from_fns;
 use crate::item::components::core::{
-    HolderRef, HolderSetRef, SoundEvent, decode_sound, encode_sound, holder_set_ref_codec,
+    HolderRef, HolderSetRef, SoundEvent, decode_sound, encode_sound, registered_holder_set_codec,
 };
 use crate::item::components::{
     decode_identifier, encode_identifier, get_map_field, result_of, validate_float_range,
@@ -22,6 +22,7 @@ use crate::item::components::{
 };
 use crate::item::recursive_components::{ItemStackTemplate, item_stack_template_codec};
 use rivet_registry::Identifier;
+use rivet_registry::generated::registries::MOB_EFFECT_BY_NAME;
 use rivet_serialization::{Codec, DataResult, DynamicOps};
 use std::sync::Arc;
 
@@ -357,7 +358,12 @@ impl ConsumeEffect {
 
 /// `ConsumeEffect.CODEC`.
 pub fn consume_effect_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ConsumeEffect, Ops>> {
-    let hs = holder_set_ref_codec::<Ops>();
+    // Vanilla 26.2 has no mob effect tags.
+    let hs = registered_holder_set_codec::<Ops>(
+        "mob effect",
+        |name| MOB_EFFECT_BY_NAME.contains_key(name),
+        |_| false,
+    );
     let enc_hs = Arc::clone(&hs);
     let dec_hs = hs;
     let eff = mob_effect_instance_codec::<Ops>();
@@ -369,10 +375,7 @@ pub fn consume_effect_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Consum
             if let Err(e) = v.validate() {
                 return DataResult::error(e);
             }
-            let mut entries = vec![rivet_serialization::Pair::of(
-                ops.create_string("type".to_string()),
-                encode_identifier(&v.type_identifier(), ops),
-            )];
+            let mut entries = Vec::new();
             match v {
                 ConsumeEffect::ApplyEffects(e) => {
                     let mut eff_list = Vec::with_capacity(e.effects.len());
@@ -414,12 +417,20 @@ pub fn consume_effect_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Consum
                     }
                 }
                 ConsumeEffect::PlaySound(e) => {
+                    let encoded = match crate::item::data_result_into(encode_sound(&e.sound, ops)) {
+                        Ok(value) => value,
+                        Err(e) => return DataResult::error(e),
+                    };
                     entries.push(rivet_serialization::Pair::of(
                         ops.create_string("sound".to_string()),
-                        encode_sound(&e.sound, ops),
+                        encoded,
                     ));
                 }
             }
+            entries.push(rivet_serialization::Pair::of(
+                ops.create_string("type".to_string()),
+                encode_identifier(&v.type_identifier(), ops),
+            ));
             DataResult::success(ops.create_map(entries))
         },
         move |ops: &Ops, input: &Ops::Output| {
@@ -645,9 +656,13 @@ pub fn consumable_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<Consumable
                 }
             }
             if v.sound != Consumable::default_sound() {
+                let encoded = match crate::item::data_result_into(encode_sound(&v.sound, ops)) {
+                    Ok(value) => value,
+                    Err(e) => return DataResult::error(e),
+                };
                 entries.push(rivet_serialization::Pair::of(
                     ops.create_string("sound".to_string()),
-                    encode_sound(&v.sound, ops),
+                    encoded,
                 ));
             }
             if !v.has_consume_particles {
@@ -870,6 +885,13 @@ pub fn suspicious_stew_effects_codec<Ops: DynamicOps + 'static>()
     codec_from_fns(
         "suspicious_stew_effects",
         |v: &SuspiciousStewEffects, ops: &Ops| {
+            if let Some(entry) = v
+                .effects
+                .iter()
+                .find(|entry| !MOB_EFFECT_BY_NAME.contains_key(entry.effect.to_string().as_str()))
+            {
+                return DataResult::error(format!("Unknown mob effect: {}", entry.effect));
+            }
             let list: Vec<Ops::Output> = v
                 .effects
                 .iter()
@@ -905,6 +927,9 @@ pub fn suspicious_stew_effects_codec<Ops: DynamicOps + 'static>()
                 let Some(effect) = decode_identifier(ops, &id_in).result().cloned() else {
                     return DataResult::error("Invalid 'id' in SuspiciousStewEffects.Entry");
                 };
+                if !MOB_EFFECT_BY_NAME.contains_key(effect.to_string().as_str()) {
+                    return DataResult::error(format!("Unknown mob effect: {effect}"));
+                }
                 // Paper uses lenientOptionalFieldOf("duration", 160)
                 let duration = match get_map_field(ops, map.as_ref(), "duration") {
                     Some(val) => ops
