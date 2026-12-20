@@ -331,11 +331,11 @@ impl PlayerSessionManager {
             config.world_clock_access,
         );
         let entity_ids = EntityIdAllocator::new();
-        config.level.bind_entity_occupancy(entity_ids.occupancy());
         let entity_construction =
             crate::server::level::entity_construction::EntityConstructionRuntime::new(
                 entity_ids.sequence(),
             );
+        config.level.bind_entity_runtime(&entity_ids, entity_construction.clone());
         PlayerSessionManager {
             level: config.level,
             native_events: None,

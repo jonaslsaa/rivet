@@ -77,7 +77,7 @@ impl EntityRemoval for DetachedAnimalRemoval {
             ));
         }
         match entity {
-            NativeLoadedEntity::Creature(_) => {
+            NativeLoadedEntity::Creature(_) | NativeLoadedEntity::FallingBlock(_) => {
                 entity.discard();
                 Ok(())
             }

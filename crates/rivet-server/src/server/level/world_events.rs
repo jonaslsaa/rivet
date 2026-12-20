@@ -24,6 +24,8 @@ pub enum WorldEventKind {
     FluidLevel,
     FromTo,
     Form,
+    EntityChangeBlock,
+    EntitySpawn,
 }
 impl WorldEventKind {
     pub(super) fn index(self) -> usize {
@@ -35,11 +37,23 @@ impl WorldEventKind {
             Self::FluidLevel => "FluidLevelChangeEvent",
             Self::FromTo => "BlockFromToEvent",
             Self::Form => "BlockFormEvent",
+            Self::EntityChangeBlock => "EntityChangeBlockEvent",
+            Self::EntitySpawn => "EntitySpawnEvent",
         }
     }
 }
 #[derive(Clone, Debug)]
 pub enum WorldEventData {
+    EntityChangeBlock {
+        entity: Uuid,
+        position: BlockPos,
+        to: BlockState,
+    },
+    EntitySpawn {
+        entity: Uuid,
+        entity_type: &'static str,
+        position: rivet_registry::world::phys::Vec3,
+    },
     Physics {
         position: BlockPos,
         changed: BlockState,
@@ -83,6 +97,8 @@ impl NativeWorldEvent {
             WorldEventData::FluidLevel { .. } => WorldEventKind::FluidLevel,
             WorldEventData::FromTo { .. } => WorldEventKind::FromTo,
             WorldEventData::Form { .. } => WorldEventKind::Form,
+            WorldEventData::EntityChangeBlock { .. } => WorldEventKind::EntityChangeBlock,
+            WorldEventData::EntitySpawn { .. } => WorldEventKind::EntitySpawn,
         }
     }
     pub fn is_cancelled(&self) -> bool {

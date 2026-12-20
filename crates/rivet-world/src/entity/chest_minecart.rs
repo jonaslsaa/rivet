@@ -146,6 +146,7 @@ impl NativeChestMinecart {
             metadata,
             experimental_minecart: self.movement == MinecartMovement::Experimental,
             living: false,
+            update_interval: 3,
         }
     }
     pub fn uuid(&self) -> Uuid {

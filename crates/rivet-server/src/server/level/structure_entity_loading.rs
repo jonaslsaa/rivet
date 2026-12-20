@@ -99,6 +99,24 @@ pub fn load_native_world_entity_root(
         return load_native_cart_root(input, cart_factory)
             .map(|e| e.map(NativeLoadedEntity::ChestMinecart));
     }
+    if entity_type.get_key() == "minecraft:falling_block" {
+        let Some(mut entity) = cart_factory.create_falling_block()? else {
+            return Ok(None);
+        };
+        if let Err(error) = entity.load(input) {
+            tracing::warn!(%error, "Exception loading falling block");
+            return Ok(None);
+        }
+        if !crate::world::level::block::falling_block::inherits_falling_tick(entity.block_state)
+            && !entity.block_state.is_air()
+        {
+            return Err(StructureError::PlacementUnavailable(format!(
+                "falling entity for {} requires its native block behavior",
+                entity.block_state.block().name()
+            )));
+        }
+        return Ok(Some(NativeLoadedEntity::FallingBlock(Box::new(entity))));
+    }
     let Some(mut entity) = creature_factory
         .create(entity_type.get_key(), registries)
         .map_err(|error| StructureError::PlacementUnavailable(error.to_string()))?

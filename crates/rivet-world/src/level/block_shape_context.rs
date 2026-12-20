@@ -98,6 +98,16 @@ pub struct ShapeGeometry {
 }
 
 impl ShapeGeometry {
+    /// Convert Paper's 0..16 block coordinates to the same canonical
+    /// voxel representation used by Entity.collide and WorldBorder.
+    pub fn to_voxel_shape(&self) -> crate::phys::shapes::voxel_shape::VoxelShape {
+        use crate::phys::shapes::shapes;
+        self.boxes.iter().map(|b| shapes::box_(
+            b.min_x / 16., b.min_y / 16., b.min_z / 16.,
+            b.max_x / 16., b.max_y / 16., b.max_z / 16.,
+        )).reduce(|a, b| shapes::or(&a, &b)).unwrap_or_else(shapes::empty)
+    }
+
     pub fn empty() -> Self {
         Self::default()
     }

@@ -357,7 +357,7 @@ impl EntityLookup {
     ) -> Result<Admission, EntityLookupError> {
         self.add_entity_with_initial_status(entity, from_disk, None, lifecycle)
     }
-    fn add_entity_with_initial_status(
+    pub(super) fn add_entity_with_initial_status(
         &mut self,
         entity: NativeLoadedEntity,
         from_disk: bool,
@@ -423,6 +423,63 @@ impl EntityLookup {
         )?;
         Ok(Admission::Added(id))
     }
+    /// The caller must run `on_move` after changing the entity's position
+    /// and before any subsequent world interaction.
+    pub(super) fn ticking_entity_mut(&mut self, id: i32) -> Option<&mut NativeLoadedEntity> {
+        self.by_id.get_mut(&id)
+            .filter(|record| record.visibility.is_ticking() && !record.updating)
+            .map(|record| &mut record.entity)
+    }
+
+    pub(super) fn falling_block_mut(&mut self, id: i32)
+        -> Option<&mut crate::world::entity::item::falling_block_entity::FallingBlockEntity>
+    {
+        match self.by_id.get_mut(&id)? {
+            Record { entity: NativeLoadedEntity::FallingBlock(value), updating: false, .. } => Some(value),
+            _ => None,
+        }
+    }
+
+    /// Moonrise EntityCallback.onMove / moveEntity. Even a Y-only section
+    /// change removes and reappends the ID in ChunkEntitySlices.
+    pub(super) fn on_move(
+        &mut self,
+        id: i32,
+        initial_status: Option<FullChunkStatus>,
+        lifecycle: &mut dyn EntityLifecycle,
+    ) -> Result<(), EntityLookupError> {
+        let old = &self.by_id[&id];
+        let at = old.entity.position();
+        let pos = BlockPos::containing(at.x, at.y, at.z);
+        let chunk = ChunkPos::containing(&pos);
+        let section = (pos.get_y() >> 4).clamp(self.min_section, self.max_section);
+        if old.chunk == chunk && old.section_y == section {
+            return Ok(());
+        }
+        let previous = self.chunks.get_mut(&old.chunk).expect("registered entity chunk");
+        remove_id(&mut previous.ids, id);
+        remove_id(&mut previous.sections[(old.section_y - self.min_section) as usize], id);
+        if let Some(status) = initial_status {
+            self.ensure_entity_chunk(chunk, status);
+        }
+        let index = (section - self.min_section) as usize;
+        let next = self.ensure_chunk(chunk);
+        next.ids.push(id);
+        next.sections[index].push(id);
+        let visibility = chunk_visibility(next.status);
+        let record = self.by_id.get_mut(&id).expect("registered entity");
+        let old_visibility = record.visibility;
+        record.chunk = chunk;
+        record.section_y = section;
+        record.visibility = visibility;
+        transition(record, old_visibility, visibility, false, false,
+            &mut self.accessible, &mut self.tracked, lifecycle)?;
+        if visibility.is_accessible() {
+            lifecycle.on_event(EntityLifecycleEvent::SectionChange, &record.entity)?;
+        }
+        Ok(())
+    }
+
     pub fn set_chunk_status(
         &mut self,
         pos: ChunkPos,

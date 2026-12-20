@@ -518,6 +518,35 @@ impl StoredEntityRecord {
             return Ok(None);
         }
 
+        let mut record = Self::load_root_fields(tag, id_str, || allocator.next_id(), None)?;
+        if let Some(raw_passengers) = tag.tags.get(TAG_PASSENGERS) {
+            let Tag::List(list) = raw_passengers else {
+                return Err(EntityStorageError::MalformedPassengersList);
+            };
+            for element in list.iter() {
+                let Tag::Compound(passenger_tag) = element else {
+                    return Err(EntityStorageError::MalformedPassengersList);
+                };
+                if let Some(mut passenger) =
+                    Self::load_recursive(passenger_tag, allocator, limits, loaded_counts)?
+                {
+                    passenger.vehicle_id = Some(record.network_id);
+                    record.passenger_ids.push(passenger.network_id);
+                    record.passengers.push(passenger);
+                }
+            }
+        }
+        Ok(Some(record))
+    }
+
+    /// A live EntityType constructor has already allocated an ID and UUID.
+    /// Passenger admission belongs to the caller's load pipeline.
+    pub(super) fn load_root_fields(
+        tag: &CompoundTag,
+        id: &str,
+        network_id: impl FnOnce() -> i32,
+        constructor_uuid: Option<Uuid>,
+    ) -> Result<Self, EntityStorageError> {
         let pos = match tag.tags.get("Pos") {
             Some(raw) => decode_vec3(raw, "Pos")?,
             None => Vec3::new(0.0, 0.0, 0.0),
@@ -563,7 +592,7 @@ impl StoredEntityRecord {
             return Err(EntityStorageError::NonFiniteRotation);
         }
 
-        let network_id = allocator.next_id();
+        let network_id = network_id();
 
         let uuid = match tag.tags.get(TAG_UUID) {
             Some(Tag::IntArray(arr)) => {
@@ -574,12 +603,12 @@ impl StoredEntityRecord {
                 uuid_from_int_array(&ints)
             }
             Some(_) => return Err(EntityStorageError::MalformedUuid),
-            None => {
+            None => constructor_uuid.unwrap_or_else(|| {
                 // Matches Paper `Entity` constructor: `Mth.createInsecureUUID(RandomSource.create())`.
                 let mut rng =
                     SingleThreadedRandomSource::new(random_support::generate_unique_seed());
                 mth::create_insecure_uuid(&mut rng)
-            }
+            }),
         };
 
         let world_uuid = match (
@@ -597,28 +626,8 @@ impl StoredEntityRecord {
             }
         }
 
-        let mut passengers = Vec::new();
-        let mut passenger_ids = Vec::new();
-        if let Some(raw_passengers) = tag.tags.get(TAG_PASSENGERS) {
-            let Tag::List(list) = raw_passengers else {
-                return Err(EntityStorageError::MalformedPassengersList);
-            };
-            for element in list.iter() {
-                let Tag::Compound(passenger_tag) = element else {
-                    return Err(EntityStorageError::MalformedPassengersList);
-                };
-                if let Some(mut passenger) =
-                    Self::load_recursive(passenger_tag, allocator, limits, loaded_counts)?
-                {
-                    passenger.vehicle_id = Some(network_id);
-                    passenger_ids.push(passenger.network_id);
-                    passengers.push(passenger);
-                }
-            }
-        }
-
-        Ok(Some(Self {
-            id: id_str.clone(),
+        Ok(Self {
+            id: id.to_owned(),
             network_id,
             uuid,
             pos: clamped_pos,
@@ -636,11 +645,11 @@ impl StoredEntityRecord {
             always_ticking: false,
             removal_reason: None,
             vehicle_id: None,
-            passenger_ids,
-            passengers,
+            passenger_ids: Vec::new(),
+            passengers: Vec::new(),
             bounding_box: unit_box_at(clamped_pos),
             extra_tags,
-        }))
+        })
     }
 
     /// Flattens this root entity and its nested `passengers` tree in pre-order
@@ -794,7 +803,7 @@ pub fn decode_chunk_entities_nbt(
     Ok(loaded)
 }
 
-fn decode_vec3(tag: &Tag, field: &'static str) -> Result<Vec3, EntityStorageError> {
+pub(super) fn decode_vec3(tag: &Tag, field: &'static str) -> Result<Vec3, EntityStorageError> {
     let Tag::List(list) = tag else {
         return Err(EntityStorageError::MalformedVector { field, expected: 3 });
     };

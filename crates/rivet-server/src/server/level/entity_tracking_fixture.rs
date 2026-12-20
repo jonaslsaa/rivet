@@ -333,6 +333,10 @@ fn actual_paper_pairing_metadata_and_server_entity_changes_all_native_families()
             .send_changes(101, &entity.tracking_snapshot())
             .unwrap();
         match &mut entity {
+            NativeLoadedEntity::FallingBlock(e) => e.entity.snap_to(
+                &mut crate::world::entity::entity::HeadBodyRot::none(),
+                9., 64., 8.5, 124., 12.,
+            ),
             NativeLoadedEntity::ChestMinecart(e) => e.snap_to(Vec3::new(9., 64., 8.5), 124., 12.),
             NativeLoadedEntity::Creature(e) => e.snap_to(Vec3::new(9., 64., 8.5), 124., 12.),
         }
