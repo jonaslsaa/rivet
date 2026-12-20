@@ -24,6 +24,9 @@ use rivet_util::random::RandomSource;
 use serde_json::Value;
 use thiserror::Error;
 
+pub use crate::loot::NumberProvider;
+use crate::loot::java_round_f32;
+
 /// Tool material tiers matching Paper `net.minecraft.world.item.ToolMaterial`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ToolTier {
@@ -518,7 +521,7 @@ pub fn block_exp_drop<R: RandomSource>(
 pub struct BlockDropStack {
     /// Namespaced item ID (e.g. `"minecraft:cobblestone"`).
     pub item_id: String,
-    /// Positive stack count (stacks with `count <= 0` are suppressed per `Block.popResource`).
+    /// Raw count. Loot tables can emit an empty stack before `Block.popResource`.
     pub count: i32,
     /// Item data components (e.g. `minecraft:block_state`, `minecraft:custom_name`,
     /// `minecraft:container`) populated by `copy_components` / `copy_state` loot functions.
@@ -526,6 +529,15 @@ pub struct BlockDropStack {
 }
 
 impl BlockDropStack {
+    /// `ItemStack.isEmpty()` — an empty roll still occupies a slot in the loot list.
+    pub fn is_empty(&self) -> bool {
+        self.count <= 0 || self.item_id == "minecraft:air"
+    }
+
+    fn get_count(&self) -> i32 {
+        if self.is_empty() { 0 } else { self.count }
+    }
+
     #[inline]
     pub fn new(item_id: impl Into<String>, count: i32) -> Self {
         Self {
@@ -720,7 +732,7 @@ pub fn resolve_block_break_with_table<R: RandomSource>(
         Vec::new()
     };
     // Paper Block.popResource ignores empty stacks.
-    items.retain(|stack| stack.count > 0);
+    items.retain(|stack| !stack.is_empty());
 
     // Paper Block.popExperience also gates on GameRules.BLOCK_DROPS.
     let experience = if ctx.block_drops_rule {
@@ -1417,58 +1429,6 @@ pub enum BonusFormula {
     BinomialWithBonusCount { extra: i32, probability: f32 },
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum NumberProvider {
-    Constant(f32),
-    Uniform { min: f32, max: f32 },
-    Binomial { n: i32, p: f32 },
-}
-
-#[inline]
-fn java_math_round_f32(v: f32) -> i32 {
-    if v.is_nan() {
-        0
-    } else {
-        // Widen to f64 before adding 0.5 to avoid f32 precision rounding
-        // (e.g., 0.49999997_f32 + 0.5_f32 == 1.0_f32), matching Java Math.round(float).
-        ((v as f64) + 0.5_f64).floor() as i32
-    }
-}
-
-impl NumberProvider {
-    pub fn get_int<R: RandomSource>(self, random: &mut R) -> i32 {
-        match self {
-            Self::Constant(v) => java_math_round_f32(v),
-            Self::Uniform { min, max } => {
-                mth::next_int(random, java_math_round_f32(min), java_math_round_f32(max))
-            }
-            Self::Binomial { n, p } => {
-                let mut count = 0_i32;
-                for _ in 0..n {
-                    if random.next_float() < p {
-                        count = count.wrapping_add(1);
-                    }
-                }
-                count
-            }
-        }
-    }
-
-    pub fn get_float<R: RandomSource>(self, random: &mut R) -> f32 {
-        match self {
-            Self::Constant(v) => v,
-            Self::Uniform { min, max } => {
-                if min >= max {
-                    min
-                } else {
-                    random.next_float() * (max - min) + min
-                }
-            }
-            Self::Binomial { .. } => self.get_int(random) as f32,
-        }
-    }
-}
-
 impl BlockLootTable {
     /// Parse a Paper 26.2 block loot table from a JSON string.
     pub fn from_json(json: &str) -> Result<Self, LootTableError> {
@@ -1493,7 +1453,8 @@ impl BlockLootTable {
         Ok(Self { pools, functions })
     }
 
-    /// Evaluate this loot table for the given [`BlockDropContext`], producing non-empty drops.
+    /// `LootTable.getRandomItems` preserves empty stacks. Only spawning a
+    /// drop via `Block.popResource` suppresses them.
     pub fn evaluate<R: RandomSource>(
         &self,
         ctx: &BlockDropContext,
@@ -1504,41 +1465,39 @@ impl BlockLootTable {
             if !all_conditions_pass(&pool.conditions, ctx, random) {
                 continue;
             }
-            let rolls = pool
-                .rolls
-                .get_int(random)
-                .wrapping_add(mth::floor(pool.bonus_rolls.get_float(random) * ctx.luck));
+            let rolls = pool.rolls.sample_int(random, None).wrapping_add(mth::floor(
+                pool.bonus_rolls.sample_float(random, None) * ctx.luck,
+            ));
             for _ in 0..rolls {
-                let start = drops.len();
                 let mut valid_entries: Vec<ExpandedEntry<'_>> = Vec::new();
                 let mut total_weight = 0_i32;
                 for entry in &pool.entries {
                     expand_entry(entry, ctx, random, &mut valid_entries, &mut total_weight);
                 }
                 if total_weight > 0 && !valid_entries.is_empty() {
+                    // Paper decorates each emitted stack immediately. A later
+                    // function can change an empty count or consume randomness
+                    // before the next stack is generated.
+                    let mut emit = |mut stack: BlockDropStack, random: &mut R| {
+                        apply_functions(&pool.functions, &mut stack, ctx, random);
+                        apply_functions(&self.functions, &mut stack, ctx, random);
+                        drops.push(stack);
+                    };
                     if valid_entries.len() == 1 {
-                        valid_entries[0].create_item_stack(ctx, random, &mut drops);
+                        valid_entries[0].create_item_stack(ctx, random, &mut emit);
                     } else {
                         let mut index = random.next_int_bound(total_weight);
                         for expanded in &valid_entries {
                             index = index.wrapping_sub(expanded.weight);
                             if index < 0 {
-                                expanded.create_item_stack(ctx, random, &mut drops);
+                                expanded.create_item_stack(ctx, random, &mut emit);
                                 break;
                             }
                         }
                     }
                 }
-                for stack in &mut drops[start..] {
-                    apply_functions(&pool.functions, stack, ctx, random);
-                }
             }
         }
-
-        for stack in &mut drops {
-            apply_functions(&self.functions, stack, ctx, random);
-        }
-        drops.retain(|s| s.count > 0);
         drops
     }
 }
@@ -1565,24 +1524,20 @@ impl ExpandedEntry<'_> {
         &self,
         ctx: &BlockDropContext,
         random: &mut R,
-        out: &mut Vec<BlockDropStack>,
+        emit: &mut impl FnMut(BlockDropStack, &mut R),
     ) {
         match self.kind {
             ExpandedEntryKind::Item { name, functions } => {
                 let mut stack = BlockDropStack::new(name, 1);
                 apply_functions(functions, &mut stack, ctx, random);
-                if stack.count > 0 {
-                    out.push(stack);
-                }
+                emit(stack, random);
             }
             ExpandedEntryKind::Dynamic { name, functions } => {
                 if let Some(dynamic_stacks) = ctx.dynamic_drops.get(name) {
                     for base in dynamic_stacks {
                         let mut stack = base.clone();
                         apply_functions(functions, &mut stack, ctx, random);
-                        if stack.count > 0 {
-                            out.push(stack);
-                        }
+                        emit(stack, random);
                     }
                 }
             }
@@ -1800,12 +1755,8 @@ fn apply_functions<R: RandomSource>(
                 conditions,
             } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    let n = count.get_int(random);
-                    if *add {
-                        stack.count = stack.count.wrapping_add(n);
-                    } else {
-                        stack.count = n;
-                    }
+                    let base = if *add { stack.get_count() } else { 0 };
+                    stack.count = base.wrapping_add(count.sample_int(random, None));
                 }
             }
             LootFunction::ApplyBonus {
@@ -1815,13 +1766,14 @@ fn apply_functions<R: RandomSource>(
             } => {
                 if all_conditions_pass(conditions, ctx, random) {
                     let level = ctx.tool.enchantment_level(enchantment).max(0);
+                    let count = stack.get_count();
                     stack.count = match *formula {
-                        BonusFormula::OreDrops => apply_bonus_ore_drops(random, stack.count, level),
+                        BonusFormula::OreDrops => apply_bonus_ore_drops(random, count, level),
                         BonusFormula::UniformBonusCount { bonus_multiplier } => {
-                            apply_bonus_uniform(random, stack.count, level, bonus_multiplier)
+                            apply_bonus_uniform(random, count, level, bonus_multiplier)
                         }
                         BonusFormula::BinomialWithBonusCount { extra, probability } => {
-                            apply_bonus_binomial(random, stack.count, level, extra, probability)
+                            apply_bonus_binomial(random, count, level, extra, probability)
                         }
                     };
                 }
@@ -1832,6 +1784,7 @@ fn apply_functions<R: RandomSource>(
                 conditions,
             } => {
                 if all_conditions_pass(conditions, ctx, random) {
+                    stack.count = stack.get_count();
                     if let Some(lo) = min {
                         stack.count = stack.count.max(*lo);
                     }
@@ -1842,7 +1795,8 @@ fn apply_functions<R: RandomSource>(
             }
             LootFunction::ExplosionDecay { conditions } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    stack.count = apply_explosion_decay(random, stack.count, ctx.explosion_radius);
+                    stack.count =
+                        apply_explosion_decay(random, stack.get_count(), ctx.explosion_radius);
                 }
             }
             LootFunction::CopyComponents {
@@ -2262,7 +2216,7 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
                 Some(Value::Number(n)) => {
                     let v = n
                         .as_i64()
-                        .or_else(|| n.as_f64().map(|f| java_math_round_f32(f as f32) as i64))
+                        .or_else(|| n.as_f64().map(|f| java_round_f32(f as f32) as i64))
                         .ok_or_else(|| {
                             LootTableError::Schema("limit_count 'limit' number out of range".into())
                         })? as i32;
@@ -2271,10 +2225,10 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
                 Some(Value::Object(l)) => (
                     l.get("min")
                         .and_then(Value::as_f64)
-                        .map(|v| java_math_round_f32(v as f32)),
+                        .map(|v| java_round_f32(v as f32)),
                     l.get("max")
                         .and_then(Value::as_f64)
-                        .map(|v| java_math_round_f32(v as f32)),
+                        .map(|v| java_round_f32(v as f32)),
                 ),
                 _ => {
                     return Err(LootTableError::Schema(
@@ -2380,6 +2334,12 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
         .get("type")
         .and_then(Value::as_str)
         .unwrap_or("minecraft:uniform");
+    let provider = |key: &str| {
+        let value = obj
+            .get(key)
+            .ok_or_else(|| LootTableError::Schema(format!("{kind} missing '{key}'")))?;
+        parse_number_provider(value)
+    };
     match strip_minecraft_ns(kind) {
         "constant" => {
             let v = obj
@@ -2389,32 +2349,11 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
                 as f32;
             Ok(NumberProvider::Constant(v))
         }
-        "uniform" => {
-            let min = obj
-                .get("min")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("uniform missing 'min'".into()))?
-                as f32;
-            let max = obj
-                .get("max")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("uniform missing 'max'".into()))?
-                as f32;
-            Ok(NumberProvider::Uniform { min, max })
-        }
-        "binomial" => {
-            let n = obj
-                .get("n")
-                .and_then(Value::as_i64)
-                .ok_or_else(|| LootTableError::Schema("binomial missing 'n'".into()))?
-                as i32;
-            let p = obj
-                .get("p")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("binomial missing 'p'".into()))?
-                as f32;
-            Ok(NumberProvider::Binomial { n, p })
-        }
+        "uniform" => Ok(NumberProvider::uniform(provider("min")?, provider("max")?)),
+        "binomial" => Ok(NumberProvider::binomial_providers(
+            provider("n")?,
+            provider("p")?,
+        )),
         other => Err(LootTableError::Schema(format!(
             "unsupported number provider '{other}'"
         ))),
@@ -3323,23 +3262,19 @@ mod tests {
     #[test]
     fn number_provider_get_int_matches_java_math_round_for_constant_and_uniform() {
         let mut rng = SingleThreadedRandomSource::new(101);
-        assert_eq!(NumberProvider::Constant(1.5).get_int(&mut rng), 2);
-        assert_eq!(NumberProvider::Constant(-0.5).get_int(&mut rng), 0);
+        assert_eq!(NumberProvider::Constant(1.5).sample_int(&mut rng, None), 2);
+        assert_eq!(NumberProvider::Constant(-0.5).sample_int(&mut rng, None), 0);
         assert_eq!(
-            NumberProvider::Constant(0.49999997_f32).get_int(&mut rng),
+            NumberProvider::Constant(0.49999997_f32).sample_int(&mut rng, None),
             0
         );
         // UniformGenerator.getInt calls min.getInt / max.getInt (Math.round on ConstantValue bounds).
         assert_eq!(
-            NumberProvider::Uniform { min: 1.6, max: 1.6 }.get_int(&mut rng),
+            NumberProvider::uniform_between(1.6, 1.6).sample_int(&mut rng, None),
             2
         );
         assert_eq!(
-            NumberProvider::Uniform {
-                min: -1.6,
-                max: -1.6
-            }
-            .get_int(&mut rng),
+            NumberProvider::uniform_between(-1.6, -1.6).sample_int(&mut rng, None),
             -2
         );
     }

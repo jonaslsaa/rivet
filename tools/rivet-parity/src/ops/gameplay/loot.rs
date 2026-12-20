@@ -20,7 +20,7 @@
 //! cells are unported. The block tables run with the oracle's context: the default
 //! state of `block`, a diamond pickaxe, luck 1.0, no explosion radius, no block
 //! entity, over `LegacyRandomSource(seed)` (`RandomSource.create(seed)`). A
-//! stack is answered as `{count:N,id:"ID"}` (the stack codec with no components);
+//! stack is answered as `{}` if empty or `{count:N,id:"ID"}` without components;
 //! a stack that carries components answers with them appended so that it can
 //! never equal a component-less golden.
 
@@ -93,6 +93,10 @@ fn block_tables() -> &'static BTreeMap<String, Value> {
 
 /// The stack as the oracle's stack codec prints it.
 fn stack_snbt(stack: &BlockDropStack) -> String {
+    // ItemStack.OPTIONAL_CODEC uses ExtraCodecs.optionalEmptyMap.
+    if stack.is_empty() {
+        return "{}".into();
+    }
     let mut out = format!("{{count:{},id:\"{}\"", stack.count, stack.item_id);
     if !stack.components.is_empty() {
         out += &format!(

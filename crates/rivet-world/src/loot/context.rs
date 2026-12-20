@@ -626,10 +626,15 @@ impl<'a> LootContext<'a> {
 
     /// `LootContext.getRandom()` (mutable borrow for RNG consumption).
     pub fn random_mut(&mut self) -> &mut LootRandom {
-        match &mut self.random {
+        self.params_and_random().1
+    }
+
+    pub(super) fn params_and_random(&mut self) -> (&LootParams, &mut LootRandom) {
+        let random = match &mut self.random {
             ContextRandom::Owned(r) => r,
-            ContextRandom::Borrowed(r) => r,
-        }
+            ContextRandom::Borrowed(r) => *r,
+        };
+        (&self.params, random)
     }
 
     /// `LootContext.getResolver()`.
