@@ -15,6 +15,7 @@ Two layers:
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -162,6 +163,37 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual(cl.bucket_for("paper-api", "org.bukkit"), "F")
 
 
+class PhysicsAssignmentTest(unittest.TestCase):
+    def test_packet_dependency_requires_both_graph_edges_and_real_modules(self):
+        """Synthetic names keep the calculation independent of any class list.
+        A Java reference alone could be in the other half of a split class."""
+        packet = SimpleNamespace(name="Packet", pkg="net.minecraft.network",
+                                 fqn="net.minecraft.network.Packet")
+        value = SimpleNamespace(name="Point", pkg="net.minecraft.world.phys",
+                                fqn="net.minecraft.world.phys.Point")
+        caller = cl.RustFile(Path("crates/rivet-protocol/src/packet.rs"), in_library=True)
+        caller.text = caller.code = "use rivet_registry::world::phys::Point;"
+        home = cl.RustFile(Path("crates/rivet-registry/src/world/phys/point.rs"), in_library=True)
+        deps = {"rivet-world": {"rivet-protocol", "rivet-registry"},
+                "rivet-protocol": {"rivet-registry"}, "rivet-registry": set()}
+
+        def assignment():
+            return cl.phys_class_crates(
+                [packet, value], {value.pkg: "rivet-world"},
+                {packet.fqn: {value.fqn}, value.fqn: set()},
+                {caller.key: [caller], home.key: [home]}, deps)
+
+        self.assertEqual(assignment(), {value.fqn: "rivet-registry"})
+        deps["rivet-protocol"].clear()
+        self.assertEqual(assignment(), {})
+        deps["rivet-protocol"].add("rivet-registry")
+        home.in_library = False
+        self.assertEqual(assignment(), {})
+        home.in_library = True
+        caller.code = "pub struct Packet;"
+        self.assertEqual(assignment(), {})
+
+
 class RealClassTest(unittest.TestCase):
     rows: dict[str, dict[str, str]] = {}
     row_list: list[dict[str, str]] = []
@@ -249,9 +281,20 @@ class RealClassTest(unittest.TestCase):
         self.assertEqual(self.rows["net.minecraft.world.level.block.Block"]["assigned_crate"], "rivet-server")
         self.assertEqual(self.rows["net.minecraft.world.level.chunk.LevelChunk"]["assigned_crate"], "rivet-world")
 
+    def test_physics_classes_follow_their_consumers(self):
+        """The protocol packets and core BlockBox need the registry values
+        beneath rivet-world. Entity-bearing contexts belong in the live crate."""
+        for name in ("InteractionHand", "phys.AABB", "phys.Vec3", "phys.Vec2",
+                     "phys.BlockHitResult", "phys.HitResult"):
+            row = self.rows["net.minecraft.world." + name]
+            self.assertEqual(row["assigned_crate"], "rivet-registry", name)
+        for name in ("EntityHitResult", "shapes.EntityCollisionContext", "shapes.MinecartCollisionContext"):
+            row = self.rows["net.minecraft.world.phys." + name]
+            self.assertEqual(row["assigned_crate"], "rivet-server", name)
+
     def test_split_classes_list_both_homes(self):
         """VoxelShape holds the Moonrise shape caches, so those classes are
-        assigned to rivet-world (CLASS_CRATES); CollisionUtil is a D15 split
+        assigned to rivet-world by the crate graph. CollisionUtil is a D15 split
         whose rivet-server half is listed (pending) in other_paths, as is
         Mth's rivet-registry half."""
         base = "ca.spottedleaf.moonrise.patches.collisions."

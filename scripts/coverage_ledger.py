@@ -8,8 +8,8 @@ Run:  python3 scripts/coverage_ledger.py            # rewrite COVERAGE.tsv
       python3 scripts/coverage_ledger.py --summary  # status counts per crate (writes nothing)
 
 Deterministic and offline: reads the three Java roots of
-scripts/analyze_graph.py (`working/Paper/...`), MANIFEST.tsv, and the
-git-tracked `crates/*/src/**/*.rs`. No timestamps, no network. Runs in well
+scripts/analyze_graph.py (`working/Paper/...`), MANIFEST.tsv, offline Cargo
+metadata and git-tracked `crates/*/src/**/*.rs`. No timestamps, no network. Runs in well
 under two minutes.
 
 Rows and columns
@@ -116,8 +116,9 @@ current crate is the package's majority MANIFEST.tsv `crate` (ties by name).
      effects and damage move; chunks, storage, levelgen, lighting, block-state
      tables and item value types (crafting, component) stay in rivet-world.
   4. Every other package keeps its current crate.
-  5. CLASS_CRATES overrides single classes (split classes, dependency floors);
-     SPLITS adds each split class's other half to `other_paths`.
+  5. For physics and its dependencies, combine class references, declared
+     Rust modules and the production Cargo graph to find dependency floors
+     and live entity classes. SPLITS adds each split's other half to `other_paths`.
 Class references are resolved imports (longest matching class prefix, so
 nested and static imports land on the outer class), wildcard imports and
 same-package classes matched by simple-name token, and inline fully
@@ -149,9 +150,12 @@ Known blind spots
 import argparse
 import csv
 import io
+import json
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
+from graphlib import TopologicalSorter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -187,50 +191,12 @@ MOUNTS = {
     "rivet-registry": [("net.minecraft.core", ""), ("net.minecraft.resources", ""),
                        ("net.minecraft.tags", ""), ("net.minecraft.world", "world")],
     "rivet-protocol": [("net.minecraft.network", "")],
-    "rivet-world": [("net.minecraft.world", ""), ("net.minecraft.world.level", "")],
+    "rivet-world": [("net.minecraft.world", ""), ("net.minecraft.world.level", ""),
+                    ("ca.spottedleaf.moonrise", "spottedleaf/moonrise")],
     "rivet-server": [("net.minecraft", ""),
                      ("ca.spottedleaf.dataconverter", "server/dataconverter")],
 }
 
-
-# Class-level D15 homes that differ from the package's assignment (the
-# "split classes" exception, D15). Each is a dependency floor or a live class
-# in a package that is otherwise below the live-game crate, found by the
-# Rust crate graph, never chosen per call site:
-#   - rivet-registry: `rivet-protocol` (packets) and `rivet-registry` (`core`)
-#     use these value types and `rivet-world` depends on `rivet-protocol`, so
-#     the one definition cannot live in `rivet-world`. Their members that need a
-#     live type are `<Class>Live` extension traits in `rivet-server` at the
-#     same mirrored path (`HitResultLive::distance_to(Entity)`,
-#     `InteractionHandLive::as_equipment_slot`).
-#   - rivet-server: classes that hold an `Entity`, so they cannot compile
-#     below the live-game crate (`EntityHitResult`, the entity collision
-#     contexts); the rest of `phys.shapes` stays in `rivet-world`.
-#   - rivet-world: the Moonrise shape classes `VoxelShape` holds or calls
-#     (below the `rivet-server` assignment of the rest of Moonrise).
-# TODO(#834): D15 says the ledger computes these from the crate graph; they are
-# hand-written until it does.
-CLASS_CRATES = {
-    "net.minecraft.world.InteractionHand": "rivet-registry",
-    "net.minecraft.world.phys.AABB": "rivet-registry",
-    "net.minecraft.world.phys.BlockHitResult": "rivet-registry",
-    "net.minecraft.world.phys.HitResult": "rivet-registry",
-    "net.minecraft.world.phys.Vec2": "rivet-registry",
-    "net.minecraft.world.phys.Vec3": "rivet-registry",
-    "net.minecraft.world.phys.EntityHitResult": "rivet-server",
-    "net.minecraft.world.phys.shapes.EntityCollisionContext": "rivet-server",
-    "net.minecraft.world.phys.shapes.MinecartCollisionContext": "rivet-server",
-    # Moonrise's shape-cache and AABB/shape helpers: `VoxelShape` (rivet-world)
-    # holds `CachedShapeData`, `CachedToAABBs` and `MergedORCache`, and calls
-    # `CollisionUtil`'s live-free members and the two `common.util` helpers, so
-    # these cannot sit above it in rivet-server (the rest of Moonrise does).
-    "ca.spottedleaf.moonrise.patches.collisions.CollisionUtil": "rivet-world",
-    "ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData": "rivet-world",
-    "ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs": "rivet-world",
-    "ca.spottedleaf.moonrise.patches.collisions.shape.MergedORCache": "rivet-world",
-    "ca.spottedleaf.moonrise.common.util.FlatBitsetUtil": "rivet-world",
-    "ca.spottedleaf.moonrise.common.util.MixinWorkarounds": "rivet-world",
-}
 
 # D15 split classes: the class straddles two crates, `rust_path` being the
 # assigned crate's half and these the other half (one file per crate at the
@@ -644,10 +610,11 @@ def assign_crates(classes: list[JavaClass], current: dict[str, str],
 # ---------------------------------------------------------------- rust side
 
 class RustFile:
-    __slots__ = ("rel", "crate", "dirs", "stem", "key", "text", "code")
+    __slots__ = ("rel", "crate", "dirs", "stem", "key", "text", "code", "in_library")
 
-    def __init__(self, rel: Path):
+    def __init__(self, rel: Path, in_library: bool = False):
         self.rel = rel.as_posix()
+        self.in_library = in_library
         parts = rel.parts  # crates/<crate>/src/...
         self.crate = parts[1]
         inner = list(parts[3:])
@@ -682,7 +649,7 @@ def load_rust() -> list[RustFile]:
             continue
         if inner == ("lib.rs",) or inner == ("main.rs",) or inner[-1] in ("lib.rs", "main.rs"):
             continue
-        files.append(RustFile(rel))
+        files.append(RustFile(rel, in_library=info is not None and info.root.endswith("/lib.rs")))
     return files
 
 
@@ -717,6 +684,82 @@ def is_package_module(rf: RustFile, pkg: str) -> bool:
     if mod in mounted_dirs(rf.crate, pkg):
         return True
     return len(mod) <= len(psegs) and psegs[-len(mod):] == mod
+
+
+def workspace_dependencies() -> dict[str, set[str]]:
+    """Production dependency closure for the workspace, excluding build/dev edges."""
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--offline", "--locked", "--no-deps", "--format-version", "1"],
+        cwd=REPO))
+    direct = {
+        pkg["name"]: {dep["name"] for dep in pkg["dependencies"]
+                      if dep["kind"] is None and dep.get("path")}
+        for pkg in metadata["packages"]
+    }
+    reachable = {}
+    for name in TopologicalSorter(direct).static_order():
+        deps = direct.get(name, set())
+        reachable[name] = deps.union(*(reachable[d] for d in deps))
+    return reachable
+
+
+def phys_class_crates(classes: list[JavaClass], pkg_crate: dict[str, str],
+                      refs: dict[str, set[str]], by_key: dict[str, list[RustFile]],
+                      deps: dict[str, set[str]]) -> dict[str, str]:
+    """D15 class homes for world.phys, packet values and the shapes' Moonrise helpers.
+
+    A lower consumer cannot use the package crate if it would create a Cargo
+    cycle. Only consider declared library modules at exact mounts for the
+    definition. A suffix match suffices for a caller (e.g. protocol/game).
+    Match references in the actual Rust half as well: the Mth functions that
+    take AABB and Vec3 belong to rivet-registry, not rivet-util.
+    """
+    phys = {c.fqn for c in classes if c.fqn.startswith("net.minecraft.world.phys.")}
+    used_by_phys = set().union(*(refs[name] for name in phys))
+    scope = phys | {c.fqn for c in classes if c.pkg == "net.minecraft.world"
+                    or (c.pkg.startswith("ca.spottedleaf.moonrise.") and c.fqn in used_by_phys)}
+    users: dict[str, set[str]] = defaultdict(set)
+    homes: dict[str, set[str]] = defaultdict(set)
+    for c in classes:
+        targets = refs[c.fqn] & scope
+        if not targets and c.fqn not in scope:
+            continue
+        for rf in by_key.get(c.name.lower(), []):
+            if not rf.in_library or is_package_module(rf, c.pkg):
+                continue
+            score = mirror_score(rf, c.pkg)
+            if score is None:
+                continue
+            if targets:
+                rf.load()
+                identifiers = {norm(token) for token in IDENT_RE.findall(rf.code)}
+                for target in targets:
+                    if norm(target.rsplit(".", 1)[1]) in identifiers:
+                        users[target].add(rf.crate)
+            if score[0] and c.fqn in scope:
+                homes[c.fqn].add(rf.crate)
+
+    assigned = {}
+    for c in classes:
+        if c.fqn not in homes:
+            continue
+        package = pkg_crate[c.pkg]
+        lower = deps[package]
+        required_by = users[c.fqn] & lower
+        if required_by:
+            possible = homes[c.fqn] & lower
+            for user in required_by:
+                possible &= deps[user] | {user}
+            if len(possible) == 1:
+                assigned[c.fqn] = possible.pop()
+                continue
+        # Entity-bearing classes and subclasses must live above the package.
+        # Split interfaces have a lower module too, so keep the package home.
+        if (c.fqn in phys and homes[c.fqn] == {"rivet-server"}
+                and package in deps["rivet-server"]
+                and any(name.startswith("net.minecraft.world.entity.") for name in refs[c.fqn])):
+            assigned[c.fqn] = "rivet-server"
+    return assigned
 
 
 def home_files(home: RustFile, pkg: str, by_path: dict[str, RustFile],
@@ -816,6 +859,7 @@ def build_rows(detail: str | None = None) -> list[dict[str, str]]:
     for rf in rust:
         by_key[rf.key].append(rf)
     by_path = {rf.rel: rf for rf in rust}
+    class_crates = phys_class_crates(classes, pkg_crate, refs, by_key, workspace_dependencies())
 
     rows = []
     for c in classes:
@@ -832,7 +876,7 @@ def build_rows(detail: str | None = None) -> list[dict[str, str]]:
                 print_detail(c, row, None)
             rows.append(row)
             continue
-        assigned = CLASS_CRATES.get(c.fqn, pkg_crate[c.pkg])
+        assigned = class_crates.get(c.fqn, pkg_crate[c.pkg])
         cands = by_key.get(c.name.lower(), [])
         best = None
         best_key = None
