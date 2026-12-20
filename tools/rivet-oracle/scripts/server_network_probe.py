@@ -35,7 +35,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def paper_command():
+def paper_classpath():
     run = ORACLE / "work/run"
     jar = Path(os.getenv("RIVET_PAPER_RUNTIME_JAR", run / "versions/26.2/paper-26.2.jar"))
     libraries = Path(os.getenv("RIVET_PAPER_LIBRARIES", run / "libraries"))
@@ -45,8 +45,11 @@ def paper_command():
             f"{jar} is not pinned Paper {PAPER}")
     libs = sorted(libraries.rglob("*.jar"))
     require(libs, f"missing Paper libraries in {libraries}")
-    classpath = os.pathsep.join(str(path.resolve()) for path in [jar, *libs])
-    return ["java", "-Xms512M", "-Xmx2G", "-cp", classpath,
+    return os.pathsep.join(str(path.resolve()) for path in [jar, *libs])
+
+
+def paper_command():
+    return ["java", "-Xms512M", "-Xmx2G", "-cp", paper_classpath(),
             "org.bukkit.craftbukkit.Main", "nogui"]
 
 
@@ -61,7 +64,7 @@ def icon(width):
 
 
 @contextlib.contextmanager
-def server(binary, properties, icon_width=None, *, files=None):
+def server(binary, properties, icon_width=None, *, files=None, prepare_paper=None):
     with tempfile.TemporaryDirectory(prefix="server-network-") as tmp:
         root = Path(tmp)
         with socket.socket() as reservation:
@@ -87,6 +90,8 @@ def server(binary, properties, icon_width=None, *, files=None):
                 (root / "config").mkdir()
                 for name in ("paper-global.yml", "paper-world-defaults.yml"):
                     shutil.copyfile(FIXTURES / name, root / "config" / name)
+                if prepare_paper is not None:
+                    prepare_paper(root)
                 command = paper_command()
                 ready = "Done ("
         log = root / "boot.log"

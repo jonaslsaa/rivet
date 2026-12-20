@@ -63,6 +63,7 @@ tools/rivet-oracle/scripts/run_lighting_core_probe.sh	none	-	-	-	writes a key=va
 tools/rivet-oracle/scripts/run_liquid_block_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/liquid-block.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_mutation_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-mutation.jsonl	-
 tools/rivet-oracle/scripts/run_live_block_packets_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/live-block-packets.jsonl	-
+tools/rivet-oracle/scripts/run_login_events_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/login-events/events.tsv	Paper login and configuration callback order, flags and results at MONITOR (#838)
 tools/rivet-oracle/scripts/run_long_reference_set_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/long-reference-set.tsv	-
 tools/rivet-oracle/scripts/run_mineshaft_authority_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/mineshaft-authority.jsonl	-
 tools/rivet-oracle/scripts/run_mineshaft_chest_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/mineshaft-chest.jsonl	-
