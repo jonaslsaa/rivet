@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use rivet_registry::Identifier;
 use rivet_registry::generated::registries::{ITEM_BY_ID, ITEM_BY_NAME, ITEM_DEFAULT};
+use rivet_registry::generated::tags::ITEM_TAG_BY_NAME;
 use rivet_registry::identifier::identifier_codec;
 use rivet_serialization::{Codec, DataResult, DynamicOps, codec};
 
@@ -354,6 +355,23 @@ pub fn default_components_for(item: ItemId) -> DataComponentMap {
         DataComponentTypeId::ITEM_MODEL,
         DataComponentValue::Identifier(item.identifier()),
     );
+    // Items.java registrations with a BLOCK_STATE component, including all
+    // waxed and unwaxed stages registered by WeatheringCopperCollection.
+    let block_state = match item.name() {
+        "minecraft:light" => Some(("level", "15")),
+        "minecraft:test_block" => Some(("mode", "start")),
+        "minecraft:bee_nest" | "minecraft:beehive" => Some(("honey_level", "0")),
+        name if ITEM_TAG_BY_NAME["minecraft:copper_golem_statues"].contains(&name) => {
+            Some(("copper_golem_pose", "standing"))
+        }
+        _ => None,
+    };
+    if let Some((property, value)) = block_state {
+        b.set(
+            DataComponentTypeId::BLOCK_STATE,
+            DataComponentValue::RawJson(serde_json::json!({ (property): value })),
+        );
+    }
     b.build().expect("default item components are valid")
 }
 

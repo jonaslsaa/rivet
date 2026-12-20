@@ -9,20 +9,36 @@
 //! - `net.minecraft.world.level.block.DropExperienceBlock` / `RedStoneOreBlock` / `SpawnerBlock`
 //! - `net.minecraft.world.item.enchantment.EnchantmentHelper#processBlockExperience`
 //! - `net.minecraft.world.level.storage.loot.LootTable` and block loot conditions/functions
-//!   (`survives_explosion`, `block_state_property`, `match_tool`, `any_of`, `all_of`, `inverted`,
+//!   (`survives_explosion`, `block_state_property`, `entity_properties`, `location_check`,
+//!   `match_tool`, `any_of`, `all_of`, `inverted`,
 //!   `table_bonus`, `random_chance`, `set_count`, `apply_bonus`, `limit_count`, `explosion_decay`).
+
+mod predicates;
 
 use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 use rivet_registry::block_state::BlockState;
-use rivet_registry::block_state_property::PropertyValue;
+use rivet_registry::block_state_property::{Property, PropertyValue};
 use rivet_registry::core::{BlockPos, GameType};
+use rivet_registry::generated::blocks::BlockId;
+use rivet_registry::generated::registries::ENTITY_TYPE_BY_NAME;
 use rivet_registry::state_definition::StateDefinition;
+use rivet_registry::world::phys::Vec3;
+use rivet_serialization::{JsonOps, codec};
 use rivet_util::mth;
 use rivet_util::random::RandomSource;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use thiserror::Error;
+
+use crate::entity::{EntityType, entity_types};
+use crate::item::{
+    DataComponentGetter, DataComponentTypeId, DataComponentValue, ItemId, PatchedDataComponentMap,
+    data_result_into,
+};
+use crate::loot::IntRange;
+pub use crate::loot::NumberProvider;
+pub use predicates::{EntityProperties, LocationCheck, StatePropertiesPredicate};
 
 /// Tool material tiers matching Paper `net.minecraft.world.item.ToolMaterial`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -518,14 +534,22 @@ pub fn block_exp_drop<R: RandomSource>(
 pub struct BlockDropStack {
     /// Namespaced item ID (e.g. `"minecraft:cobblestone"`).
     pub item_id: String,
-    /// Positive stack count (stacks with `count <= 0` are suppressed per `Block.popResource`).
+    /// Raw count. Loot tables can emit an empty stack before `Block.popResource`.
     pub count: i32,
-    /// Item data components (e.g. `minecraft:block_state`, `minecraft:custom_name`,
-    /// `minecraft:container`) populated by `copy_components` / `copy_state` loot functions.
+    /// Component overrides relative to the item's prototype.
     pub components: BTreeMap<String, Value>,
 }
 
 impl BlockDropStack {
+    /// `ItemStack.isEmpty()` — an empty roll still occupies a slot in the loot list.
+    pub fn is_empty(&self) -> bool {
+        self.count <= 0 || self.item_id == "minecraft:air"
+    }
+
+    fn get_count(&self) -> i32 {
+        if self.is_empty() { 0 } else { self.count }
+    }
+
     #[inline]
     pub fn new(item_id: impl Into<String>, count: i32) -> Self {
         Self {
@@ -540,13 +564,52 @@ impl BlockDropStack {
         self.components.insert(normalize_id(&key.into()), value);
         self
     }
+
+    /// `CopyBlockState.run` calls ItemStack.update: start from the effective
+    /// component, keep its other properties, then store only a non-default patch.
+    fn copy_state(&mut self, state: BlockState, properties: &[Property]) {
+        let key = DataComponentTypeId::BLOCK_STATE;
+        let name = key.name().expect("registered block_state component");
+        let prototype = ItemId::from_name(&self.item_id)
+            .map(ItemId::default_components)
+            .unwrap_or_default();
+        let mut components = PatchedDataComponentMap::new(prototype);
+        if let Some(value) = self.components.remove(name) {
+            components.set(key, DataComponentValue::RawJson(value));
+        }
+        let mut updated = match components.get(key) {
+            Some(DataComponentValue::RawJson(Value::Object(map))) if !self.is_empty() => {
+                map.clone()
+            }
+            _ => serde_json::Map::new(),
+        };
+        for &property in properties {
+            if let Some(value) = state
+                .get_value(property)
+                .and_then(|v| property.value_name(v))
+            {
+                updated.insert(property.name().into(), Value::String(value.into()));
+            }
+        }
+        let value = Value::Object(updated);
+        components.set(key, DataComponentValue::RawJson(value.clone()));
+        if components.has_non_default(key) {
+            self.components.insert(name.into(), value);
+        }
+    }
 }
 
 /// Loot evaluation context matching Paper `LootContextParamSets.BLOCK`.
-#[derive(Clone, PartialEq, Debug)]
-pub struct BlockDropContext {
+#[derive(Clone)]
+pub struct BlockDropContext<'level> {
     pub block_state: BlockState,
-    pub pos: BlockPos,
+    /// The required ORIGIN parameter, normally the center of the broken block.
+    pub origin: Vec3,
+    /// Optional THIS_ENTITY. Block loot only needs its type and presence.
+    pub this_entity: Option<EntityType>,
+    /// Tick-thread level read. None means unloaded or out of bounds. The level
+    /// may already have replaced the original BLOCK_STATE, even at ORIGIN.
+    pub get_block_state_if_loaded: &'level dyn Fn(BlockPos) -> Option<BlockState>,
     pub tool: ToolStack,
     /// `LootContextParams.EXPLOSION_RADIUS`: `None` for player block breaking,
     /// `Some(radius)` for explosion-caused block drops.
@@ -560,11 +623,17 @@ pub struct BlockDropContext {
     pub dynamic_drops: BTreeMap<String, Vec<BlockDropStack>>,
 }
 
-impl BlockDropContext {
+impl<'level> BlockDropContext<'level> {
     pub fn new(block_state: BlockState, pos: BlockPos, tool: ToolStack) -> Self {
+        Self::at_origin(block_state, Vec3::at_center_of(&pos), tool)
+    }
+
+    pub fn at_origin(block_state: BlockState, origin: Vec3, tool: ToolStack) -> Self {
         Self {
             block_state,
-            pos,
+            origin,
+            this_entity: None,
+            get_block_state_if_loaded: &|_| None,
             tool,
             explosion_radius: None,
             luck: 0.0,
@@ -600,13 +669,15 @@ impl BlockDropContext {
 }
 
 /// Server-authoritative block-break context mirroring `ServerPlayerGameMode.destroyBlock`.
-#[derive(Clone, PartialEq, Debug)]
-pub struct BlockBreakContext {
+#[derive(Clone)]
+pub struct BlockBreakContext<'level> {
     pub game_mode: GameType,
     /// Paper `Player.getAbilities().instabuild` (`Player.preventsBlockDrops()`).
     pub instabuild: bool,
     pub block_state: BlockState,
     pub pos: BlockPos,
+    /// Read the post-removal level without causing a chunk load.
+    pub get_block_state_if_loaded: &'level dyn Fn(BlockPos) -> Option<BlockState>,
     pub tool: ToolStack,
     /// Paper `GameRules.BLOCK_DROPS` (default `true`).
     pub block_drops_rule: bool,
@@ -622,7 +693,7 @@ pub struct BlockBreakContext {
     pub luck: f32,
 }
 
-impl BlockBreakContext {
+impl BlockBreakContext<'_> {
     /// Construct a standard player block-break context for the given game mode.
     pub fn for_player(
         game_mode: GameType,
@@ -635,6 +706,7 @@ impl BlockBreakContext {
             instabuild: game_mode.is_creative(),
             block_state,
             pos,
+            get_block_state_if_loaded: &|_| None,
             tool,
             block_drops_rule: true,
             event_drop_items: true,
@@ -701,15 +773,12 @@ pub fn resolve_block_break_with_table<R: RandomSource>(
         };
     }
 
-    let drop_ctx = BlockDropContext {
-        block_state: ctx.block_state,
-        pos: ctx.pos,
-        tool: ctx.tool.clone(),
-        explosion_radius: ctx.explosion_radius,
-        luck: ctx.luck,
-        block_entity_components: BTreeMap::new(),
-        dynamic_drops: BTreeMap::new(),
-    };
+    let mut drop_ctx = BlockDropContext::new(ctx.block_state, ctx.pos, ctx.tool.clone());
+    let player = ENTITY_TYPE_BY_NAME["minecraft:player"];
+    drop_ctx.this_entity = Some(entity_types()[usize::from(player)]);
+    drop_ctx.get_block_state_if_loaded = ctx.get_block_state_if_loaded;
+    drop_ctx.explosion_radius = ctx.explosion_radius;
+    drop_ctx.luck = ctx.luck;
 
     let mut items = if ctx.event_drop_items && ctx.block_drops_rule {
         match override_table {
@@ -720,7 +789,7 @@ pub fn resolve_block_break_with_table<R: RandomSource>(
         Vec::new()
     };
     // Paper Block.popResource ignores empty stacks.
-    items.retain(|stack| stack.count > 0);
+    items.retain(|stack| !stack.is_empty());
 
     // Paper Block.popExperience also gates on GameRules.BLOCK_DROPS.
     let experience = if ctx.block_drops_rule {
@@ -1351,9 +1420,11 @@ pub enum LootEntry {
 #[derive(Clone, PartialEq, Debug)]
 pub enum LootCondition {
     SurvivesExplosion,
+    EntityProperties(EntityProperties),
+    LocationCheck(Box<LocationCheck>),
     BlockStateProperty {
-        block: String,
-        properties: IndexMap<String, String>,
+        block: BlockId,
+        properties: StatePropertiesPredicate,
     },
     MatchTool {
         items: Option<Vec<String>>,
@@ -1366,7 +1437,7 @@ pub enum LootCondition {
         enchantment: String,
         chances: Vec<f32>,
     },
-    RandomChance(f32),
+    RandomChance(NumberProvider),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -1390,8 +1461,7 @@ pub enum LootFunction {
         conditions: Vec<LootCondition>,
     },
     LimitCount {
-        min: Option<i32>,
-        max: Option<i32>,
+        limit: IntRange,
         conditions: Vec<LootCondition>,
     },
     ExplosionDecay {
@@ -1404,8 +1474,7 @@ pub enum LootFunction {
         conditions: Vec<LootCondition>,
     },
     CopyState {
-        block: String,
-        properties: Vec<String>,
+        properties: Vec<Property>,
         conditions: Vec<LootCondition>,
     },
 }
@@ -1415,58 +1484,6 @@ pub enum BonusFormula {
     OreDrops,
     UniformBonusCount { bonus_multiplier: i32 },
     BinomialWithBonusCount { extra: i32, probability: f32 },
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum NumberProvider {
-    Constant(f32),
-    Uniform { min: f32, max: f32 },
-    Binomial { n: i32, p: f32 },
-}
-
-#[inline]
-fn java_math_round_f32(v: f32) -> i32 {
-    if v.is_nan() {
-        0
-    } else {
-        // Widen to f64 before adding 0.5 to avoid f32 precision rounding
-        // (e.g., 0.49999997_f32 + 0.5_f32 == 1.0_f32), matching Java Math.round(float).
-        ((v as f64) + 0.5_f64).floor() as i32
-    }
-}
-
-impl NumberProvider {
-    pub fn get_int<R: RandomSource>(self, random: &mut R) -> i32 {
-        match self {
-            Self::Constant(v) => java_math_round_f32(v),
-            Self::Uniform { min, max } => {
-                mth::next_int(random, java_math_round_f32(min), java_math_round_f32(max))
-            }
-            Self::Binomial { n, p } => {
-                let mut count = 0_i32;
-                for _ in 0..n {
-                    if random.next_float() < p {
-                        count = count.wrapping_add(1);
-                    }
-                }
-                count
-            }
-        }
-    }
-
-    pub fn get_float<R: RandomSource>(self, random: &mut R) -> f32 {
-        match self {
-            Self::Constant(v) => v,
-            Self::Uniform { min, max } => {
-                if min >= max {
-                    min
-                } else {
-                    random.next_float() * (max - min) + min
-                }
-            }
-            Self::Binomial { .. } => self.get_int(random) as f32,
-        }
-    }
 }
 
 impl BlockLootTable {
@@ -1493,7 +1510,8 @@ impl BlockLootTable {
         Ok(Self { pools, functions })
     }
 
-    /// Evaluate this loot table for the given [`BlockDropContext`], producing non-empty drops.
+    /// `LootTable.getRandomItems` preserves empty stacks. Only spawning a
+    /// drop via `Block.popResource` suppresses them.
     pub fn evaluate<R: RandomSource>(
         &self,
         ctx: &BlockDropContext,
@@ -1504,41 +1522,39 @@ impl BlockLootTable {
             if !all_conditions_pass(&pool.conditions, ctx, random) {
                 continue;
             }
-            let rolls = pool
-                .rolls
-                .get_int(random)
-                .wrapping_add(mth::floor(pool.bonus_rolls.get_float(random) * ctx.luck));
+            let rolls = pool.rolls.sample_int(random, None).wrapping_add(mth::floor(
+                pool.bonus_rolls.sample_float(random, None) * ctx.luck,
+            ));
             for _ in 0..rolls {
-                let start = drops.len();
                 let mut valid_entries: Vec<ExpandedEntry<'_>> = Vec::new();
                 let mut total_weight = 0_i32;
                 for entry in &pool.entries {
                     expand_entry(entry, ctx, random, &mut valid_entries, &mut total_weight);
                 }
                 if total_weight > 0 && !valid_entries.is_empty() {
+                    // Paper decorates each emitted stack immediately. A later
+                    // function can change an empty count or consume randomness
+                    // before the next stack is generated.
+                    let mut emit = |mut stack: BlockDropStack, random: &mut R| {
+                        apply_functions(&pool.functions, &mut stack, ctx, random);
+                        apply_functions(&self.functions, &mut stack, ctx, random);
+                        drops.push(stack);
+                    };
                     if valid_entries.len() == 1 {
-                        valid_entries[0].create_item_stack(ctx, random, &mut drops);
+                        valid_entries[0].create_item_stack(ctx, random, &mut emit);
                     } else {
                         let mut index = random.next_int_bound(total_weight);
                         for expanded in &valid_entries {
                             index = index.wrapping_sub(expanded.weight);
                             if index < 0 {
-                                expanded.create_item_stack(ctx, random, &mut drops);
+                                expanded.create_item_stack(ctx, random, &mut emit);
                                 break;
                             }
                         }
                     }
                 }
-                for stack in &mut drops[start..] {
-                    apply_functions(&pool.functions, stack, ctx, random);
-                }
             }
         }
-
-        for stack in &mut drops {
-            apply_functions(&self.functions, stack, ctx, random);
-        }
-        drops.retain(|s| s.count > 0);
         drops
     }
 }
@@ -1565,24 +1581,20 @@ impl ExpandedEntry<'_> {
         &self,
         ctx: &BlockDropContext,
         random: &mut R,
-        out: &mut Vec<BlockDropStack>,
+        emit: &mut impl FnMut(BlockDropStack, &mut R),
     ) {
         match self.kind {
             ExpandedEntryKind::Item { name, functions } => {
                 let mut stack = BlockDropStack::new(name, 1);
                 apply_functions(functions, &mut stack, ctx, random);
-                if stack.count > 0 {
-                    out.push(stack);
-                }
+                emit(stack, random);
             }
             ExpandedEntryKind::Dynamic { name, functions } => {
                 if let Some(dynamic_stacks) = ctx.dynamic_drops.get(name) {
                     for base in dynamic_stacks {
                         let mut stack = base.clone();
                         apply_functions(functions, &mut stack, ctx, random);
-                        if stack.count > 0 {
-                            out.push(stack);
-                        }
+                        emit(stack, random);
                     }
                 }
             }
@@ -1723,13 +1735,10 @@ fn eval_condition<R: RandomSource>(
 ) -> bool {
     match cond {
         LootCondition::SurvivesExplosion => survives_explosion(random, ctx.explosion_radius),
+        LootCondition::EntityProperties(predicate) => predicate.test(ctx),
+        LootCondition::LocationCheck(predicate) => predicate.test(ctx),
         LootCondition::BlockStateProperty { block, properties } => {
-            if !block_name_matches(ctx.block_state.block().name(), block) {
-                return false;
-            }
-            properties
-                .iter()
-                .all(|(k, v)| block_state_property_equals(ctx.block_state, k, v))
+            ctx.block_state.block() == *block && properties.matches(ctx.block_state)
         }
         LootCondition::MatchTool {
             items,
@@ -1782,7 +1791,10 @@ fn eval_condition<R: RandomSource>(
             let level = ctx.tool.enchantment_level(enchantment);
             test_table_bonus(random, level, chances)
         }
-        LootCondition::RandomChance(chance) => random.next_float() < *chance,
+        LootCondition::RandomChance(chance) => {
+            let probability = chance.sample_float(random, None);
+            random.next_float() < probability
+        }
     }
 }
 
@@ -1800,12 +1812,8 @@ fn apply_functions<R: RandomSource>(
                 conditions,
             } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    let n = count.get_int(random);
-                    if *add {
-                        stack.count = stack.count.wrapping_add(n);
-                    } else {
-                        stack.count = n;
-                    }
+                    let base = if *add { stack.get_count() } else { 0 };
+                    stack.count = base.wrapping_add(count.sample_int(random, None));
                 }
             }
             LootFunction::ApplyBonus {
@@ -1815,34 +1823,28 @@ fn apply_functions<R: RandomSource>(
             } => {
                 if all_conditions_pass(conditions, ctx, random) {
                     let level = ctx.tool.enchantment_level(enchantment).max(0);
+                    let count = stack.get_count();
                     stack.count = match *formula {
-                        BonusFormula::OreDrops => apply_bonus_ore_drops(random, stack.count, level),
+                        BonusFormula::OreDrops => apply_bonus_ore_drops(random, count, level),
                         BonusFormula::UniformBonusCount { bonus_multiplier } => {
-                            apply_bonus_uniform(random, stack.count, level, bonus_multiplier)
+                            apply_bonus_uniform(random, count, level, bonus_multiplier)
                         }
                         BonusFormula::BinomialWithBonusCount { extra, probability } => {
-                            apply_bonus_binomial(random, stack.count, level, extra, probability)
+                            apply_bonus_binomial(random, count, level, extra, probability)
                         }
                     };
                 }
             }
-            LootFunction::LimitCount {
-                min,
-                max,
-                conditions,
-            } => {
+            LootFunction::LimitCount { limit, conditions } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    if let Some(lo) = min {
-                        stack.count = stack.count.max(*lo);
-                    }
-                    if let Some(hi) = max {
-                        stack.count = stack.count.min(*hi);
-                    }
+                    stack.count =
+                        limit.clamp_with(stack.get_count(), |bound| bound.sample_int(random, None));
                 }
             }
             LootFunction::ExplosionDecay { conditions } => {
                 if all_conditions_pass(conditions, ctx, random) {
-                    stack.count = apply_explosion_decay(random, stack.count, ctx.explosion_radius);
+                    stack.count =
+                        apply_explosion_decay(random, stack.get_count(), ctx.explosion_radius);
                 }
             }
             LootFunction::CopyComponents {
@@ -1862,27 +1864,11 @@ fn apply_functions<R: RandomSource>(
                 }
             }
             LootFunction::CopyState {
-                block,
                 properties,
                 conditions,
             } => {
-                if all_conditions_pass(conditions, ctx, random)
-                    && block_name_matches(ctx.block_state.block().name(), block)
-                {
-                    let entry = stack
-                        .components
-                        .entry("minecraft:block_state".to_string())
-                        .or_insert_with(|| Value::Object(serde_json::Map::new()));
-                    if !entry.is_object() {
-                        *entry = Value::Object(serde_json::Map::new());
-                    }
-                    if let Some(map) = entry.as_object_mut() {
-                        for prop in properties {
-                            if let Some(val) = block_state_property_value(ctx.block_state, prop) {
-                                map.insert(prop.clone(), Value::String(val));
-                            }
-                        }
-                    }
+                if all_conditions_pass(conditions, ctx, random) {
+                    stack.copy_state(ctx.block_state, properties);
                 }
             }
         }
@@ -2035,26 +2021,20 @@ fn parse_condition(value: &Value) -> Result<LootCondition, LootTableError> {
 
     match strip_minecraft_ns(kind) {
         "survives_explosion" => Ok(LootCondition::SurvivesExplosion),
+        "entity_properties" => EntityProperties::parse(obj).map(LootCondition::EntityProperties),
+        "location_check" => Ok(LootCondition::LocationCheck(Box::new(
+            LocationCheck::parse(obj)?,
+        ))),
         "block_state_property" => {
             let block = obj
                 .get("block")
                 .and_then(Value::as_str)
+                .and_then(|id| BlockId::from_name(&normalize_id(id)))
                 .ok_or_else(|| {
-                    LootTableError::Schema("block_state_property missing 'block'".into())
-                })?
-                .to_string();
-            let mut properties = IndexMap::new();
-            if let Some(props) = obj.get("properties").and_then(Value::as_object) {
-                for (k, v) in props {
-                    let s = match v {
-                        Value::String(s) => s.clone(),
-                        Value::Bool(b) => b.to_string(),
-                        Value::Number(n) => n.to_string(),
-                        _ => continue,
-                    };
-                    properties.insert(k.clone(), s);
-                }
-            }
+                    LootTableError::Schema("block_state_property requires a known block".into())
+                })?;
+            let properties = StatePropertiesPredicate::parse(optional_field(obj, "properties"))?;
+            properties.check_state(block)?;
             Ok(LootCondition::BlockStateProperty { block, properties })
         }
         "match_tool" => parse_match_tool(obj.get("predicate")),
@@ -2092,11 +2072,10 @@ fn parse_condition(value: &Value) -> Result<LootCondition, LootTableError> {
             })
         }
         "random_chance" => {
-            let chance =
-                obj.get("chance").and_then(Value::as_f64).ok_or_else(|| {
-                    LootTableError::Schema("random_chance missing 'chance'".into())
-                })? as f32;
-            Ok(LootCondition::RandomChance(chance))
+            let chance = obj
+                .get("chance")
+                .ok_or_else(|| LootTableError::Schema("random_chance missing 'chance'".into()))?;
+            parse_number_provider(chance).map(LootCondition::RandomChance)
         }
         other => Err(LootTableError::Schema(format!(
             "unsupported loot condition '{other}'"
@@ -2258,35 +2237,28 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
             })
         }
         "limit_count" => {
-            let (min, max) = match obj.get("limit") {
-                Some(Value::Number(n)) => {
-                    let v = n
-                        .as_i64()
-                        .or_else(|| n.as_f64().map(|f| java_math_round_f32(f as f32) as i64))
-                        .ok_or_else(|| {
-                            LootTableError::Schema("limit_count 'limit' number out of range".into())
-                        })? as i32;
-                    (Some(v), Some(v))
-                }
-                Some(Value::Object(l)) => (
-                    l.get("min")
-                        .and_then(Value::as_f64)
-                        .map(|v| java_math_round_f32(v as f32)),
-                    l.get("max")
-                        .and_then(Value::as_f64)
-                        .map(|v| java_math_round_f32(v as f32)),
-                ),
-                _ => {
-                    return Err(LootTableError::Schema(
-                        "limit_count missing valid 'limit'".into(),
-                    ));
-                }
+            let value = obj
+                .get("limit")
+                .ok_or_else(|| LootTableError::Schema("limit_count missing 'limit'".into()))?;
+            // IntRange.CODEC uses Codec.INT for the scalar shorthand, while
+            // the min and max fields are independently sampled providers.
+            let limit = if let Some(bounds) = value.as_object() {
+                IntRange::new(
+                    optional_field(bounds, "min")
+                        .map(parse_number_provider)
+                        .transpose()?,
+                    optional_field(bounds, "max")
+                        .map(parse_number_provider)
+                        .transpose()?,
+                )
+            } else {
+                let exact = data_result_into(
+                    codec::int_codec::<JsonOps>().parse(&JsonOps::INSTANCE, value),
+                )
+                .map_err(LootTableError::Schema)?;
+                IntRange::exact(exact)
             };
-            Ok(LootFunction::LimitCount {
-                min,
-                max,
-                conditions,
-            })
+            Ok(LootFunction::LimitCount { limit, conditions })
         }
         "explosion_decay" => Ok(LootFunction::ExplosionDecay { conditions }),
         "copy_components" => {
@@ -2343,22 +2315,29 @@ fn parse_function(value: &Value) -> Result<LootFunction, LootTableError> {
             let block = obj
                 .get("block")
                 .and_then(Value::as_str)
-                .ok_or_else(|| LootTableError::Schema("copy_state missing 'block'".into()))?;
-            let properties = obj
+                .and_then(|id| BlockId::from_name(&normalize_id(id)))
+                .ok_or_else(|| {
+                    LootTableError::Schema("copy_state requires a known block".into())
+                })?;
+            // CopyBlockState.of resolves properties on the declared block and
+            // drops unknown names. A different source block may share them.
+            let definition = StateDefinition::for_block(block);
+            let names = obj
                 .get("properties")
                 .and_then(Value::as_array)
-                .ok_or_else(|| LootTableError::Schema("copy_state missing 'properties'".into()))?
-                .iter()
-                .map(|v| {
-                    v.as_str().map(str::to_string).ok_or_else(|| {
-                        LootTableError::Schema(
-                            "copy_state 'properties' entries must be strings".into(),
-                        )
-                    })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
+                .ok_or_else(|| LootTableError::Schema("copy_state missing 'properties'".into()))?;
+            let mut properties = Vec::new();
+            for name in names {
+                let name = name.as_str().ok_or_else(|| {
+                    LootTableError::Schema("copy_state 'properties' entries must be strings".into())
+                })?;
+                if let Some(property) = definition.get_property(name)
+                    && !properties.contains(&property)
+                {
+                    properties.push(property);
+                }
+            }
             Ok(LootFunction::CopyState {
-                block: normalize_id(block),
                 properties,
                 conditions,
             })
@@ -2379,8 +2358,34 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
     let kind = obj
         .get("type")
         .and_then(Value::as_str)
-        .unwrap_or("minecraft:uniform");
-    match strip_minecraft_ns(kind) {
+        .map(strip_minecraft_ns);
+    // NumberProviders.CODEC tries the typed dispatch first, then the
+    // untagged UniformGenerator codec if that dispatch fails.
+    if let Some(kind) = kind
+        && kind != "uniform"
+    {
+        match parse_provider_fields(kind, obj) {
+            Ok(provider) => return Ok(provider),
+            Err(error) if !obj.contains_key("min") || !obj.contains_key("max") => {
+                return Err(error);
+            }
+            Err(_) => {}
+        }
+    }
+    parse_provider_fields("uniform", obj)
+}
+
+fn parse_provider_fields(
+    kind: &str,
+    obj: &Map<String, Value>,
+) -> Result<NumberProvider, LootTableError> {
+    let provider = |key: &str| {
+        let value = obj
+            .get(key)
+            .ok_or_else(|| LootTableError::Schema(format!("{kind} missing '{key}'")))?;
+        parse_number_provider(value)
+    };
+    match kind {
         "constant" => {
             let v = obj
                 .get("value")
@@ -2389,31 +2394,21 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
                 as f32;
             Ok(NumberProvider::Constant(v))
         }
-        "uniform" => {
-            let min = obj
-                .get("min")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("uniform missing 'min'".into()))?
-                as f32;
-            let max = obj
-                .get("max")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("uniform missing 'max'".into()))?
-                as f32;
-            Ok(NumberProvider::Uniform { min, max })
-        }
-        "binomial" => {
-            let n = obj
-                .get("n")
-                .and_then(Value::as_i64)
-                .ok_or_else(|| LootTableError::Schema("binomial missing 'n'".into()))?
-                as i32;
-            let p = obj
-                .get("p")
-                .and_then(Value::as_f64)
-                .ok_or_else(|| LootTableError::Schema("binomial missing 'p'".into()))?
-                as f32;
-            Ok(NumberProvider::Binomial { n, p })
+        "uniform" => Ok(NumberProvider::uniform(provider("min")?, provider("max")?)),
+        "binomial" => Ok(NumberProvider::binomial_providers(
+            provider("n")?,
+            provider("p")?,
+        )),
+        "sum" => {
+            let summands = obj
+                .get("summands")
+                .and_then(Value::as_array)
+                .ok_or_else(|| LootTableError::Schema("sum requires a list of summands".into()))?;
+            summands
+                .iter()
+                .map(parse_number_provider)
+                .collect::<Result<_, _>>()
+                .map(NumberProvider::Sum)
         }
         other => Err(LootTableError::Schema(format!(
             "unsupported number provider '{other}'"
@@ -2425,14 +2420,24 @@ fn parse_number_provider(value: &Value) -> Result<NumberProvider, LootTableError
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+// JsonOps.MapLike.get treats JSON null as an absent record field. Entries
+// of a map codec (e.g. a property name and its matcher) still include nulls.
+fn optional_field<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a Value> {
+    object.get(key).filter(|value| !value.is_null())
+}
+
 #[inline]
 fn strip_minecraft_ns(id: &str) -> &str {
-    id.strip_prefix("minecraft:").unwrap_or(id)
+    id.strip_prefix("minecraft:")
+        .or_else(|| id.strip_prefix(':'))
+        .unwrap_or(id)
 }
 
 #[inline]
 fn normalize_id(id: &str) -> String {
-    if id.contains(':') {
+    if id.starts_with(':') {
+        format!("minecraft{id}")
+    } else if id.contains(':') {
         id.to_string()
     } else {
         format!("minecraft:{id}")
@@ -2461,30 +2466,13 @@ fn matches_item_tag(tool: &ToolStack, tag: &str) -> bool {
     }
 }
 
-fn block_state_property_value(state: BlockState, prop_name: &str) -> Option<String> {
-    let def = StateDefinition::for_block(state.block());
-    let prop = def.get_property(prop_name)?;
-    let val = state.get_value(prop)?;
-    Some(match val {
-        PropertyValue::Bool(b) => b.to_string(),
-        PropertyValue::Int(i) => i.to_string(),
-        PropertyValue::Enum(s) => s.to_string(),
-    })
-}
-
 fn block_state_property_equals(state: BlockState, prop_name: &str, expected: &str) -> bool {
     let def = StateDefinition::for_block(state.block());
     let Some(prop) = def.get_property(prop_name) else {
         return false;
     };
-    let Some(val) = state.get_value(prop) else {
-        return false;
-    };
-    match val {
-        PropertyValue::Bool(b) => (b && expected == "true") || (!b && expected == "false"),
-        PropertyValue::Int(i) => expected.parse::<i32>().ok() == Some(i),
-        PropertyValue::Enum(s) => s == expected,
-    }
+    prop.get_value(expected)
+        .is_some_and(|v| state.get_value(prop) == Some(v))
 }
 
 fn block_state_int_property(state: BlockState, prop_name: &str) -> Option<i32> {
@@ -2499,7 +2487,6 @@ fn block_state_int_property(state: BlockState, prop_name: &str) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_registry::generated::blocks::BlockId;
     use rivet_util::random::SingleThreadedRandomSource;
 
     fn state_of(name: &str) -> BlockState {
@@ -3323,23 +3310,19 @@ mod tests {
     #[test]
     fn number_provider_get_int_matches_java_math_round_for_constant_and_uniform() {
         let mut rng = SingleThreadedRandomSource::new(101);
-        assert_eq!(NumberProvider::Constant(1.5).get_int(&mut rng), 2);
-        assert_eq!(NumberProvider::Constant(-0.5).get_int(&mut rng), 0);
+        assert_eq!(NumberProvider::Constant(1.5).sample_int(&mut rng, None), 2);
+        assert_eq!(NumberProvider::Constant(-0.5).sample_int(&mut rng, None), 0);
         assert_eq!(
-            NumberProvider::Constant(0.49999997_f32).get_int(&mut rng),
+            NumberProvider::Constant(0.49999997_f32).sample_int(&mut rng, None),
             0
         );
         // UniformGenerator.getInt calls min.getInt / max.getInt (Math.round on ConstantValue bounds).
         assert_eq!(
-            NumberProvider::Uniform { min: 1.6, max: 1.6 }.get_int(&mut rng),
+            NumberProvider::uniform_between(1.6, 1.6).sample_int(&mut rng, None),
             2
         );
         assert_eq!(
-            NumberProvider::Uniform {
-                min: -1.6,
-                max: -1.6
-            }
-            .get_int(&mut rng),
+            NumberProvider::uniform_between(-1.6, -1.6).sample_int(&mut rng, None),
             -2
         );
     }
@@ -3458,24 +3441,43 @@ mod tests {
 
     #[test]
     fn unsupported_loot_condition_returns_schema_error() {
-        let json = r#"{
-          "pools": [
-            {
-              "rolls": 1,
-              "conditions": [
-                { "condition": "minecraft:location_check" }
-              ],
-              "entries": [
-                { "type": "minecraft:item", "name": "minecraft:stone" }
-              ]
-            }
-          ]
-        }"#;
-        let err = BlockLootTable::from_json(json).expect_err("unsupported condition must error");
-        assert!(
-            matches!(err, LootTableError::Schema(ref msg) if msg.contains("location_check")),
-            "unexpected error: {err:?}"
-        );
+        use serde_json::json;
+
+        // Unsupported subpredicates and invalid registry references must not
+        // silently become failed matches (which inversion could turn into drops).
+        for (condition, field) in [
+            (
+                json!({"condition": "minecraft:unknown_condition"}),
+                "unknown_condition",
+            ),
+            (
+                json!({"condition": "minecraft:location_check", "predicate": {"light": {}}}),
+                "light",
+            ),
+            (
+                json!({"condition": "minecraft:location_check", "predicate": {"block": {"blocks": "unknown_block"}}}),
+                "unknown_block",
+            ),
+            (
+                json!({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"entity_type": "#unknown_tag"}}),
+                "unknown_tag",
+            ),
+            (
+                json!({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"unknown_entity": {}}}),
+                "unknown_entity",
+            ),
+        ] {
+            let document = json!({"pools": [{
+                "rolls": 1, "conditions": [condition],
+                "entries": [{"type": "minecraft:item", "name": "minecraft:stone"}]
+            }]});
+            let err = BlockLootTable::from_value(&document)
+                .expect_err("unsupported condition must error");
+            assert!(
+                matches!(err, LootTableError::Schema(ref msg) if msg.contains(field)),
+                "unexpected error: {err:?}"
+            );
+        }
     }
 
     #[test]

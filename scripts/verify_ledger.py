@@ -689,7 +689,7 @@ OP_SURFACES = {
     # Gameplay-data ops (VERIFICATION item 8). The globs name the files the handler's answers
     # depend on: the recipe loader/matchers, the enchantment registry and selection helper, the
     # mob-effect table, the scoreboard codec and load/pack paths. loot.roll answers the blocks/*
-    # tables through block/drops.rs only; trade.offers has no Rust handler yet (every input is
+    # tables only; trade.offers has no Rust handler yet (every input is
     # unavailable, unavailable.tsv), so it claims no file.
     "recipe.match": (
         ["crates/rivet-world/src/crafting/ingredient.rs", "crates/rivet-world/src/crafting/input.rs",
@@ -703,9 +703,20 @@ OP_SURFACES = {
          "net.minecraft.world.item.crafting.ImbueRecipe", "net.minecraft.world.item.crafting.CraftingInput",
          "net.minecraft.world.item.crafting.Ingredient", "net.minecraft.world.item.crafting.RecipeManager"]),
     "loot.roll": (
-        ["crates/rivet-world/src/block/drops.rs"],
+        ["crates/rivet-world/src/block/drops.rs", "crates/rivet-world/src/block/drops/predicates.rs",
+         "crates/rivet-world/src/loot/providers.rs", "crates/rivet-world/src/loot/int_range.rs",
+         "crates/rivet-world/src/item/item_id.rs"],
         ["net.minecraft.world.level.storage.loot.LootTable", "net.minecraft.world.level.storage.loot.LootParams",
-         "net.minecraft.world.level.storage.loot.LootContext", "net.minecraft.world.level.storage.loot.LootPool"]),
+         "net.minecraft.world.level.storage.loot.LootContext", "net.minecraft.world.level.storage.loot.LootPool",
+         "net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator",
+         "net.minecraft.world.level.storage.loot.providers.number.UniformGenerator",
+         "net.minecraft.world.level.storage.loot.IntRange",
+         "net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition",
+         "net.minecraft.world.level.storage.loot.predicates.LocationCheck",
+         "net.minecraft.advancements.predicates.BlockPredicate",
+         "net.minecraft.advancements.predicates.StatePropertiesPredicate",
+         "net.minecraft.world.level.storage.loot.functions.CopyBlockState",
+         "net.minecraft.world.item.Items", "net.minecraft.world.item.ItemStack"]),
     "enchant.select": (
         ["crates/rivet-world/src/enchantment/definition.rs", "crates/rivet-world/src/enchantment/helper.rs",
          "crates/rivet-world/src/enchantment/item_enchantments.rs", "crates/rivet-world/src/enchantment/registry.rs"],
