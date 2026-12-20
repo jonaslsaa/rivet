@@ -13,10 +13,10 @@
 //! `Display`.
 
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use crate::Message;
-use crate::exceptions::{BuiltInExceptions, CommandExceptionType};
+use crate::exceptions::{BuiltInExceptionProvider, BuiltInExceptions, CommandExceptionType};
 use crate::immutable_string_reader::utf16_units_to_string;
 
 /// Java `CommandSyntaxException.CONTEXT_AMOUNT`.
@@ -28,8 +28,11 @@ pub const CONTEXT_AMOUNT: i32 = 10;
 /// or clearing it has no observable effect here.
 pub static ENABLE_COMMAND_STACK_TRACES: AtomicBool = AtomicBool::new(true);
 
-/// Java `CommandSyntaxException.BUILT_IN_EXCEPTIONS`.
-pub static BUILT_IN_EXCEPTIONS: LazyLock<BuiltInExceptions> = LazyLock::new(BuiltInExceptions::new);
+/// Java `CommandSyntaxException.BUILT_IN_EXCEPTIONS`. Minecraft installs its
+/// provider once during startup. Keep the default separate so using Brigadier
+/// before startup never prevents installation or invalidates earlier errors.
+pub static BUILT_IN_EXCEPTIONS: OnceLock<&'static dyn BuiltInExceptionProvider> = OnceLock::new();
+static DEFAULT_EXCEPTIONS: LazyLock<BuiltInExceptions> = LazyLock::new(BuiltInExceptions::new);
 
 /// Java `CommandSyntaxException`.
 pub struct CommandSyntaxException<'a> {
@@ -120,8 +123,11 @@ impl CommandSyntaxException<'_> {
     }
 
     /// Java `CommandSyntaxException.BUILT_IN_EXCEPTIONS` accessor.
-    pub fn built_in_exceptions() -> &'static BuiltInExceptions {
-        &BUILT_IN_EXCEPTIONS
+    pub fn built_in_exceptions() -> &'static dyn BuiltInExceptionProvider {
+        BUILT_IN_EXCEPTIONS
+            .get()
+            .copied()
+            .unwrap_or_else(|| &*DEFAULT_EXCEPTIONS)
     }
 
     /// Access to the message `Arc` for `Clone` (the message is shared by reference

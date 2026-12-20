@@ -1,7 +1,6 @@
 //! Port of `com.mojang.brigadier.StringReader` (upstream).
 
 use crate::ImmutableStringReader;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::utf16_units_to_string;
 

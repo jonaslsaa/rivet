@@ -1,7 +1,6 @@
 //! Unit tests ported from the upstream brigadier `FloatArgumentTypeTest` (MIT).
 
 use crate::arguments::float_argument_type::FloatArgumentType;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::string_reader::StringReader;

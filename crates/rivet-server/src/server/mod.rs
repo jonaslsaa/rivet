@@ -157,6 +157,7 @@ impl Server {
     /// Build the server, surfacing typed region-backed capability boundaries
     /// before the binary announces readiness.
     pub fn try_new(mut config: ServerConfig) -> Result<Self, level::RegionBackedBootError> {
+        crate::commands::init_brigadier();
         if config.time_affects_all_worlds {
             return Err(
                 level::level_clock_runtime::LevelClockError::GlobalClockManagerUnavailable.into(),

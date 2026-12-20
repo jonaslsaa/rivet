@@ -3,10 +3,10 @@
 //! message; the `instanceof` detection used by `CommandDispatcher.parseNodes`
 //! becomes type-identity with the private `EXCEPTION_TYPE`.
 
+use crate::exceptions::CommandSyntaxException;
 use crate::exceptions::tag_parse_command_syntax_exception::{
     is_tag_parse_exception, tag_parse_exception,
 };
-use crate::exceptions::{BuiltInExceptionProvider, CommandSyntaxException};
 
 #[test]
 fn tag_parse_exception_carries_fixed_type_and_message() {

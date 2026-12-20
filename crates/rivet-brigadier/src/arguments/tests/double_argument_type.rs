@@ -1,7 +1,6 @@
 //! Unit tests ported from the upstream brigadier `DoubleArgumentTypeTest` (MIT).
 
 use crate::arguments::double_argument_type::DoubleArgumentType;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::string_reader::StringReader;

@@ -6,7 +6,6 @@ use crate::ambiguity_consumer::AmbiguityConsumer;
 use crate::builder::literal_argument_builder::LiteralArgumentBuilder;
 use crate::context::command_context_builder::CommandContextBuilder;
 use crate::context::context_chain::ContextChain;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::immutable_string_reader::ImmutableStringReader;
 use crate::parse_results::ParseResults;

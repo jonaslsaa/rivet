@@ -24,8 +24,7 @@ use rivet_brigadier::builder::required_argument_builder::RequiredArgumentBuilder
 use rivet_brigadier::context::CommandContext;
 use rivet_brigadier::context::CommandContextBuilder;
 use rivet_brigadier::exceptions::{
-    BuiltInExceptionProvider, CommandExceptionType, CommandSyntaxException,
-    SimpleCommandExceptionType, exception_type_eq,
+    CommandExceptionType, CommandSyntaxException, SimpleCommandExceptionType, exception_type_eq,
 };
 use rivet_brigadier::tree::CommandNode;
 use rivet_brigadier::{
@@ -389,6 +388,8 @@ fn node(json: &Map<String, Value>, context: &Context) -> Result<Node, Fault> {
 /// children can target the literal itself, the way vanilla's `execute` does),
 /// then registers the full literals, which merge into the first nodes.
 fn build(spec: &Map<String, Value>) -> Result<Built, Fault> {
+    // The Java oracle initializes SharedConstants before dispatching.
+    rivet_server::commands::init_brigadier();
     let mut dispatcher = CommandDispatcher::<String>::new();
     let root: Node = Arc::clone(dispatcher.get_root()) as Node;
     let commands = get_array(spec, "commands")?;

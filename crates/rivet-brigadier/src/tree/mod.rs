@@ -25,7 +25,6 @@ use crate::command::Command;
 use crate::context::StringRange;
 use crate::context::command_context::CommandContext;
 use crate::context::command_context_builder::CommandContextBuilder;
-use crate::exceptions::BuiltInExceptionProvider;
 use crate::exceptions::CommandSyntaxException;
 use crate::java_hash::{hash_set, string_hash};
 use crate::redirect_modifier::RedirectModifier;
