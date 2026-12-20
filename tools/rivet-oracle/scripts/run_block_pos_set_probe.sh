@@ -16,5 +16,7 @@ mkdir -p "$classes"
 classpath="$runtime"
 while IFS= read -r -d '' library; do classpath="$classpath:$library"; done < <(find "$libraries" -name '*.jar' -print0)
 "$javac_cmd" -cp "$classpath" -d "$classes" "$root/src/java/BlockPosSetProbe.java"
+echo '# Actual JDK25 HashSet<BlockPos>, pinned Paper0a99345. run_block_pos_set_probe.sh.'
+echo '# case operation inputs changedCount tableCapacity treeBinCount iterationOrder. Equal-hash tree boundary intentionally does not freeze JVM identity order.'
 "$java_cmd" --enable-native-access=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -cp "$classes:$classpath" BlockPosSetProbe |
     sed -n 's/^BLOCK_POS_SET\t//p'

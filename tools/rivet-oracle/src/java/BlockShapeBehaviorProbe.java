@@ -31,14 +31,6 @@ public final class BlockShapeBehaviorProbe {
                     layers.getLayer(net.minecraft.server.RegistryLayer.STATIC)).forEach(pending -> pending.apply());
                 var cases = new ArrayList<Case>();
                 var air = Blocks.AIR.defaultBlockState(); var dirt = Blocks.DIRT.defaultBlockState();
-                for (var half : List.of(net.minecraft.world.level.block.state.properties.SlabType.BOTTOM,
-                        net.minecraft.world.level.block.state.properties.SlabType.TOP)) {
-                    var support = Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE,half);
-                    for (Direction dir : List.of(Direction.UP,Direction.EAST,Direction.DOWN))
-                        cases.add(new Case("vine_up_slab_"+half+"_"+dir,
-                            Blocks.VINE.defaultBlockState().setValue(BlockStateProperties.UP,true),dir,
-                            dir == Direction.UP ? support : air,support,air));
-                }
                 for (Block fence : List.of(Blocks.OAK_FENCE,Blocks.NETHER_BRICK_FENCE))
                     for (boolean wet : new boolean[]{false,true}) for (Direction dir : Direction.values())
                         for (BlockState neighbor : List.of(air,Blocks.STONE.defaultBlockState(),Blocks.OAK_LEAVES.defaultBlockState(),
@@ -63,9 +55,6 @@ public final class BlockShapeBehaviorProbe {
                     for (BlockState neighbor : List.of(air,Blocks.COBBLESTONE_WALL.defaultBlockState()))
                         cases.add(new Case("structure_gate_"+facing+"_"+dir+"_"+Block.getId(neighbor),
                             Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.FACING,facing).setValue(FenceGateBlock.IN_WALL,true),dir,neighbor,air,dirt));
-                for (Block falling : List.of(Blocks.SAND,Blocks.RED_SAND,Blocks.GRAVEL,Blocks.DRAGON_EGG,Blocks.ANVIL,Blocks.CHIPPED_ANVIL,Blocks.DAMAGED_ANVIL))
-                    for (Direction dir : Direction.values())
-                        cases.add(new Case("falling_"+BuiltInRegistries.BLOCK.getKey(falling)+"_"+dir, falling.defaultBlockState(),dir,air,air,dirt));
                 for (boolean wet : new boolean[]{false,true}) for (Direction dir : Direction.values())
                     cases.add(new Case("roots_"+wet+"_"+dir, Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,wet), dir, air, air, dirt));
                 for (boolean hanging : new boolean[]{false,true}) for (boolean wet : new boolean[]{false,true})
@@ -129,8 +118,25 @@ public final class BlockShapeBehaviorProbe {
                                     state,dir,neighbor,above,below));
                             }
                 }
+                // Keep the original fixture order: falling blocks and vines were added last.
+                for (Block falling : List.of(Blocks.SAND,Blocks.RED_SAND,Blocks.GRAVEL,Blocks.DRAGON_EGG,Blocks.ANVIL,Blocks.CHIPPED_ANVIL,Blocks.DAMAGED_ANVIL))
+                    for (Direction dir : Direction.values())
+                        cases.add(new Case("falling_"+BuiltInRegistries.BLOCK.getKey(falling)+"_"+dir, falling.defaultBlockState(),dir,air,air,dirt));
+                for (var half : List.of(net.minecraft.world.level.block.state.properties.SlabType.BOTTOM,
+                        net.minecraft.world.level.block.state.properties.SlabType.TOP)) {
+                    var support = Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE,half);
+                    for (Direction dir : List.of(Direction.UP,Direction.EAST,Direction.DOWN))
+                        cases.add(new Case("vine_up_slab_"+half+"_"+dir,
+                            Blocks.VINE.defaultBlockState().setValue(BlockStateProperties.UP,true),dir,
+                            dir == Direction.UP ? support : air,support,air));
+                }
+                // The two recorded fixtures partition this one corpus. With no filter, emit all cases.
+                if (args.length > 0 && args[0].equals("--non-structure")) {
+                    cases.removeIf(test -> test.name().startsWith("structure_"));
+                } else if (args.length > 0) {
+                    cases.removeIf(test -> !test.name().startsWith(args[0]));
+                }
                 for (var test : cases) {
-                    if (args.length > 0 && !test.name().startsWith(args[0])) continue;
                     var pos = new BlockPos(3,70,-5); var states = new HashMap<BlockPos,BlockState>();
                     states.put(pos,test.state()); states.put(pos.above(),test.above()); states.put(pos.below(),test.below());
                     states.put(pos.relative(test.direction()),test.neighbor());

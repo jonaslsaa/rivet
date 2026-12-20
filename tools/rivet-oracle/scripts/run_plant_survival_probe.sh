@@ -19,5 +19,6 @@ while IFS= read -r -d '' library; do
     classpath="$classpath:$library"
 done < <(find "$libraries" -name '*.jar' -print0)
 "$javac_cmd" -cp "$classpath" -d "$classes" "$root/src/java/PlantSurvivalProbe.java"
+echo '# Paper 26.2 Git-Commit 0a99345; PlantSurvivalProbe with loaded vanilla tags.'
 "$java_cmd" --enable-native-access=ALL-UNNAMED -cp "$classes:$classpath" PlantSurvivalProbe |
     sed -n 's/^PLANT_SURVIVAL\t//p'

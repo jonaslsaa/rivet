@@ -18,5 +18,8 @@ while IFS= read -r -d '' library; do
     classpath="$classpath:$library"
 done < <(find "$libraries" -name '*.jar' -print0)
 "$javac_cmd" -cp "$classpath" -d "$classes" "$root/src/java/TreeCoreProbe.java"
+echo '# Pinned Paper 26.2 commit 0a99345; run_tree_core_probe.sh; actual TreeFeature private methods, vanilla tags loaded.'
+echo '# clearance name height obstacleX relativeY obstacleZ block ignoreVines expectedHeight; origin=(0,1,0), size=TwoLayers(1,0,1).'
+echo '# leaves name maxX distances(x0..8,-=no DISTANCE) filledX; line y1,z0,log x0,leaves x1..8; exceptions encoded by case name.'
 "$java_cmd" --enable-native-access=ALL-UNNAMED -cp "$classes:$classpath" TreeCoreProbe |
     sed -n 's/^TREE_CORE\t//p'

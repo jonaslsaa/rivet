@@ -15,7 +15,19 @@ public final class BlockMutationMetadataProbe {
  public static void main(String[] args)throws Exception {
   net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();
   try(var blocks=new PrintStream(args[0]);var states=new PrintStream(args[1])) {
-   for(Block b:BuiltInRegistries.BLOCK)blocks.println(BuiltInRegistries.BLOCK.getKey(b)+"\t"+owner(b.getClass(),"onPlace")+"\t"+owner(b.getClass(),"affectNeighborsAfterRemoval")+"\t"+owner(b.getClass(),"shouldChangedStateKeepBlockEntity")+"\t"+owner(b.getClass(),"updateIndirectNeighbourShapes")+"\t"+owner(b.getClass(),"neighborChanged"));
+   for (Block block : BuiltInRegistries.BLOCK) {
+       Class<?> type = block.getClass();
+       var owners = List.of(
+           owner(type, "onPlace"),
+           owner(type, "affectNeighborsAfterRemoval"),
+           owner(type, "shouldChangedStateKeepBlockEntity"),
+           owner(type, "updateIndirectNeighbourShapes"),
+           owner(type, "neighborChanged")
+       );
+       // The Rust callback table is sparse. An absent block inherits all five bodies.
+       if (owners.stream().allMatch("BlockBehaviour"::equals)) continue;
+       blocks.println(BuiltInRegistries.BLOCK.getKey(block) + "\t" + String.join("\t", owners));
+   }
    int start=0,last=-1;
    for(int id=0;id<=Block.BLOCK_STATE_REGISTRY.size();id++){
     int flags=-2;if(id<Block.BLOCK_STATE_REGISTRY.size()){BlockState s=Block.BLOCK_STATE_REGISTRY.byId(id);flags=(CollisionUtil.isSpecialCollidingBlock(s)?1:0)|(s.getFluidState().isRandomlyTicking()?2:0)|(s.hasAnalogOutputSignal()?4:0);}
