@@ -72,7 +72,7 @@ pub use direction8::Direction8;
 pub use game_profile::{GameProfile, Property, PropertyMap};
 pub use game_type::{GameType, game_type_codec, game_type_legacy_id_codec};
 pub use global_pos::{GlobalPos, global_pos_codec, global_pos_map_codec};
-pub use java_block_pos_set::{JavaBlockPosSet, JavaBlockPosSetError};
+pub use java_block_pos_set::{JavaBlockPosSet, JavaBlockPosSetError, JavaStringSet};
 pub use position::Position;
 pub use quart_pos::QuartPos;
 pub use relative::Relative;

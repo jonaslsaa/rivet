@@ -1,5 +1,6 @@
 //! Port of `net.minecraft.world.scores.Scoreboard` (Paper 26.2).
 
+use super::scoreboard_map::{LoadFactor, ScoreboardMap};
 use crate::scores::{
     CollisionRule, DisplaySlot, NumberFormat, Objective, ObjectiveCriteria, PackedObjective,
     PackedPlayerTeam, PackedScoreData, PlayerScoreEntry, PlayerScores, PlayerTeam,
@@ -110,16 +111,28 @@ impl ScoreboardListener for NoopListener {}
 
 /// Port of `net.minecraft.world.scores.Scoreboard`.
 ///
-/// Uses `IndexMap` / `BTreeMap` everywhere observable iteration occurs so
-/// packet order, listing order, and persistence order are deterministic.
-#[derive(Clone, Debug, Default)]
+/// The name tables retain fastutil's probe history across live mutations.
+#[derive(Clone, Debug)]
 pub struct Scoreboard {
-    objectives_by_name: IndexMap<String, Objective>,
+    objectives_by_name: ScoreboardMap<Objective>,
     objectives_by_criteria: IndexMap<ObjectiveCriteria, Vec<String>>,
-    player_scores: IndexMap<String, PlayerScores>,
+    player_scores: ScoreboardMap<PlayerScores>,
     display_objectives: BTreeMap<DisplaySlot, String>,
-    teams_by_name: IndexMap<String, PlayerTeam>,
-    teams_by_player: IndexMap<String, String>,
+    teams_by_name: ScoreboardMap<PlayerTeam>,
+    teams_by_player: ScoreboardMap<String>,
+}
+
+impl Default for Scoreboard {
+    fn default() -> Self {
+        Self {
+            objectives_by_name: ScoreboardMap::new(LoadFactor::Half),
+            objectives_by_criteria: IndexMap::new(),
+            player_scores: ScoreboardMap::new(LoadFactor::Half),
+            display_objectives: BTreeMap::new(),
+            teams_by_name: ScoreboardMap::new(LoadFactor::ThreeQuarters),
+            teams_by_player: ScoreboardMap::new(LoadFactor::ThreeQuarters),
+        }
+    }
 }
 
 impl Scoreboard {
@@ -248,7 +261,7 @@ impl Scoreboard {
         objective_name: &str,
         listener: &mut dyn ScoreboardListener,
     ) -> Option<Objective> {
-        let objective = self.objectives_by_name.shift_remove(objective_name)?;
+        let objective = self.objectives_by_name.remove(objective_name)?;
 
         let slots_to_clear: Vec<DisplaySlot> = self
             .display_objectives
@@ -268,10 +281,10 @@ impl Scoreboard {
             }
         }
 
+        // Paper keeps even an emptied holder in its slot until a player reset.
         for scores in self.player_scores.values_mut() {
             scores.remove(objective_name);
         }
-        self.player_scores.retain(|_, s| s.has_scores());
 
         listener.on_objective_removed(&objective);
         Some(objective)
@@ -279,12 +292,16 @@ impl Scoreboard {
 
     /// `Scoreboard.getObjectives()`.
     pub fn objectives(&self) -> impl Iterator<Item = &Objective> {
-        self.objectives_by_name.values()
+        self.objectives_by_name
+            .iter()
+            .map(|(_, objective)| objective)
     }
 
     /// `Scoreboard.getObjectiveNames()`.
     pub fn objective_names(&self) -> impl Iterator<Item = &str> {
-        self.objectives_by_name.keys().map(String::as_str)
+        self.objectives_by_name
+            .iter()
+            .map(|(name, _)| name.as_str())
     }
 
     /// Objectives registered under a given `ObjectiveCriteria`.
@@ -397,10 +414,7 @@ impl Scoreboard {
             .clone();
         let can_modify = force_writable || !objective.criteria().is_read_only();
         let mut requires_sync = false;
-        let player_scores = self
-            .player_scores
-            .entry(holder.scoreboard_name().to_owned())
-            .or_default();
+        let player_scores = self.player_scores.get_or_default(holder.scoreboard_name());
         player_scores.get_or_create(objective.name(), |_| {
             requires_sync = true;
         });
@@ -442,7 +456,7 @@ impl Scoreboard {
     /// `Scoreboard.listPlayerScores(Objective)`.
     pub fn list_player_scores(&self, objective_name: &str) -> Vec<PlayerScoreEntry> {
         let mut result = Vec::new();
-        for (owner, scores) in &self.player_scores {
+        for (owner, scores) in self.player_scores.iter() {
             if let Some(score) = scores.get(objective_name) {
                 result.push(PlayerScoreEntry {
                     owner: owner.clone(),
@@ -466,8 +480,8 @@ impl Scoreboard {
     /// `Scoreboard.getTrackedPlayers()`.
     pub fn tracked_players(&self) -> Vec<ScoreHolder> {
         self.player_scores
-            .keys()
-            .map(|name| ScoreHolder::for_name_only(name.clone()))
+            .stream()
+            .map(|(name, _)| ScoreHolder::for_name_only(name.clone()))
             .collect()
     }
 
@@ -479,7 +493,7 @@ impl Scoreboard {
     ) -> bool {
         if self
             .player_scores
-            .shift_remove(holder.scoreboard_name())
+            .remove(holder.scoreboard_name())
             .is_some()
         {
             listener.on_player_removed(holder);
@@ -496,22 +510,18 @@ impl Scoreboard {
         objective_name: &str,
         listener: &mut dyn ScoreboardListener,
     ) -> bool {
-        let Some(objective) = self.objectives_by_name.get(objective_name).cloned() else {
+        let Some(objective) = self.objectives_by_name.get(objective_name) else {
             return false;
         };
-        let mut removed = false;
-        let mut empty_after = false;
-        if let Some(scores) = self.player_scores.get_mut(holder.scoreboard_name()) {
-            removed = scores.remove(objective_name);
-            if removed {
-                empty_after = !scores.has_scores();
-            }
-        }
-        if empty_after {
-            self.player_scores.shift_remove(holder.scoreboard_name());
+        let Some(scores) = self.player_scores.get_mut(holder.scoreboard_name()) else {
+            return false;
+        };
+        let removed = scores.remove(objective_name);
+        if !scores.has_scores() {
+            self.player_scores.remove(holder.scoreboard_name());
         }
         if removed {
-            listener.on_player_score_removed(holder, &objective);
+            listener.on_player_score_removed(holder, objective);
         }
         removed
     }
@@ -534,10 +544,8 @@ impl Scoreboard {
 
     /// `Scoreboard.addPlayerTeam(String)`.
     ///
-    /// Matches Paper: if a team with `name` already exists, returns the existing team
-    /// without firing `on_team_added` (wait: Paper's `Scoreboard.addPlayerTeam` logs a
-    /// warning and returns a new unregistered team? Let's check: actually in `Scoreboard.java`
-    /// line 225, if `team != null` it logs a warning and returns `team`, otherwise creates & adds it!).
+    /// Explicit creation reports duplicates. Saved-data loading reuses the
+    /// existing team, as in Paper's `loadPlayerTeam`.
     pub fn add_player_team(
         &mut self,
         name: impl Into<String>,
@@ -560,9 +568,9 @@ impl Scoreboard {
         team_name: &str,
         listener: &mut dyn ScoreboardListener,
     ) -> Option<PlayerTeam> {
-        let team = self.teams_by_name.shift_remove(team_name)?;
-        for player in team.players() {
-            self.teams_by_player.shift_remove(player);
+        let team = self.teams_by_name.remove(team_name)?;
+        for player in team.ordered_players() {
+            self.teams_by_player.remove(player);
         }
         listener.on_team_removed(&team);
         Some(team)
@@ -592,9 +600,8 @@ impl Scoreboard {
             .get_mut(team_name)
             .expect("verified team exists");
         let added = team.add_player_raw(player.to_owned());
-        let team_snapshot = team.clone();
         if added {
-            listener.on_player_added_to_team(player, &team_snapshot);
+            listener.on_player_added_to_team(player, team);
         }
         Ok(added)
     }
@@ -626,25 +633,24 @@ impl Scoreboard {
         if current != Some(team_name) {
             return Err(ScoreboardError::PlayerNotOnTeam(team_name.to_owned()));
         }
-        self.teams_by_player.shift_remove(player);
+        self.teams_by_player.remove(player);
         let team = self
             .teams_by_name
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.remove_player_raw(player);
-        let team_snapshot = team.clone();
-        listener.on_player_removed_from_team(player, &team_snapshot);
+        listener.on_player_removed_from_team(player, team);
         Ok(())
     }
 
     /// `Scoreboard.getTeamNames()`.
     pub fn team_names(&self) -> impl Iterator<Item = &str> {
-        self.teams_by_name.keys().map(String::as_str)
+        self.teams_by_name.iter().map(|(name, _)| name.as_str())
     }
 
     /// `Scoreboard.getPlayerTeams()`.
     pub fn player_teams(&self) -> impl Iterator<Item = &PlayerTeam> {
-        self.teams_by_name.values()
+        self.teams_by_name.iter().map(|(_, team)| team)
     }
 
     /// Mutate team display name and fire `on_team_changed`.
@@ -659,8 +665,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_display_name_raw(display_name);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -676,8 +681,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_player_prefix_raw(prefix);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -693,8 +697,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_player_suffix_raw(suffix);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -710,8 +713,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_allow_friendly_fire_raw(allow);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -727,8 +729,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_see_friendly_invisibles_raw(see);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -744,8 +745,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_name_tag_visibility_raw(visibility);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -761,8 +761,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_death_message_visibility_raw(visibility);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -778,8 +777,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_collision_rule_raw(rule);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -795,8 +793,7 @@ impl Scoreboard {
             .get_mut(team_name)
             .ok_or_else(|| ScoreboardError::UnknownTeam(team_name.to_owned()))?;
         team.set_color_raw(color);
-        let snapshot = team.clone();
-        listener.on_team_changed(&snapshot);
+        listener.on_team_changed(team);
         Ok(())
     }
 
@@ -807,15 +804,15 @@ impl Scoreboard {
     /// `Scoreboard.packObjectives()`.
     pub fn pack_objectives(&self) -> Vec<PackedObjective> {
         self.objectives_by_name
-            .values()
-            .map(Objective::pack)
+            .stream()
+            .map(|(_, objective)| objective.pack())
             .collect()
     }
 
     /// `Scoreboard.packPlayerScores()`.
     pub fn pack_player_scores(&self) -> Vec<PackedScore> {
         let mut out = Vec::new();
-        for (owner, scores) in &self.player_scores {
+        for (owner, scores) in self.player_scores.stream() {
             for (objective, score) in scores.raw_scores() {
                 out.push(PackedScore {
                     owner: owner.clone(),
@@ -834,7 +831,10 @@ impl Scoreboard {
 
     /// `Scoreboard.packPlayerTeams()`.
     pub fn pack_player_teams(&self) -> Vec<PackedPlayerTeam> {
-        self.teams_by_name.values().map(PlayerTeam::pack).collect()
+        self.teams_by_name
+            .stream()
+            .map(|(_, team)| team.pack())
+            .collect()
     }
 
     /// `Scoreboard.loadObjective(Objective.Packed)`.
@@ -862,7 +862,7 @@ impl Scoreboard {
         if !self.objectives_by_name.contains_key(&packed.objective) {
             return;
         }
-        let player_scores = self.player_scores.entry(packed.owner.clone()).or_default();
+        let player_scores = self.player_scores.get_or_default(&packed.owner);
         player_scores.set_score(packed.objective.clone(), Score::from_packed(&packed.score));
     }
 
@@ -872,7 +872,15 @@ impl Scoreboard {
         packed: &PackedPlayerTeam,
         listener: &mut dyn ScoreboardListener,
     ) -> Result<(), ScoreboardError> {
-        self.add_player_team(packed.name.clone(), listener)?;
+        // Paper's addPlayerTeam returns the existing instance without a
+        // second onTeamAdded. Keep members and any omitted display name.
+        match self.add_player_team(packed.name.clone(), listener) {
+            Ok(_) => {}
+            Err(ScoreboardError::DuplicateTeam(name)) => {
+                eprintln!("Requested creation of existing team '{name}'");
+            }
+            Err(error) => return Err(error),
+        }
         if let Some(display_name) = &packed.display_name {
             self.set_team_display_name(&packed.name, display_name.clone(), listener)?;
         }

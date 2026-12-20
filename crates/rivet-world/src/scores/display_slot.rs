@@ -112,6 +112,14 @@ impl DisplaySlot {
         }
     }
 
+    /// `DisplaySlot.BY_ID` uses `ByIdMap.OutOfBoundsStrategy.ZERO` on the wire.
+    pub const fn by_id_or_zero(id: i32) -> Self {
+        match Self::from_id(id) {
+            Some(slot) => slot,
+            None => Self::List,
+        }
+    }
+
     /// Look up by serialized name.
     pub fn from_name(name: &str) -> Option<DisplaySlot> {
         match name {

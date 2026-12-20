@@ -1,6 +1,12 @@
 //! Port of `net.minecraft.world.scores.criteria.ObjectiveCriteria` (Paper 26.2).
 
 use crate::scores::TeamColor;
+use rivet_registry::Identifier;
+use rivet_registry::generated::blocks::BLOCK_BY_NAME;
+use rivet_registry::generated::registries::{
+    CUSTOM_STAT_BY_NAME, ENTITY_TYPE_BY_NAME, ITEM_BY_NAME,
+};
+use rivet_registry::identifier::DEFAULT_NAMESPACE;
 use rivet_serialization::codec::{self, Codec};
 use rivet_serialization::data_result::DataResult;
 use rivet_serialization::dynamic_ops::DynamicOps;
@@ -197,10 +203,7 @@ impl ObjectiveCriteria {
 
     /// `ObjectiveCriteria.byName(String)`.
     ///
-    /// Resolves all 43 built-in custom criteria. For colon-separated stat names
-    /// (`<stat_type>:<stat_key>`), validates that both halves are non-empty
-    /// dot-separated identifiers (matching vanilla's `Identifier.bySeparator(..., '.')`
-    /// syntax) and returns a writable `RenderType::Integer` criteria.
+    /// Resolves the 43 built-in criteria and stats registered for a given type.
     pub fn by_name(name: &str) -> Option<ObjectiveCriteria> {
         match name {
             "dummy" => return Some(Self::dummy()),
@@ -224,16 +227,29 @@ impl ObjectiveCriteria {
             return TeamColor::from_name(color_name).map(Self::killed_by_team);
         }
 
-        // Stat criteria format: `<stat_type>:<stat_key>`, where each side uses
-        // `.` as namespace/path separator (e.g. `minecraft.custom:minecraft.deaths`).
-        if let Some((stat_type, stat_key)) = name.split_once(':')
-            && is_valid_dot_separated_id(stat_type)
-            && is_valid_dot_separated_id(stat_key)
-        {
-            return Some(Self::stat(name));
+        let (stat_type, key) = name.split_once(':')?;
+        let stat_type = Identifier::by_separator_result(stat_type, '.').ok()?;
+        // Stats.makeRegistryStatType binds each type to its own value registry.
+        // Registry.getOptional must also reject missing keys in defaulted registries.
+        if stat_type.namespace() != DEFAULT_NAMESPACE {
+            return None;
         }
+        let registry = match stat_type.path() {
+            "mined" => &BLOCK_BY_NAME,
+            "crafted" | "used" | "broken" | "picked_up" | "dropped" => &ITEM_BY_NAME,
+            "killed" | "killed_by" => &ENTITY_TYPE_BY_NAME,
+            "custom" => &CUSTOM_STAT_BY_NAME,
+            _ => return None,
+        };
+        let key = Identifier::by_separator_result(key, '.').ok()?;
+        registry.get(key.to_string().as_str())?;
 
-        None
+        // Stat.buildName expands both default namespaces on re-encoding.
+        Some(Self::stat(format!(
+            "{}:{}",
+            stat_type.to_language_key(),
+            key.to_language_key()
+        )))
     }
 
     /// `ObjectiveCriteria.CODEC`.
@@ -252,28 +268,5 @@ impl ObjectiveCriteria {
 impl rivet_serialization::codec::JavaEquals for ObjectiveCriteria {
     fn java_equals(&self, other: &Self) -> bool {
         self == other
-    }
-}
-
-fn is_valid_dot_separated_id(part: &str) -> bool {
-    if part.is_empty() {
-        return false;
-    }
-    match part.split_once('.') {
-        Some((ns, path)) => {
-            !ns.is_empty()
-                && !path.is_empty()
-                && ns.bytes().all(|b| {
-                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-')
-                })
-                && path.bytes().all(|b| {
-                    b.is_ascii_lowercase()
-                        || b.is_ascii_digit()
-                        || matches!(b, b'_' | b'-' | b'/' | b'.')
-                })
-        }
-        None => part.bytes().all(|b| {
-            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'/')
-        }),
     }
 }

@@ -2,6 +2,7 @@
 
 use crate::scores::{TeamColor, show_text_hover, wrap_in_square_brackets};
 use indexmap::IndexSet;
+use rivet_registry::core::JavaStringSet;
 use rivet_serialization::codec::{self, Codec};
 use rivet_serialization::data_result::DataResult;
 use rivet_serialization::dynamic_ops::DynamicOps;
@@ -161,12 +162,13 @@ impl rivet_serialization::codec::JavaEquals for CollisionRule {
 
 /// Port of `net.minecraft.world.scores.PlayerTeam`.
 ///
-/// Uses `IndexSet<String>` for `players` so observable iteration order is
-/// deterministic across runs and matches insertion order.
+/// The Rust membership view retains insertion order. Paper's saved data and
+/// create-team packets copy the live JDK HashSet, including its resize history.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayerTeam {
     name: String,
     players: IndexSet<String>,
+    player_order: JavaStringSet,
     display_name: Component,
     player_prefix: Component,
     player_suffix: Component,
@@ -190,6 +192,7 @@ impl PlayerTeam {
         Self {
             name,
             players: IndexSet::new(),
+            player_order: JavaStringSet::default(),
             display_name,
             player_prefix: Component::empty(),
             player_suffix: Component::empty(),
@@ -216,7 +219,7 @@ impl PlayerTeam {
             name_tag_visibility: self.name_tag_visibility,
             death_message_visibility: self.death_message_visibility,
             collision_rule: self.collision_rule,
-            players: self.players.iter().cloned().collect(),
+            players: self.ordered_players().cloned().collect(),
         }
     }
 
@@ -243,6 +246,10 @@ impl PlayerTeam {
     #[inline]
     pub fn players(&self) -> &IndexSet<String> {
         &self.players
+    }
+
+    pub(super) fn ordered_players(&self) -> impl Iterator<Item = &String> {
+        self.player_order.iter()
     }
 
     #[inline]
@@ -358,10 +365,12 @@ impl PlayerTeam {
     }
 
     pub(crate) fn add_player_raw(&mut self, player: String) -> bool {
+        self.player_order.insert(player.clone());
         self.players.insert(player)
     }
 
     pub(crate) fn remove_player_raw(&mut self, player: &str) -> bool {
+        self.player_order.remove(player);
         self.players.shift_remove(player)
     }
 }
