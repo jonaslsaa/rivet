@@ -384,7 +384,7 @@ oracle_prereq_check() {
   # not match the committed contract.
   CLIENT_BIN=""
   shared_repo_dir="$(shared_repo_dir_for)"
-  canonical_client="$shared_repo_dir/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
+  canonical_client="$shared_repo_dir/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c"
   if [ -n "${RIVET_CLIENT_BIN:-}" ]; then
     if [ -f "$RIVET_CLIENT_BIN" ]; then
       CLIENT_BIN="$RIVET_CLIENT_BIN"

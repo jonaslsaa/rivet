@@ -77,7 +77,7 @@ printf '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n' > "$SANDBOX/tools/pap
 # dummy file at that exact path so the pre-check reports all prerequisites
 # present.
 mkdir -p "$SANDBOX/tools/rivet-oracle/work/bin"
-: > "$SANDBOX/tools/rivet-oracle/work/bin/rivet-client-26.2-f96e8c45"
+: > "$SANDBOX/tools/rivet-oracle/work/bin/rivet-client-26.2-c319d59c"
 
 # gate.sh now also runs the scenario runner's Paper rows (join/move
 # Paper-vs-Rivet differentials) whenever the paperclip jar and the client binary
