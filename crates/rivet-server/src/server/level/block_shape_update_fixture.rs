@@ -68,19 +68,21 @@ impl WorldGenLevel for Storage {
 
 #[test]
 fn tree_and_water_shape_updates_match_live_paper() {
-    check_fixture(include_str!(
-        "../../../../../tools/rivet-oracle/fixtures/block-shape-behavior.jsonl"
-    ));
+    let fixture =
+        include_str!("../../../../../tools/rivet-oracle/fixtures/block-shape-behavior.jsonl");
+    check_fixture(fixture, 1_779, 1_392);
 }
 
 #[test]
 fn structure_fences_torches_gates_and_rails_match_live_paper() {
-    check_fixture(include_str!(
-        "../../../../../tools/rivet-oracle/fixtures/structure-block-shape.jsonl"
-    ));
+    let fixture =
+        include_str!("../../../../../tools/rivet-oracle/fixtures/structure-block-shape.jsonl");
+    check_fixture(fixture, 336, 72);
 }
 
-fn check_fixture(fixture: &str) {
+fn check_fixture(fixture: &str, expected_cases: usize, expected_survival_cases: usize) {
+    let mut cases = 0;
+    let mut survival_cases = 0;
     for line in fixture.lines() {
         let row: serde_json::Value = serde_json::from_str(line).unwrap();
         let state = |field: &str| {
@@ -107,6 +109,7 @@ fn check_fixture(fixture: &str) {
                 "survival {}",
                 row["name"]
             );
+            survival_cases += 1;
         }
         let mut random = AlgorithmRandomSource::Xoroshiro(XoroshiroRandomSource::new(42));
         let result = update_shape(
@@ -130,5 +133,8 @@ fn check_fixture(fixture: &str) {
             "RNG {}",
             row["name"]
         );
+        cases += 1;
     }
+    assert_eq!(cases, expected_cases, "BlockShapeBehaviorProbe cases");
+    assert_eq!(survival_cases, expected_survival_cases, "can_survive cases");
 }
