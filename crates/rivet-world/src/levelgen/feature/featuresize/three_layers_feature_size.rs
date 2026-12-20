@@ -19,15 +19,14 @@ use rivet_serialization::record_builder;
 use std::any::Any;
 use std::sync::Arc;
 
-/// `Codec.intRange(...).optionalFieldOf(name, default)` — the lenient
-/// optional-with-default field (absent → default on decode; omitted on encode
-/// when equal to the default).
+/// `Codec.intRange(...).optionalFieldOf(name, default)` — only an absent
+/// field takes the default. Present values must decode within the range.
 fn defaulted_field<Ops: DynamicOps + 'static>(
     name: &str,
     range: (i32, i32),
     default: i32,
 ) -> Arc<dyn MapCodec<i32, Ops>> {
-    codec::lenient_optional_field_of(name, codec::int_range::<Ops>(range.0, range.1), default)
+    codec::optional_field_of(name, codec::int_range::<Ops>(range.0, range.1), default)
 }
 
 /// `net.minecraft.world.level.levelgen.feature.featuresize.ThreeLayersFeatureSize`.

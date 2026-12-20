@@ -252,8 +252,8 @@ mod tests {
 
     #[test]
     fn two_layers_defaults_decode() {
-        // All five fields are optional with defaults (limit=1, lower_size=0,
-        // upper_size=1); min_clipped_height is the non-lenient optional.
+        // The three defaulted fields can be omitted. Absent min_clipped_height
+        // maps to an empty OptionalInt.
         let codec = feature_size_codec::<JsonOps>();
         let decoded = codec
             .parse(
@@ -424,33 +424,21 @@ mod tests {
     }
 
     #[test]
-    fn defaulted_fields_fall_back_on_out_of_range_present_values() {
-        // The five defaulted fields are `optionalFieldOf(name, default)` =
-        // lenient optional with default: a present-but-invalid value silently
-        // falls back to the default (DFU's `optionalField(name, codec, true)`).
+    fn defaulted_fields_reject_malformed_present_values() {
+        // Paper 26.2 FeatureSize.CODEC declines each at decode. The default
+        // overload of optionalFieldOf is strict, just like min_clipped_height.
         let codec = feature_size_codec::<JsonOps>();
-        // two_layers limit is [0, 81]; 82 is out of range → decodes to default 1.
-        let decoded = codec
-            .parse(
-                &JsonOps::INSTANCE,
-                &json!({"type": "minecraft:two_layers_feature_size", "limit": 82}),
-            )
-            .result()
-            .expect("lenient optional swallows the out-of-range value")
-            .clone();
-        let two = downcast_erased::<two_layers_feature_size::TwoLayersFeatureSize>(&decoded);
-        assert_eq!(two.limit, 1);
-        // three_layers upper_size is [0, 16]; -1 is out of range → default 1.
-        let decoded = codec
-            .parse(
-                &JsonOps::INSTANCE,
-                &json!({"type": "minecraft:three_layers_feature_size", "upper_size": -1}),
-            )
-            .result()
-            .expect("lenient optional swallows the out-of-range value")
-            .clone();
-        let three = downcast_erased::<three_layers_feature_size::ThreeLayersFeatureSize>(&decoded);
-        assert_eq!(three.upper_size, 1);
+        for input in [
+            json!({"type": "minecraft:two_layers_feature_size", "limit": 82}),
+            json!({"type": "minecraft:three_layers_feature_size", "upper_size": -1}),
+            json!({"type": "minecraft:two_layers_feature_size", "limit": []}),
+            json!({"type": "minecraft:three_layers_feature_size", "upper_limit": true}),
+        ] {
+            assert!(
+                codec.parse(&JsonOps::INSTANCE, &input).is_error(),
+                "{input}"
+            );
+        }
     }
 
     #[test]
