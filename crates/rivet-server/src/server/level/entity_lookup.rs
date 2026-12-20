@@ -3,9 +3,10 @@
 //! World callbacks are REQUIRED authorities, not invented tracker/AI success.
 use super::entity_id_allocator::EntityIdOccupancy;
 use super::full_chunk_status::FullChunkStatus;
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_registry::core::{BlockPos, ChunkPos};
-use rivet_util::mth::Uuid;
-use rivet_world::entity::loaded_entity::NativeLoadedEntity;
+use rivet_registry::world::phys::AABB;
+use rivet_util::mth::{Uuid, floor_d};
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
@@ -197,6 +198,45 @@ impl EntityLookup {
     pub fn all(&self) -> impl Iterator<Item = &NativeLoadedEntity> {
         self.accessible.iter().filter_map(|id| self.get_raw(*id))
     }
+    /// Moonrise EntityLookup.getEntities and ChunkEntitySlices.EntityCollection.
+    /// The region, chunk and section traversal order is observable when more
+    /// than one entity is added to the result in the same tick.
+    pub fn get_entities(&self, except: Option<i32>, bounds: &AABB) -> Vec<&NativeLoadedEntity> {
+        const REGION_SHIFT: i32 = 5;
+        const REGION_MASK: i32 = (1 << REGION_SHIFT) - 1;
+        let min_x = floor_d(bounds.min_x).wrapping_sub(2) >> 4;
+        let max_x = floor_d(bounds.max_x).wrapping_add(2) >> 4;
+        let min_z = floor_d(bounds.min_z).wrapping_sub(2) >> 4;
+        let max_z = floor_d(bounds.max_z).wrapping_add(2) >> 4;
+        let min_y = (floor_d(bounds.min_y - 2.0) >> 4).clamp(self.min_section, self.max_section);
+        let max_y = (floor_d(bounds.max_y + 2.0) >> 4).clamp(self.min_section, self.max_section);
+        let mut result = Vec::new();
+        for rz in min_z >> REGION_SHIFT..=max_z >> REGION_SHIFT {
+            let z0 = rz << REGION_SHIFT;
+            for rx in min_x >> REGION_SHIFT..=max_x >> REGION_SHIFT {
+                let x0 = rx << REGION_SHIFT;
+                for z in min_z.max(z0)..=max_z.min(z0 | REGION_MASK) {
+                    for x in min_x.max(x0)..=max_x.min(x0 | REGION_MASK) {
+                        let Some(chunk) = self.chunks.get(&ChunkPos::new(x, z)) else {
+                            continue;
+                        };
+                        if !chunk.status.is_or_after(FullChunkStatus::Full) {
+                            continue;
+                        }
+                        for y in min_y..=max_y {
+                            for &id in &chunk.sections[(y - self.min_section) as usize] {
+                                let entity = &self.by_id[&id].entity;
+                                if Some(id) != except && entity.bounding_box().intersects(bounds) {
+                                    result.push(entity);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        result
+    }
     pub fn all_mapped(&self) -> impl Iterator<Item = &NativeLoadedEntity> {
         self.by_id.values().map(|record| &record.entity)
     }
@@ -317,7 +357,7 @@ impl EntityLookup {
     ) -> Result<Admission, EntityLookupError> {
         self.add_entity_with_initial_status(entity, from_disk, None, lifecycle)
     }
-    fn add_entity_with_initial_status(
+    pub(super) fn add_entity_with_initial_status(
         &mut self,
         entity: NativeLoadedEntity,
         from_disk: bool,
@@ -383,6 +423,63 @@ impl EntityLookup {
         )?;
         Ok(Admission::Added(id))
     }
+    /// The caller must run `on_move` after changing the entity's position
+    /// and before any subsequent world interaction.
+    pub(super) fn ticking_entity_mut(&mut self, id: i32) -> Option<&mut NativeLoadedEntity> {
+        self.by_id.get_mut(&id)
+            .filter(|record| record.visibility.is_ticking() && !record.updating)
+            .map(|record| &mut record.entity)
+    }
+
+    pub(super) fn falling_block_mut(&mut self, id: i32)
+        -> Option<&mut crate::world::entity::item::falling_block_entity::FallingBlockEntity>
+    {
+        match self.by_id.get_mut(&id)? {
+            Record { entity: NativeLoadedEntity::FallingBlock(value), updating: false, .. } => Some(value),
+            _ => None,
+        }
+    }
+
+    /// Moonrise EntityCallback.onMove / moveEntity. Even a Y-only section
+    /// change removes and reappends the ID in ChunkEntitySlices.
+    pub(super) fn on_move(
+        &mut self,
+        id: i32,
+        initial_status: Option<FullChunkStatus>,
+        lifecycle: &mut dyn EntityLifecycle,
+    ) -> Result<(), EntityLookupError> {
+        let old = &self.by_id[&id];
+        let at = old.entity.position();
+        let pos = BlockPos::containing(at.x, at.y, at.z);
+        let chunk = ChunkPos::containing(&pos);
+        let section = (pos.get_y() >> 4).clamp(self.min_section, self.max_section);
+        if old.chunk == chunk && old.section_y == section {
+            return Ok(());
+        }
+        let previous = self.chunks.get_mut(&old.chunk).expect("registered entity chunk");
+        remove_id(&mut previous.ids, id);
+        remove_id(&mut previous.sections[(old.section_y - self.min_section) as usize], id);
+        if let Some(status) = initial_status {
+            self.ensure_entity_chunk(chunk, status);
+        }
+        let index = (section - self.min_section) as usize;
+        let next = self.ensure_chunk(chunk);
+        next.ids.push(id);
+        next.sections[index].push(id);
+        let visibility = chunk_visibility(next.status);
+        let record = self.by_id.get_mut(&id).expect("registered entity");
+        let old_visibility = record.visibility;
+        record.chunk = chunk;
+        record.section_y = section;
+        record.visibility = visibility;
+        transition(record, old_visibility, visibility, false, false,
+            &mut self.accessible, &mut self.tracked, lifecycle)?;
+        if visibility.is_accessible() {
+            lifecycle.on_event(EntityLifecycleEvent::SectionChange, &record.entity)?;
+        }
+        Ok(())
+    }
+
     pub fn set_chunk_status(
         &mut self,
         pos: ChunkPos,

@@ -3,6 +3,7 @@
 //! LegacyRandomSource. No reseeding surface is exposed after construction.
 use super::entity_id_allocator::EntityIdSequence;
 use super::structure_placement_adapter::StructureEntityCreation;
+use crate::world::entity::item::falling_block_entity::FallingBlockEntity;
 use rivet_util::{
     mth::{Uuid, create_insecure_uuid},
     random::{LegacyRandomSource, random_support},
@@ -68,6 +69,16 @@ impl StructureEntityCreation for StructureMinecartFactory {
         Ok(())
     }
 
+    fn create_falling_block(&self) -> Result<Option<FallingBlockEntity>, StructureError> {
+        if !feature_flags::vanilla_set().is_subset_of(&self.enabled_features) {
+            return Ok(None);
+        }
+        self.runtime
+            .create_falling_block(self.world_uuid, |id| (self.is_in_use)(id))
+            .map(Some)
+            .map_err(|error| StructureError::PlacementUnavailable(error.to_string()))
+    }
+
     fn create_chest_minecart(&self) -> Result<Option<NativeChestMinecart>, StructureError> {
         // EntityTypes.CHEST_MINECART uses Builder's VANILLA_SET default and
         // MISC is allowed in peaceful. The feature gate precedes construction.
@@ -92,6 +103,15 @@ impl StructureEntityCreation for StructureMinecartFactory {
 }
 
 impl EntityConstructionRuntime {
+    pub fn create_falling_block(
+        &self,
+        world_uuid: Uuid,
+        is_in_use: impl FnMut(i32) -> bool,
+    ) -> Result<FallingBlockEntity, EntityConstructionError> {
+        let (uuid, id) = self.allocate(is_in_use)?;
+        Ok(FallingBlockEntity::new(self.clone(), id, uuid, world_uuid))
+    }
+
     /// Continue actual Entity.SHARED_RANDOM construction after UUID and ID
     /// initialization. LivingEntity and subtype constructor draws belong here,
     /// never to the population or WorldGenRegion random sources.

@@ -17,4 +17,5 @@
 //! is #96.
 
 pub mod server;
+pub mod spottedleaf;
 pub mod world;

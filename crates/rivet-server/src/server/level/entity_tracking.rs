@@ -3,6 +3,7 @@
 //! actual players, visibility policy, transport and events remain required
 //! world authorities, not default-success callbacks. This does not tick AI.
 use super::entity_lookup::{EntityLifecycle, EntityLifecycleEvent, EntityLookupError};
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use bytes::BytesMut;
 use rivet_protocol::{
     codec::StreamEncoder,
@@ -14,10 +15,7 @@ use rivet_protocol::{
 };
 use rivet_registry::{RegistryAccess, world::phys::Vec3};
 use rivet_util::mth::Uuid;
-use rivet_world::entity::{
-    loaded_entity::NativeLoadedEntity,
-    tracking::{EntityTrackingSnapshot, MetadataItem, MetadataValue},
-};
+use rivet_world::entity::tracking::{EntityTrackingSnapshot, MetadataItem, MetadataValue};
 use std::collections::{HashMap, HashSet};
 
 #[cfg(test)]
@@ -156,7 +154,10 @@ impl ServerEntityTracker {
             x_rot: self.last_rotation[1],
             y_rot: self.last_rotation[0],
             y_head_rot: self.last_head,
-            data: 0,
+            data: match entity {
+                NativeLoadedEntity::FallingBlock(value) => i32::from(value.block_state.id().0),
+                _ => 0,
+            },
         };
         let mut buf = RegistryFriendlyByteBuf::new(BytesMut::new(), access.clone());
         add_entity_codec()
@@ -195,7 +196,7 @@ impl ServerEntityTracker {
             self.teleport_delay = 9999;
         }
         let dirty = self.initial_dirty || snapshot.metadata != self.metadata;
-        if self.force_resync || self.tick_count % 3 == 0 || dirty {
+        if self.force_resync || self.tick_count % snapshot.update_interval == 0 || dirty {
             let rotation = [
                 pack_degrees(snapshot.rotation[0]),
                 pack_degrees(snapshot.rotation[1]),
@@ -399,6 +400,30 @@ impl EntityTrackingRuntime {
         }
         Ok(())
     }
+    /// ChunkMap.sendToTrackingPlayers for the landing block update. It must
+    /// reach current observers before the entity removal unpairs them.
+    pub(super) fn send_block_update(
+        &self,
+        entity: &NativeLoadedEntity,
+        pos: rivet_registry::core::BlockPos,
+        state: rivet_registry::block_state::BlockState,
+        authority: &mut dyn TrackingAuthority,
+    ) -> Result<()> {
+        use rivet_protocol::protocol::game::clientbound_block_updates::ClientboundBlockUpdatePacket;
+        let Some(tracked) = self.tracked.get(&entity.entity_id()) else { return Ok(()) };
+        let players = ordered_observers(authority, entity, &tracked.seen_by)?;
+        if !players.is_empty() {
+            let mut buf = RegistryFriendlyByteBuf::new(BytesMut::new(), self.access.clone());
+            ClientboundBlockUpdatePacket::stream_codec().encode(&mut buf,
+                &ClientboundBlockUpdatePacket { pos, state }).map_err(|e| unavailable(e.to_string()))?;
+            let packet = TrackingPacket { name: "block_update", body: buf.inner_mut().as_slice().to_vec() };
+            for player in players {
+                authority.send(player, &packet)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn tick_entity(
         &mut self,
         entity: &NativeLoadedEntity,
@@ -465,7 +490,8 @@ impl EntityLifecycle for TrackingLifecycle<'_> {
                 }
             }
             EntityLifecycleEvent::TickingEnd => {
-                remove_id(&mut self.runtime.ticking, id);
+                // ServerLevel.entityTickList iterates in insertion order.
+                self.runtime.ticking.retain(|&other| other != id);
             }
             EntityLifecycleEvent::TrackingStart => {
                 if entity.tracking_snapshot().living && !self.runtime.navigating_mobs.contains(&id)
@@ -603,6 +629,10 @@ fn metadata_packet(id: i32, values: &[MetadataItem]) -> TrackingPacket {
             MetadataValue::Boolean(v) => {
                 buf.write_var_int(8);
                 buf.write_boolean(v);
+            }
+            MetadataValue::BlockPosition(v) => {
+                buf.write_var_int(10);
+                buf.write_long(v.as_long());
             }
             MetadataValue::Registry { serializer, id } => {
                 buf.write_var_int(serializer);

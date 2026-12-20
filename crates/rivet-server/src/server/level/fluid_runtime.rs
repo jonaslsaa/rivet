@@ -1,7 +1,8 @@
 //! Scheduled fluid bodies over the live world's canonical storage and queues.
 //! Required event/drop effects are provided by the actual world services, not
 //! implicit accepted events. This adapter never owns chunks or another RNG.
-use super::{ServerLevel, server_level::LiveBlockMutationServices};
+use super::{ServerLevel, server_level::{LiveBlockMutationServices, LiveEntityError}, entity_tracking::TrackingAuthority, native_world_services::{NativeWorldServices, NativeWorldEffects}};
+use crate::world::level::block::falling_block;
 use rivet_registry::{
     block_state::BlockState,
     core::{BlockPos, ChunkPos, Direction},
@@ -22,8 +23,10 @@ use rivet_world::{
 
 /// `ServerLevel.tickBlock` outcome: the dispatched body's own refusal, or a
 /// scheduled block whose `BlockState.tick` body has no Rust port yet.
-#[derive(Debug, Clone, thiserror::Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum BlockTickError {
+    #[error(transparent)]
+    Entity(#[from] LiveEntityError),
     #[error(transparent)]
     Body(#[from] FluidError),
     #[error("no Rust scheduled-tick body for {block} (BlockState.tick) at {pos:?}")]
@@ -375,7 +378,8 @@ impl ServerLevel {
         &mut self,
         pos: BlockPos,
         scheduled: Block,
-        services: &mut impl FluidRuntimeServices,
+        services: &mut NativeWorldServices<impl NativeWorldEffects>,
+        tracking: &mut dyn TrackingAuthority,
     ) -> Result<(), BlockTickError> {
         let state = LiveFluidWorld::new(self, services)?.block(pos)?;
         if Block::new(state.block()) != scheduled {
@@ -386,6 +390,9 @@ impl ServerLevel {
                 Ok(self.tick_liquid_block_live(pos, state, services)?)
             }
             "minecraft:bubble_column" => Ok(self.tick_bubble_column_live(pos, state, services)?),
+            _ if falling_block::inherits_falling_tick(state) => {
+                Ok(falling_block::tick(state, self, pos, services, tracking)?)
+            }
             name => Err(BlockTickError::NoRustBody {
                 block: name.to_owned(),
                 pos,
@@ -399,10 +406,11 @@ impl ServerLevel {
         &mut self,
         max: i32,
         check: impl FnMut(ChunkPos) -> bool,
-        services: &mut impl FluidRuntimeServices,
+        services: &mut NativeWorldServices<impl NativeWorldEffects>,
+        tracking: &mut dyn TrackingAuthority,
     ) -> Result<(), BlockTickError> {
         self.run_block_ticks_with_world(max, check, |level, pos, block| {
-            level.tick_block_live(pos, block, services)
+            level.tick_block_live(pos, block, services, tracking)
         })
     }
 

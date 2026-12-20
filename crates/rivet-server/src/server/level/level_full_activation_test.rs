@@ -16,12 +16,12 @@ use crate::server::level::{
     server_level::{MissingChunkPolicy, ServerLevelConfig},
     world_runtime_settings::WorldRuntimeSettings,
 };
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_nbt::tag_parser::parse_compound_fully;
 use rivet_registry::core::BlockPos;
 use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::{
-    block::Block, block_entity::NativeBlockEntity, chunk::status::ChunkStatus,
-    entity::loaded_entity::NativeLoadedEntity, flag::feature_flags,
+    block::Block, block_entity::NativeBlockEntity, chunk::status::ChunkStatus, flag::feature_flags,
 };
 
 fn source_lifecycle(name: &str) -> serde_json::Value {

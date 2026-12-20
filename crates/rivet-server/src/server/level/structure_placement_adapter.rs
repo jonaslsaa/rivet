@@ -46,6 +46,16 @@ pub trait StructureEntityCreation: Send + Sync {
     }
     fn require_creation_authority(&self) -> Result<(), StructureError>;
     fn create_chest_minecart(&self) -> Result<Option<NativeChestMinecart>, StructureError>;
+    fn create_falling_block(
+        &self,
+    ) -> Result<
+        Option<crate::world::entity::item::falling_block_entity::FallingBlockEntity>,
+        StructureError,
+    > {
+        Err(StructureError::PlacementUnavailable(
+            "no native falling block constructor".into(),
+        ))
+    }
 }
 
 pub struct StructurePlacementRuntime {

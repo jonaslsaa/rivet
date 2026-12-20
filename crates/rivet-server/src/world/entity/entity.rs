@@ -14,6 +14,10 @@ use rivet_registry::world::phys::Vec3;
 use rivet_util::mth::{self, Uuid};
 use rivet_util::random::SingleThreadedRandomSource;
 
+#[path = "entity_movement.rs"]
+mod movement;
+pub(crate) use movement::block_speed_factor;
+
 /// Paper `Entity.FLAG_ONFIRE`.
 pub const FLAG_ONFIRE: i32 = 0;
 /// Paper `Entity.FLAG_SHIFT_KEY_DOWN`.
@@ -180,8 +184,10 @@ impl<'a> HeadBodyRot<'a> {
     }
 }
 
-/// Port of `net.minecraft.world.entity.Entity` lifecycle state.
-pub struct Entity {
+/// Port of `net.minecraft.world.entity.Entity` lifecycle state. The native
+/// server supplies its shared constructor/random handle. Detached lifecycle
+/// callers supply their own seeded random source.
+pub struct Entity<R = SingleThreadedRandomSource> {
     pub id: i32,
     pub uuid: Uuid,
     pub entity_type: EntityTypeMeta,
@@ -235,10 +241,10 @@ pub struct Entity {
     /// dispatch the `LivingEntity#getDimensions(Pose)` override.
     pub is_living: bool,
     pub persist: bool,
-    pub random: SingleThreadedRandomSource,
+    pub random: R,
 }
 
-impl std::fmt::Debug for Entity {
+impl<R> std::fmt::Debug for Entity<R> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Entity")
             .field("id", &self.id)
@@ -258,6 +264,17 @@ impl Entity {
     pub fn new(id: i32, entity_type: EntityTypeMeta, random_seed: i64) -> Self {
         let mut random = SingleThreadedRandomSource::new(random_seed);
         let uuid = mth::create_insecure_uuid(&mut random);
+        Self::from_identity(id, uuid, entity_type, random)
+    }
+}
+
+impl<R> Entity<R> {
+    pub(crate) fn from_identity(
+        id: i32,
+        uuid: Uuid,
+        entity_type: EntityTypeMeta,
+        random: R,
+    ) -> Self {
         let dimensions = entity_type.dimensions.clone();
         let eye_height = dimensions.eye_height;
         let bounding_box = dimensions.make_bounding_box(Vec3::new(0.0, 0.0, 0.0));
@@ -669,7 +686,9 @@ impl Entity {
         }
         self.last_known_position = Some(self.pos);
     }
+}
 
+impl Entity {
     // -------------------------------------------------------------------------
     // Core tick & baseTick (explicit parent methods called by subclasses)
     // -------------------------------------------------------------------------

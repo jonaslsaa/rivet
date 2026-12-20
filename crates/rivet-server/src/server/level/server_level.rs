@@ -63,6 +63,9 @@ pub use neighbor_updates::{
 };
 #[path = "level_entity_runtime.rs"]
 mod entity_runtime;
+#[path = "level_entity_tick.rs"]
+mod entity_tick;
+pub use entity_tick::LiveEntityError;
 #[path = "level_full_activation.rs"]
 mod full_activation;
 pub use block_entity_backend::BlockEntityWorldServices;
@@ -265,6 +268,7 @@ pub struct ServerLevel {
     /// Native entity values share ID occupancy with session-owned players.
     /// The session owner binds this once; no per-world ID sequence is created.
     entity_lookup: Option<super::entity_lookup::EntityLookup>,
+    entity_construction: Option<super::entity_construction::EntityConstructionRuntime>,
     entity_tracking: Option<super::entity_tracking::EntityTrackingRuntime>,
     block_ticks: rivet_world::ticks::LevelTicks<rivet_world::block::Block>,
     fluid_ticks: rivet_world::ticks::LevelTicks<rivet_registry::fluid_id::FluidId>,
@@ -413,6 +417,7 @@ impl ServerLevel {
             region_source: None,
             generated_chunk_owner: None,
             entity_lookup: None,
+            entity_construction: None,
             entity_tracking: None,
             block_ticks: rivet_world::ticks::LevelTicks::new(),
             fluid_ticks: rivet_world::ticks::LevelTicks::new(),
@@ -733,6 +738,16 @@ impl ServerLevel {
 
     pub fn generated_chunk_owner(&self) -> Option<&GeneratedChunkOwner> {
         self.generated_chunk_owner.as_ref()
+    }
+
+    /// All dimensions share the server's ID sequence and Entity.SHARED_RANDOM.
+    pub fn bind_entity_runtime(
+        &mut self,
+        ids: &super::entity_id_allocator::EntityIdAllocator,
+        construction: super::entity_construction::EntityConstructionRuntime,
+    ) {
+        self.bind_entity_occupancy(ids.occupancy());
+        self.entity_construction = Some(construction);
     }
 
     pub(crate) fn bind_entity_occupancy(

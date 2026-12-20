@@ -17,9 +17,10 @@ use crate::server::level::{
     entity_tracking::{EntityTrackingConfig, EntityTrackingRuntime, TrackingAuthority},
     level_chunk::LevelChunk,
 };
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_registry::{Identifier, RegistryAccess, core::ChunkPos};
 use rivet_util::mth::Uuid;
-use rivet_world::{entity::loaded_entity::NativeLoadedEntity, levelgen::structure::StructureError};
+use rivet_world::levelgen::structure::StructureError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum LevelEntityError {

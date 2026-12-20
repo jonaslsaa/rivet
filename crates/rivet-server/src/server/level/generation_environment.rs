@@ -43,6 +43,7 @@ pub struct GenerationEnvironment {
     spawn_mobs: bool,
     advance_time: bool,
     water_source_conversion: bool,
+    entity_drops: bool,
     lava_source_conversion: bool,
     border: WorldBorder,
 }
@@ -98,6 +99,7 @@ impl GenerationEnvironment {
             spawn_mobs: boolean_rule(&rules, "spawn_mobs"),
             advance_time: boolean_rule(&rules, "advance_time"),
             water_source_conversion: boolean_rule(&rules, "water_source_conversion"),
+            entity_drops: boolean_rule(&rules, "entity_drops"),
             lava_source_conversion: boolean_rule(&rules, "lava_source_conversion"),
             border,
         })
@@ -123,6 +125,9 @@ impl GenerationEnvironment {
     }
     pub fn water_source_conversion(&self) -> bool {
         self.water_source_conversion
+    }
+    pub fn entity_drops(&self) -> bool {
+        self.entity_drops
     }
     pub fn lava_source_conversion(&self) -> bool {
         self.lava_source_conversion

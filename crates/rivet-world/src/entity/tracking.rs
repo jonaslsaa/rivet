@@ -8,6 +8,7 @@ pub enum MetadataValue {
     Int(i32),
     Float(f32),
     Boolean(bool),
+    BlockPosition(rivet_registry::core::BlockPos),
     /// A real, bound farm registry holder's ID and serializer.
     Registry {
         serializer: i32,
@@ -39,6 +40,7 @@ pub struct EntityTrackingSnapshot {
     pub metadata: Vec<MetadataItem>,
     pub experimental_minecart: bool,
     pub living: bool,
+    pub update_interval: i32,
 }
 #[derive(Debug, Default)]
 pub struct NativeLifecycleState {

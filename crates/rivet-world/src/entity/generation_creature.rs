@@ -643,6 +643,7 @@ impl NativeGenerationCreature {
             metadata,
             experimental_minecart: false,
             living: true,
+            update_interval: 3,
         }
     }
     pub fn entity(&self) -> &NativeEntityState {

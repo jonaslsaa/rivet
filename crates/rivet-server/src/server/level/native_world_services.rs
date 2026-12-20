@@ -85,7 +85,7 @@ impl<E> NativeWorldServices<E> {
     pub fn neighbor_runtime_mut(&mut self) -> &mut LiveNeighborUpdater {
         &mut self.neighbors
     }
-    fn dispatch(
+    pub(crate) fn dispatch(
         &mut self,
         level: &mut ServerLevel,
         data: WorldEventData,
