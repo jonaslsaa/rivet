@@ -18,5 +18,7 @@ while IFS= read -r -d '' library; do
     classpath="$classpath:$library"
 done < <(find "$libraries" -name '*.jar' -print0)
 "$javac_cmd" -cp "$classpath" -d "$classes" "$root/src/java/FreezeSnowProbe.java"
+echo '# Pinned Paper 26.2 commit 0a99345; run_freeze_snow_probe.sh; real vanilla tags loaded.'
+echo '# temperature precipitation block_brightness y target support neighbors check_neighbors freezes snows'
 "$java_cmd" --enable-native-access=ALL-UNNAMED -cp "$classes:$classpath" FreezeSnowProbe |
     sed -n 's/^FREEZE_SNOW\t//p'
