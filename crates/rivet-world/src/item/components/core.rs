@@ -476,7 +476,7 @@ pub(crate) fn registered_holder_set_codec<Ops: DynamicOps + 'static>(
 /// Serializable representation of a `Holder<T>` written through
 /// `RegistryFileCodec.create(registry, DIRECT_CODEC)`: either a registry
 /// reference by `Identifier` or an inline (`Holder.Direct`) value.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum HolderRef<T> {
     Reference(Identifier),
     Direct(T),

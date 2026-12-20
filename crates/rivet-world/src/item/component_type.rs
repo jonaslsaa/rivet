@@ -22,7 +22,13 @@ use rivet_registry::identifier::identifier_codec;
 use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, Unit, codec, extra_codecs};
 use rivet_text::{Component, TextColor, component_serialization};
 
+use crate::block_entity::banner_pattern::{BannerPatternLayers, banner_pattern_layers_codec};
+use crate::block_entity::pot_decorations::{PotDecorations, pot_decorations_codec};
 use crate::item::component_patch::PatchedDataComponentMap;
+use crate::item::components::{
+    ArmorTrim, HolderRef, ItemLore, SuspiciousStewEffects, TooltipDisplay, armor_trim_codec,
+    item_lore_codec, suspicious_stew_effects_codec, tooltip_display_codec,
+};
 use crate::item::recursive_components::{
     BundleContents, ChargedProjectiles, ItemContainerContents, bundle_contents_codec,
     charged_projectiles_codec, item_container_contents_codec,
@@ -80,8 +86,12 @@ impl DataComponentTypeId {
     pub const MAP_POST_PROCESSING: Self = Self(48);
     pub const CHARGED_PROJECTILES: Self = Self(49);
     pub const BUNDLE_CONTENTS: Self = Self(50);
+    pub const SUSPICIOUS_STEW_EFFECTS: Self = Self(53);
+    pub const TRIM: Self = Self(56);
     pub const ENTITY_DATA: Self = Self(58);
     pub const BLOCK_ENTITY_DATA: Self = Self(60);
+    pub const BANNER_PATTERNS: Self = Self(72);
+    pub const POT_DECORATIONS: Self = Self(74);
     pub const CONTAINER: Self = Self(75);
     pub const BLOCK_STATE: Self = Self(76);
     pub const BEES: Self = Self(77);
@@ -223,10 +233,8 @@ impl fmt::Display for Rarity {
 /// Typed component value carrier for `DataComponentMap`, `DataComponentPatch`,
 /// and `ItemStack`.
 ///
-/// Core item-stack, durability, identity, and recursive SCC components carry
-/// strongly-typed Rust values. Additional leaf data-driven components preserve
-/// exact `Tag` payloads via `RawNbt` so all 111 generated component types
-/// round-trip losslessly.
+/// Persistent codecs operate on typed values. Unspecialized component types
+/// retain their input representation until their value codec is ported.
 #[derive(Clone, Debug)]
 pub enum DataComponentValue {
     /// `minecraft:custom_data` (`CustomData`).
@@ -246,6 +254,12 @@ pub enum DataComponentValue {
     /// Structured text component (`custom_name`, `item_name`) validated by
     /// `rivet_text::component_serialization::codec`.
     Component(Component),
+    Lore(ItemLore),
+    TooltipDisplay(TooltipDisplay),
+    SuspiciousStewEffects(SuspiciousStewEffects),
+    Trim(Box<ArmorTrim>),
+    BannerPatterns(BannerPatternLayers),
+    PotDecorations(PotDecorations),
     /// `minecraft:rarity`.
     Rarity(Rarity),
     /// `minecraft:container` (`ItemContainerContents`) — recursive SCC member.
@@ -386,6 +400,12 @@ impl PartialEq for DataComponentValue {
             (Self::Identifier(a), Self::Identifier(b)) => a == b,
             (Self::Text(a), Self::Text(b)) => a == b,
             (Self::Component(a), Self::Component(b)) => a == b,
+            (Self::Lore(a), Self::Lore(b)) => a == b,
+            (Self::TooltipDisplay(a), Self::TooltipDisplay(b)) => a == b,
+            (Self::SuspiciousStewEffects(a), Self::SuspiciousStewEffects(b)) => a == b,
+            (Self::Trim(a), Self::Trim(b)) => a == b,
+            (Self::BannerPatterns(a), Self::BannerPatterns(b)) => a == b,
+            (Self::PotDecorations(a), Self::PotDecorations(b)) => a == b,
             (Self::Text(a), Self::Component(b)) | (Self::Component(b), Self::Text(a)) => {
                 *b == Component::literal(a)
             }
@@ -518,6 +538,53 @@ impl Hash for DataComponentValue {
             Self::Component(c) => {
                 6u8.hash(state);
                 hash_json(&component_to_canonical_json(c), state);
+            }
+            Self::Lore(lore) => {
+                13u8.hash(state);
+                lore.lines().len().hash(state);
+                for line in lore.lines() {
+                    hash_json(&component_to_canonical_json(line), state);
+                }
+            }
+            Self::TooltipDisplay(display) => {
+                14u8.hash(state);
+                display.hide_tooltip.hash(state);
+                // Linked set equality ignores insertion order.
+                let mut hidden: Vec<_> = display.hidden_components.iter().collect();
+                hidden.sort_unstable();
+                hidden.hash(state);
+            }
+            Self::SuspiciousStewEffects(effects) => {
+                15u8.hash(state);
+                effects.hash(state);
+            }
+            Self::Trim(trim) => {
+                16u8.hash(state);
+                match &trim.material {
+                    HolderRef::Reference(id) => id.hash(state),
+                    HolderRef::Direct(material) => {
+                        material.assets.base.hash(state);
+                        let overrides: BTreeMap<_, _> = material.assets.overrides.iter().collect();
+                        overrides.hash(state);
+                        hash_json(&component_to_canonical_json(&material.description), state);
+                    }
+                }
+                match &trim.pattern {
+                    HolderRef::Reference(id) => id.hash(state),
+                    HolderRef::Direct(pattern) => {
+                        pattern.asset_id.hash(state);
+                        hash_json(&component_to_canonical_json(&pattern.description), state);
+                        pattern.decal.hash(state);
+                    }
+                }
+            }
+            Self::BannerPatterns(layers) => {
+                17u8.hash(state);
+                layers.hash(state);
+            }
+            Self::PotDecorations(decorations) => {
+                18u8.hash(state);
+                decorations.hash(state);
             }
             Self::Rarity(r) => {
                 7u8.hash(state);
@@ -670,6 +737,12 @@ impl fmt::Display for DataComponentValue {
             Self::Identifier(id) => write!(f, "{id}"),
             Self::Text(s) => f.write_str(s),
             Self::Component(c) => write!(f, "{c}"),
+            Self::Lore(lore) => write!(f, "{lore:?}"),
+            Self::TooltipDisplay(display) => write!(f, "{display:?}"),
+            Self::SuspiciousStewEffects(effects) => write!(f, "{effects:?}"),
+            Self::Trim(trim) => write!(f, "{trim:?}"),
+            Self::BannerPatterns(layers) => write!(f, "{layers:?}"),
+            Self::PotDecorations(decorations) => write!(f, "{decorations:?}"),
             Self::Rarity(r) => write!(f, "{r}"),
             Self::Container(c) => write!(f, "{c:?}"),
             Self::BundleContents(b) => write!(f, "{b:?}"),
@@ -782,6 +855,42 @@ pub fn encode_component_value<Ops: DynamicOps + 'static>(
             }
             _ => DataResult::error(format!("Expected text value for {component_type}")),
         },
+        DataComponentTypeId::LORE => {
+            let DataComponentValue::Lore(lore) = value else {
+                return DataResult::error("Expected ItemLore");
+            };
+            item_lore_codec().encode_start(ops, lore)
+        }
+        DataComponentTypeId::TOOLTIP_DISPLAY => {
+            let DataComponentValue::TooltipDisplay(display) = value else {
+                return DataResult::error("Expected TooltipDisplay");
+            };
+            tooltip_display_codec().encode_start(ops, display)
+        }
+        DataComponentTypeId::SUSPICIOUS_STEW_EFFECTS => {
+            let DataComponentValue::SuspiciousStewEffects(effects) = value else {
+                return DataResult::error("Expected SuspiciousStewEffects");
+            };
+            suspicious_stew_effects_codec().encode_start(ops, effects)
+        }
+        DataComponentTypeId::TRIM => {
+            let DataComponentValue::Trim(trim) = value else {
+                return DataResult::error("Expected ArmorTrim");
+            };
+            armor_trim_codec().encode_start(ops, trim)
+        }
+        DataComponentTypeId::BANNER_PATTERNS => {
+            let DataComponentValue::BannerPatterns(layers) = value else {
+                return DataResult::error("Expected BannerPatternLayers");
+            };
+            banner_pattern_layers_codec().encode_start(ops, layers)
+        }
+        DataComponentTypeId::POT_DECORATIONS => {
+            let DataComponentValue::PotDecorations(decorations) = value else {
+                return DataResult::error("Expected PotDecorations");
+            };
+            pot_decorations_codec().encode_start(ops, decorations)
+        }
         DataComponentTypeId::RARITY => {
             let Some(r) = value.as_rarity() else {
                 return DataResult::error(format!("Expected Rarity value for {component_type}"));
@@ -914,6 +1023,24 @@ pub fn decode_component_value<Ops: DynamicOps + 'static>(
                     }
                 })
         }
+        DataComponentTypeId::LORE => item_lore_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::Lore),
+        DataComponentTypeId::TOOLTIP_DISPLAY => tooltip_display_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::TooltipDisplay),
+        DataComponentTypeId::SUSPICIOUS_STEW_EFFECTS => suspicious_stew_effects_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::SuspiciousStewEffects),
+        DataComponentTypeId::TRIM => armor_trim_codec()
+            .parse(ops, input)
+            .map_owned(|trim| DataComponentValue::Trim(Box::new(trim))),
+        DataComponentTypeId::BANNER_PATTERNS => banner_pattern_layers_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::BannerPatterns),
+        DataComponentTypeId::POT_DECORATIONS => pot_decorations_codec()
+            .parse(ops, input)
+            .map_owned(DataComponentValue::PotDecorations),
         DataComponentTypeId::RARITY => {
             codec::string_codec::<Ops>()
                 .parse(ops, input)

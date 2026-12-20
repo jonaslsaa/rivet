@@ -1,8 +1,10 @@
 //! Chunk-owned native block entities. Pending serialized tags remain a
 //! separate lazy-load authority. These values implement persistence and
 //! identity/state transitions, not server ticking, inventories or entity AI.
+pub mod banner_pattern;
 pub mod beehive_data;
 pub mod creaking_heart_data;
+pub mod pot_decorations;
 pub mod processing;
 pub mod spawner_data;
 

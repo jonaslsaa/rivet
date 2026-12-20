@@ -717,7 +717,94 @@ fn container_with_overweight_nested_bundle_round_trips() {
 }
 
 #[test]
-fn untyped_json_component_preserves_booleans_across_round_trip() {
+fn patch_and_map_use_the_same_typed_component_codecs_in_json_and_nbt() {
+    use DataComponentValue as Value;
+    let input = serde_json::json!({
+        "minecraft:lore": [{"text": "line", "color": "red"}],
+        "minecraft:trim": {
+            "material": {"asset_name": "diamond", "description": "Diamond"},
+            "pattern": {"asset_id": "example:pattern", "description": "Test"}
+        },
+        "minecraft:pot_decorations": ["heart_pottery_sherd"],
+        "minecraft:banner_patterns": [{"pattern": "rhombus", "color": "red"}],
+        "minecraft:suspicious_stew_effects": [{"duration": 30, "id": "speed"}]
+    });
+    let json = JsonOps::INSTANCE;
+    let nbt = NbtOps::instance();
+    let patch = data_component_patch_codec()
+        .parse(&json, &input)
+        .get_or_throw("JSON patch")
+        .clone();
+    let map = data_component_map_codec()
+        .parse(&json, &input)
+        .get_or_throw("JSON map")
+        .clone();
+    for (ty, value) in patch.iter() {
+        assert_eq!(value, map.get(ty));
+    }
+    assert!(matches!(
+        map.get(DataComponentTypeId::LORE),
+        Some(Value::Lore(_))
+    ));
+    assert!(matches!(
+        map.get(DataComponentTypeId::TRIM),
+        Some(Value::Trim(_))
+    ));
+    assert!(matches!(
+        map.get(DataComponentTypeId::POT_DECORATIONS),
+        Some(Value::PotDecorations(_))
+    ));
+    assert!(matches!(
+        map.get(DataComponentTypeId::BANNER_PATTERNS),
+        Some(Value::BannerPatterns(_))
+    ));
+    assert!(matches!(
+        map.get(DataComponentTypeId::SUSPICIOUS_STEW_EFFECTS),
+        Some(Value::SuspiciousStewEffects(_))
+    ));
+
+    let patch_nbt = data_component_patch_codec()
+        .encode_start(&nbt, &patch)
+        .get_or_throw("NBT patch")
+        .clone();
+    let decoded_map = data_component_map_codec()
+        .parse(&nbt, &patch_nbt)
+        .get_or_throw("NBT map")
+        .clone();
+    assert_eq!(map, decoded_map);
+    let map_nbt = data_component_map_codec()
+        .encode_start(&nbt, &map)
+        .get_or_throw("NBT map")
+        .clone();
+    let decoded_patch = data_component_patch_codec()
+        .parse(&nbt, &map_nbt)
+        .get_or_throw("NBT patch")
+        .clone();
+    assert!(HashSet::from([patch]).contains(&decoded_patch));
+}
+
+#[test]
+fn raw_values_cannot_bypass_typed_patch_encoders() {
+    for ty in [
+        DataComponentTypeId::LORE,
+        DataComponentTypeId::TRIM,
+        DataComponentTypeId::POT_DECORATIONS,
+        DataComponentTypeId::BANNER_PATTERNS,
+        DataComponentTypeId::SUSPICIOUS_STEW_EFFECTS,
+    ] {
+        let mut patch = DataComponentPatch::builder();
+        patch.set(ty, DataComponentValue::RawJson(serde_json::json!(true)));
+        let patch = patch.build();
+        assert!(
+            data_component_patch_codec()
+                .encode_start(&JsonOps::INSTANCE, &patch)
+                .is_error()
+        );
+    }
+}
+
+#[test]
+fn tooltip_display_preserves_boolean_and_omits_empty_hidden_components() {
     let json_ops = JsonOps::new(false);
     let json_codec = item_stack_codec::<JsonOps>();
     let input = serde_json::json!({
@@ -735,6 +822,40 @@ fn untyped_json_component_preserves_booleans_across_round_trip() {
         .parse(&json_ops, &input)
         .result()
         .cloned()
+        .expect("decode item with a typed tooltip display");
+    let reencoded = json_codec
+        .encode_start(&json_ops, &decoded)
+        .result()
+        .cloned()
+        .expect("re-encode item with a typed tooltip display");
+
+    assert_eq!(
+        reencoded["components"]["minecraft:tooltip_display"]["hide_tooltip"],
+        serde_json::Value::Bool(true)
+    );
+    // Paper 26.2 @ 0a99345, ItemStack.CODEC via codec.reencode on the input above.
+    assert_eq!(
+        serde_json::to_string(&reencoded).unwrap(),
+        r#"{"id":"minecraft:stone","count":1,"components":{"minecraft:tooltip_display":{"hide_tooltip":true}}}"#
+    );
+}
+
+#[test]
+fn untyped_json_component_preserves_booleans_across_round_trip() {
+    let json_ops = JsonOps::new(false);
+    let json_codec = item_stack_codec::<JsonOps>();
+    let input = serde_json::json!({
+        "id": "minecraft:stone",
+        "count": 1,
+        "components": {
+            "minecraft:use_effects": { "can_sprint": true }
+        }
+    });
+
+    let decoded = json_codec
+        .parse(&json_ops, &input)
+        .result()
+        .cloned()
         .expect("decode item with untyped JSON boolean component");
     let reencoded = json_codec
         .encode_start(&json_ops, &decoded)
@@ -743,7 +864,7 @@ fn untyped_json_component_preserves_booleans_across_round_trip() {
         .expect("re-encode item with untyped JSON boolean component");
 
     assert_eq!(
-        reencoded["components"]["minecraft:tooltip_display"]["hide_tooltip"],
+        reencoded["components"]["minecraft:use_effects"]["can_sprint"],
         serde_json::Value::Bool(true)
     );
     assert_eq!(reencoded, input);

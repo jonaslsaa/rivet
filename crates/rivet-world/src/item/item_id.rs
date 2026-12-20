@@ -357,13 +357,9 @@ pub fn default_components_for(item: ItemId) -> DataComponentMap {
     b.build().expect("default item components are valid")
 }
 
-/// Port of `Item.CODEC` (`BuiltInRegistries.ITEM.holderByNameCodec().validate(...)`).
-///
-/// - Parses and encodes an `Identifier` against the generated `minecraft:item` table.
-/// - Rejects unknown item identifiers with `"Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: <id>"`.
-/// - Rejects `minecraft:air` with `"Item must not be minecraft:air"`.
-pub fn item_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemId, Ops>> {
-    let by_name = codec::flat_xmap(
+/// `BuiltInRegistries.ITEM.byNameCodec()` includes air, unlike `Item.CODEC`.
+pub(crate) fn item_by_name_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemId, Ops>> {
+    codec::flat_xmap(
         identifier_codec::<Ops>(),
         Arc::new(|id: &Identifier| match ItemId::from_identifier(id) {
             Some(item) => DataResult::success(item),
@@ -371,10 +367,17 @@ pub fn item_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemId, Ops>> {
                 "Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: {id}"
             )),
         }),
-        Arc::new(|item: &ItemId| DataResult::success(item.identifier())),
-    );
+        Arc::new(|item: &ItemId| match ItemId::from_id(item.id()) {
+            Some(item) => DataResult::success(item.identifier()),
+            None => DataResult::error(format!("Unregistered item id {}", item.id())),
+        }),
+    )
+}
+
+/// `Item.CODEC` validates the registered item for use in a nonempty stack.
+pub fn item_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<ItemId, Ops>> {
     codec::validate(
-        by_name,
+        item_by_name_codec(),
         Arc::new(|item: &ItemId| {
             if item.is_air() {
                 DataResult::error("Item must not be minecraft:air")
