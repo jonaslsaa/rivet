@@ -16,7 +16,8 @@ use rivet_world::{
         FluidError, FluidKind, FluidResult, FluidState, containers,
         flowing::{FlowingFluid, FluidWorld},
     },
-    level::block_shape_context::{ShapeGeometry, collision_geometry},
+    level::block_shape_context::collision_geometry,
+    phys::shapes::{shapes, voxel_shape::VoxelShape},
     ticks::ScheduledTick,
 };
 
@@ -66,7 +67,7 @@ pub trait FluidRuntimeServices: LiveBlockMutationServices {
         level: &ServerLevel,
         pos: BlockPos,
         state: BlockState,
-    ) -> FluidResult<ShapeGeometry>;
+    ) -> FluidResult<VoxelShape>;
     /// Actual resolved Paper per-world environment setting, not a new default.
     fn water_over_lava_flow_speed(&self) -> i32;
     /// Effectful overrides (lit candle/campfire, dried ghast) need the real
@@ -115,7 +116,7 @@ impl<'a, S: FluidRuntimeServices> LiveFluidWorld<'a, S> {
     fn outside_height(&self, pos: BlockPos) -> bool {
         pos.get_y() < self.level.get_min_y() || pos.get_y() > self.level.get_max_y()
     }
-    fn shape(&mut self, pos: BlockPos, state: BlockState) -> FluidResult<ShapeGeometry> {
+    fn shape(&mut self, pos: BlockPos, state: BlockState) -> FluidResult<VoxelShape> {
         if let Some(shape) = collision_geometry(&state, &pos) {
             Ok(shape)
         } else {
@@ -207,7 +208,7 @@ impl<S: FluidRuntimeServices> FluidWorld for LiveFluidWorld<'_, S> {
     ) -> FluidResult<bool> {
         let a = self.shape(from, a)?;
         let b = self.shape(to, b)?;
-        Ok(!a.merged_face_occludes(&b, direction))
+        Ok(!shapes::merged_face_occludes(&a, &b, direction))
     }
     fn is_liquid_container(&self, state: BlockState) -> FluidResult<bool> {
         Ok(containers::behavior(state)?.is_container())

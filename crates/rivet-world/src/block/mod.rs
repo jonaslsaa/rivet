@@ -31,6 +31,7 @@ pub mod double_plant_block;
 /// class itself is owned by this `mc.world.level.block` unit, issue #228).
 pub mod mossy_carpet_block;
 
+use crate::phys::shapes::{shapes, voxel_shape::VoxelShape};
 pub use rivet_registry::block_state::BlockState;
 use rivet_registry::generated::blocks::BlockId;
 use rivet_registry::state_definition::StateDefinition;
@@ -41,6 +42,31 @@ use rivet_registry::state_definition::StateDefinition;
 pub struct Block(BlockId);
 
 impl Block {
+    /// `Block.box` converts model coordinates to block-local units.
+    pub fn box_(
+        min_x: f64,
+        min_y: f64,
+        min_z: f64,
+        max_x: f64,
+        max_y: f64,
+        max_z: f64,
+    ) -> VoxelShape {
+        shapes::box_(
+            min_x / 16.0,
+            min_y / 16.0,
+            min_z / 16.0,
+            max_x / 16.0,
+            max_y / 16.0,
+            max_z / 16.0,
+        )
+    }
+
+    /// `Block.column(double sizeXZ, double minY, double maxY)`.
+    pub fn column(size_xz: f64, min_y: f64, max_y: f64) -> VoxelShape {
+        let half = size_xz / 2.0;
+        Self::box_(8.0 - half, min_y, 8.0 - half, 8.0 + half, max_y, 8.0 + half)
+    }
+
     /// Wrap a registry id. Ids past the block table are valid handles and
     /// degrade to air on the operations that consult the tables (mirroring
     /// `Block.stateById`, which falls back to `Blocks.AIR.defaultBlockState()`).

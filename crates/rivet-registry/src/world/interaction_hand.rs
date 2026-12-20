@@ -3,7 +3,7 @@
 //! Java source:
 //! `working/Paper/paper-server/src/minecraft/java/net/minecraft/world/InteractionHand.java`.
 //!
-//! Home note (D15, `scripts/coverage_ledger.py` CLASS_CRATES): `rivet-protocol`'s
+//! Home note (D15, `scripts/coverage_ledger.py`): `rivet-protocol`'s
 //! `ServerboundUseItemPacket` and `ServerboundUseItemOnPacket` carry an
 //! `InteractionHand`, and `rivet-world` depends on `rivet-protocol`, so the one
 //! definition cannot live above `rivet-registry`. `asEquipmentSlot()` returns

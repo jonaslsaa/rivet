@@ -55,8 +55,8 @@ pub mod world_data_configuration;
 
 pub use block_getter::BlockGetter;
 pub use block_shape_context::{
-    BlockShapeContext, DetachedShapeContext, MovingPistonShape, ShapeBox, ShapeGeometry,
-    ShapeQuery, ShapeQueryError, ShulkerAnimationStatus, ShulkerBoxShape, SupportType,
+    BlockShapeContext, BlockShapes, DetachedShapeContext, MovingPistonShape, ShapeQuery,
+    ShapeQueryError, ShulkerAnimationStatus, ShulkerBoxShape, SupportType,
 };
 pub use border::{
     BorderChangeListener, BorderStatus, Settings as WorldBorderSettings, WorldBorder,

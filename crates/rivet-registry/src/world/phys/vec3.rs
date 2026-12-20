@@ -3,7 +3,7 @@
 //! Java source:
 //! `working/Paper/paper-server/src/minecraft/java/net/minecraft/world/phys/Vec3.java`.
 //!
-//! Home note (D15, `scripts/coverage_ledger.py` CLASS_CRATES): `net.minecraft.core.
+//! Home note (D15, `scripts/coverage_ledger.py`): `net.minecraft.core.
 //! Direction`/`BlockPos` and `rivet-protocol`'s `FriendlyByteBuf` take a `Vec3`,
 //! and `rivet-world` depends on `rivet-protocol`, so the one definition cannot
 //! live above `rivet-registry`.
