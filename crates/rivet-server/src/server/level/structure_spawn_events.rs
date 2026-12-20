@@ -265,7 +265,7 @@ struct Listeners {
     exception: [Vec<Arc<Registration>>; 6],
     generate: [Vec<Arc<Registration>>; 6],
     generate_exception: [Vec<Arc<Registration>>; 6],
-    world: [[Vec<Arc<Registration>>; 6]; 4],
+    world: [[Vec<Arc<Registration>>; 6]; WorldEventKind::COUNT],
     world_exception: [Vec<Arc<Registration>>; 6],
 }
 pub struct NativeStructureEventRegistry {

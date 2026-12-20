@@ -24,8 +24,11 @@ pub enum WorldEventKind {
     FluidLevel,
     FromTo,
     Form,
+    Redstone,
 }
 impl WorldEventKind {
+    pub(super) const COUNT: usize = Self::Redstone as usize + 1;
+
     pub(super) fn index(self) -> usize {
         self as usize
     }
@@ -35,6 +38,7 @@ impl WorldEventKind {
             Self::FluidLevel => "FluidLevelChangeEvent",
             Self::FromTo => "BlockFromToEvent",
             Self::Form => "BlockFormEvent",
+            Self::Redstone => "BlockRedstoneEvent",
         }
     }
 }
@@ -55,6 +59,11 @@ pub enum WorldEventData {
     },
     Form {
         snapshot: CraftBlockSnapshot,
+    },
+    Redstone {
+        position: BlockPos,
+        old_current: i32,
+        new_current: i32,
     },
 }
 #[derive(Clone, Debug)]
@@ -83,13 +92,31 @@ impl NativeWorldEvent {
             WorldEventData::FluidLevel { .. } => WorldEventKind::FluidLevel,
             WorldEventData::FromTo { .. } => WorldEventKind::FromTo,
             WorldEventData::Form { .. } => WorldEventKind::Form,
+            WorldEventData::Redstone { .. } => WorldEventKind::Redstone,
         }
     }
     pub fn is_cancelled(&self) -> bool {
         self.cancelled
     }
     pub fn set_cancelled(&mut self, cancelled: bool) {
-        self.cancelled = cancelled;
+        // BlockRedstoneEvent is not Cancellable. Listeners change its current.
+        if self.kind() != WorldEventKind::Redstone {
+            self.cancelled = cancelled;
+        }
+    }
+    pub fn set_new_current(&mut self, current: i32) -> Result<(), NativeListenerError> {
+        let WorldEventData::Redstone { new_current, .. } = &mut self.data else {
+            return Err(NativeListenerError::Failure(
+                "not BlockRedstoneEvent".into(),
+            ));
+        };
+        if !(0..=15).contains(&current) {
+            return Err(NativeListenerError::Failure(format!(
+                "New current must be a redstone signal between 0 and 15 (was {current})"
+            )));
+        }
+        *new_current = current;
+        Ok(())
     }
     /// FluidLevelChangeEvent.setNewData clones value data and forbids changing
     /// its current Material, even when the originally proposed state is air.

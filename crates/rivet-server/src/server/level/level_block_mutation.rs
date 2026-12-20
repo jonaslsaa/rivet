@@ -83,6 +83,22 @@ pub enum LiveBlockEffect {
         pos: BlockPos,
         state: BlockState,
     },
+    /// Block.popResource of one redstone dust after a wire removal.
+    PopRedstone {
+        pos: BlockPos,
+    },
+    /// TrapDoorBlock.playSound, with pitch drawn from the level RNG. The
+    /// sound service supplies its independent seed and the block-set sound.
+    TrapDoorSound {
+        pos: BlockPos,
+        state: BlockState,
+        pitch: f32,
+    },
+    /// GameEvent.BLOCK_OPEN / BLOCK_CLOSE with no source entity.
+    BlockOpenClose {
+        pos: BlockPos,
+        opening: bool,
+    },
     IndirectShapes {
         pos: BlockPos,
         state: BlockState,

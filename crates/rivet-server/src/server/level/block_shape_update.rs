@@ -1,13 +1,14 @@
 //! Paper StructureTemplate.updateShapeAtEdge and source-owned block updates.
 
 use rivet_registry::block_state::BlockState;
-use rivet_registry::block_state_properties::BlockStateProperties;
+use rivet_registry::block_state_properties::{BlockStateProperties, StairsShape};
 use rivet_registry::block_state_property::{Property, PropertyValue};
 use rivet_registry::core::{BlockPos, Direction, Plane};
 use rivet_registry::fluid_id::FluidId;
 use rivet_util::worldgen_random::AlgorithmRandomSource;
 use rivet_world::block::Block;
 use rivet_world::block::blocks::Blocks;
+use rivet_world::block::bubble_column_block;
 use rivet_world::level::WorldGenLevel;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -56,6 +57,39 @@ fn horizontal_facing(state: BlockState) -> Direction {
         .into_iter()
         .find(|direction| direction.get_serialized_name() == name)
         .expect("valid horizontal direction")
+}
+
+/// StairBlock.getStairsShape tests the outer corner first. Both the turn
+/// and the block that could prevent it are read from the current level.
+fn stairs_shape(level: &dyn WorldGenLevel, state: BlockState, pos: &BlockPos) -> StairsShape {
+    let facing = horizontal_facing(state);
+    let same_half = |other: BlockState| {
+        update_owner(other) == "StairBlock"
+            && other.get_value(BlockStateProperties::HALF)
+                == state.get_value(BlockStateProperties::HALF)
+    };
+    for (direction, outer) in [(facing, true), (facing.get_opposite(), false)] {
+        let other = level.get_block_state(&pos.relative(&direction));
+        if !same_half(other) {
+            continue;
+        }
+        let turn = horizontal_facing(other);
+        if turn.get_axis() == facing.get_axis() {
+            continue;
+        }
+        let side = if outer { turn.get_opposite() } else { turn };
+        let adjacent = level.get_block_state(&pos.relative(&side));
+        if same_half(adjacent) && horizontal_facing(adjacent) == facing {
+            continue;
+        }
+        return match (outer, turn == facing.get_counter_clock_wise()) {
+            (true, true) => StairsShape::OuterLeft,
+            (true, false) => StairsShape::OuterRight,
+            (false, true) => StairsShape::InnerLeft,
+            (false, false) => StairsShape::InnerRight,
+        };
+    }
+    StairsShape::Straight
 }
 
 fn acceptable_vine_neighbor(
@@ -198,7 +232,7 @@ fn update_shape_deterministic(
 ) -> BlockState {
     match update_owner(state) {
         "BlockBehaviour" => state,
-        "FenceBlock" => {
+        owner @ ("FenceBlock" | "IronBarsBlock") => {
             if state.get_value(BlockStateProperties::WATERLOGGED) == Some(PropertyValue::Bool(true))
             {
                 level.schedule_tick(pos, FluidId::WATER, 5);
@@ -209,12 +243,8 @@ fn update_shape_deterministic(
             let neighbor_pos = pos.relative(&direction);
             let opposite = direction.get_opposite();
             let face_solid = level.is_face_sturdy(&neighbor_pos, &neighbor, &opposite);
-            let same_fence = neighbor.is_in_tag("minecraft:fences")
-                && neighbor.is_in_tag("minecraft:wooden_fences")
-                    == state.is_in_tag("minecraft:wooden_fences");
-            let gate = update_owner(neighbor) == "FenceGateBlock"
-                && horizontal_facing(neighbor).get_axis() != direction.get_axis();
-            let exception = update_owner(neighbor) == "LeavesBlock"
+            let neighbor_owner = update_owner(neighbor);
+            let exception = neighbor_owner == "LeavesBlock"
                 || matches!(
                     neighbor.block().name(),
                     "minecraft:barrier"
@@ -224,11 +254,18 @@ fn update_shape_deterministic(
                         | "minecraft:pumpkin"
                 )
                 || neighbor.is_in_tag("minecraft:shulker_boxes");
+            let connects = if owner == "IronBarsBlock" {
+                neighbor_owner == "IronBarsBlock" || neighbor.is_in_tag("minecraft:walls")
+            } else {
+                let same_fence = neighbor.is_in_tag("minecraft:fences")
+                    && neighbor.is_in_tag("minecraft:wooden_fences")
+                        == state.is_in_tag("minecraft:wooden_fences");
+                let gate = neighbor_owner == "FenceGateBlock"
+                    && horizontal_facing(neighbor).get_axis() != direction.get_axis();
+                same_fence || gate
+            };
             state
-                .set_value(
-                    vine_face(direction),
-                    (!exception && face_solid) || same_fence || gate,
-                )
+                .set_value(vine_face(direction), (!exception && face_solid) || connects)
                 .unwrap()
         }
         "FenceGateBlock" => {
@@ -265,12 +302,28 @@ fn update_shape_deterministic(
                 state
             }
         }
-        "BaseRailBlock" => {
+        "BaseRailBlock" | "SlabBlock" | "TrapDoorBlock" => {
             if state.get_value(BlockStateProperties::WATERLOGGED) == Some(PropertyValue::Bool(true))
             {
                 level.schedule_tick(pos, FluidId::WATER, 5);
             }
             state
+        }
+        "StairBlock" => {
+            if state.get_value(BlockStateProperties::WATERLOGGED) == Some(PropertyValue::Bool(true))
+            {
+                level.schedule_tick(pos, FluidId::WATER, 5);
+            }
+            if direction.get_axis().is_horizontal() {
+                state
+                    .set_value(
+                        BlockStateProperties::STAIRS_SHAPE,
+                        stairs_shape(level, state, pos),
+                    )
+                    .expect("stair shape")
+            } else {
+                state
+            }
         }
         "LeavesBlock" => {
             if state.get_value(BlockStateProperties::WATERLOGGED) == Some(PropertyValue::Bool(true))
@@ -428,6 +481,26 @@ fn update_shape_deterministic(
             } else {
                 state
             }
+        }
+        "BubbleColumnBlock" => {
+            // BubbleColumnBlock.updateShape schedules water before checking
+            // support. canSurvive reads the current block below, even when a
+            // queued update carries an earlier state for that position.
+            level.schedule_tick(pos, FluidId::WATER, 5);
+            let below = level.get_block_state(&pos.below());
+            let survives = below.block() == state.block()
+                || below.is_in_tag("minecraft:enables_bubble_column_push_up")
+                || below.is_in_tag("minecraft:enables_bubble_column_drag_down");
+            let column = Block::new(state.block());
+            if !survives
+                || direction == Direction::Down
+                || (direction == Direction::Up
+                    && neighbor.block() != state.block()
+                    && bubble_column_block::can_occupy(column, neighbor))
+            {
+                level.schedule_block_tick(pos, column, 5);
+            }
+            state
         }
         "LiquidBlock" => {
             let own_fluid = FluidId::from_id(state.fluid_id());
