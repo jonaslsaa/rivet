@@ -34,3 +34,22 @@ pub mod spatial_long_set;
 pub mod star_light_engine;
 pub mod star_light_provider;
 pub mod swmr_nibble_array;
+
+/// LightingCoreProbe emits ordered key/value records. Repeated keys (e.g.
+/// queue.pop) are separate observations, so compare contiguous slices in order.
+#[cfg(test)]
+#[derive(Default)]
+struct PaperTrace(Vec<String>);
+
+#[cfg(test)]
+impl PaperTrace {
+    fn record(&mut self, key: &str, value: impl std::fmt::Display) {
+        self.0.push(format!("{key}={value}"));
+    }
+
+    fn assert_section(self, paper: &str, rows: std::ops::Range<usize>) {
+        let lines = paper.lines().collect::<Vec<_>>();
+        assert_eq!(lines.len(), 75, "LightingCoreProbe record count");
+        assert_eq!(self.0, &lines[rows]);
+    }
+}

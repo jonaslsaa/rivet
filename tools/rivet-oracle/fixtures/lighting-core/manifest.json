@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "lighting-core",
+  "note": "LightingCoreProbe.java (SHA-256 c7da8247abbbafecdfcb5357adf84ecf8633d2065544220ce584f08c5ed9b55d), queue, spatial set, fixed-point graph and layer storage.",
+  "captured": [
+    {
+      "path": "lighting-core.txt",
+      "sha256": "6a9272b454561270a2ca4c0860bd670ee18b294f40a8e41ba007387f152801df",
+      "bytes": 2078
+    }
+  ]
+}

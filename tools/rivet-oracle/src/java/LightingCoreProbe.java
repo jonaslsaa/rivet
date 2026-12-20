@@ -1,14 +1,12 @@
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.TreeMap;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.lighting.DataLayerStorageMap;
 import net.minecraft.world.level.lighting.DynamicGraphMinFixedPoint;
 import net.minecraft.world.level.lighting.LeveledPriorityQueue;
 import net.minecraft.world.level.lighting.SpatialLongSet;
-import net.minecraft.util.Mth;
 
 /**
  * Captures deterministic Paper 26.2 golden traces for the
@@ -95,6 +93,7 @@ public final class LightingCoreProbe {
                 emit("graph.hasWork.initial=" + this.hasWork());
                 emit("graph.queueSize.initial=" + this.getQueueSize());
                 this.setLevel(0, 15);
+                this.checkNode(0);
                 emit("graph.checkNode0.hasWork=" + this.hasWork());
                 emit("graph.queueSize.after.checkNode0=" + this.getQueueSize());
                 this.checkEdge(0, 1, 15, false);
@@ -202,41 +201,27 @@ public final class LightingCoreProbe {
         emit("queue.lowest.dupe.empty=" + l.isEmpty());
     }
 
-    /** Paper's `InternalMap` packing, computed from real `Mth` — the bit ops are
-     *  transcribed verbatim from `SpatialLongSet.java`. */
-    private static final int X_BITS = Mth.log2(60000000);
-    private static final int Z_BITS = Mth.log2(60000000);
-    private static final int Y_BITS = 64 - X_BITS - Z_BITS;
-    private static final int Y_OFFSET = 0;
-    private static final int Z_OFFSET = Y_BITS;
-    private static final int X_OFFSET = Y_BITS + Z_BITS;
-    private static final long OUTER_MASK = 3L << X_OFFSET | 3L | 3L << Z_OFFSET;
-
-    private static long getOuterKey(long key) {
-        return key & ~OUTER_MASK;
+    private static long packingConstant(Class<?> map, String name) throws ReflectiveOperationException {
+        var field = map.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.getLong(null);
     }
 
-    private static int getInnerKey(long key) {
-        int innerX = (int) (key >>> X_OFFSET & 3L);
-        int innerY = (int) (key >>> 0 & 3L);
-        int innerZ = (int) (key >>> Z_OFFSET & 3L);
-        return innerX << 4 | innerZ << 2 | innerY;
-    }
-
-    private static long getFullKey(long outerKey, int innerKey) {
-        outerKey |= (long) (innerKey >>> 4 & 3) << X_OFFSET;
-        outerKey |= (long) (innerKey >>> 2 & 3) << Z_OFFSET;
-        return outerKey | (long) (innerKey >>> 0 & 3) << 0;
-    }
-
-    private static void probeSpatialLongSet() {
-        emit("spatial.xbits=" + X_BITS);
-        emit("spatial.zbits=" + Z_BITS);
-        emit("spatial.ybits=" + Y_BITS);
-        emit("spatial.yoffset=" + Y_OFFSET);
-        emit("spatial.zoffset=" + Z_OFFSET);
-        emit("spatial.xoffset=" + X_OFFSET);
-        emit("spatial.outerMask=" + OUTER_MASK);
+    private static void probeSpatialLongSet() throws ReflectiveOperationException {
+        // Use Paper's package-private InternalMap directly for the packing trace.
+        var map = Class.forName(SpatialLongSet.class.getName() + "$InternalMap");
+        long xBits = packingConstant(map, "X_BITS");
+        long zBits = packingConstant(map, "Z_BITS");
+        if (xBits != Mth.log2(60000000) || zBits != Mth.log2(60000000)) {
+            throw new AssertionError("unexpected SpatialLongSet coordinate widths");
+        }
+        emit("spatial.xbits=" + xBits);
+        emit("spatial.zbits=" + zBits);
+        emit("spatial.ybits=" + packingConstant(map, "Y_BITS"));
+        emit("spatial.yoffset=" + packingConstant(map, "Y_OFFSET"));
+        emit("spatial.zoffset=" + packingConstant(map, "Z_OFFSET"));
+        emit("spatial.xoffset=" + packingConstant(map, "X_OFFSET"));
+        emit("spatial.outerMask=" + packingConstant(map, "OUTER_MASK"));
 
         long a = (1L << 39) | (2L << 14) | 3L;
         long b = (1L << 39) | (5L << 14) | 6L; // different outer group from a
@@ -244,9 +229,17 @@ public final class LightingCoreProbe {
         emit("spatial.key.a=" + a);
         emit("spatial.key.b=" + b);
         emit("spatial.key.c=" + c);
-        emit("spatial.outer.a=" + getOuterKey(a));
-        emit("spatial.inner.a=" + getInnerKey(a));
-        emit("spatial.full.a=" + getFullKey(getOuterKey(a), getInnerKey(a)));
+        var getOuterKey = map.getDeclaredMethod("getOuterKey", long.class);
+        var getInnerKey = map.getDeclaredMethod("getInnerKey", long.class);
+        var getFullKey = map.getDeclaredMethod("getFullKey", long.class, int.class);
+        getOuterKey.setAccessible(true);
+        getInnerKey.setAccessible(true);
+        getFullKey.setAccessible(true);
+        var outer = getOuterKey.invoke(null, a);
+        var inner = getInnerKey.invoke(null, a);
+        emit("spatial.outer.a=" + outer);
+        emit("spatial.inner.a=" + inner);
+        emit("spatial.full.a=" + getFullKey.invoke(null, outer, inner));
 
         SpatialLongSet set = new SpatialLongSet(256, 0.5f);
         emit("spatial.empty.initial=" + set.isEmpty());

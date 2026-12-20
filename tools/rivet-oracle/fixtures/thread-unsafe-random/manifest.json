@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "paper": "26.2-DEV-main@0a99345",
+  "kind": "thread-unsafe-random",
+  "note": "ThreadUnsafeRandomProbe.java (SHA-256 41c2181e321d7c8bb4a82056865592ee566229c55e10ba677f47ecf4c52aa5ce), six seeds with forks, positional factories and reseeding.",
+  "captured": [
+    {
+      "path": "thread-unsafe-random.txt",
+      "sha256": "63e1294cf7764e0313ea7e1ff1625e0f2a5294c1c543cfeab3b05ceb74393b8e",
+      "bytes": 5463
+    }
+  ]
+}

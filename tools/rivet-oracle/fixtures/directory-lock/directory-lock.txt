@@ -1,0 +1,7 @@
+missing.locked=false
+missing.created=false
+held.locked=true
+held.createBlocked=true
+released.locked=false
+released.marker=☃
+reopened.marker=☃def

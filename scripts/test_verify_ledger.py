@@ -301,7 +301,17 @@ class RealTreeTest(unittest.TestCase):
         update = owned["run_update_shape_probe.sh"]
         self.assertEqual(update, ["block-update-shape-owners.tsv", "voxel-edge-faces.tsv"])
         self.assertEqual(owned["run_worldgen_sampler.sh"], ["worldgen"])
-        self.assertEqual(owned["run_directory_lock_probe.sh"], [])
+        for probe, records, consumers in (
+            ("directory_lock", 7, 1),
+            ("lighting_core", 75, 4),
+            ("thread_unsafe_random", 48, 1),
+            ("world_identity", 5, 1),
+        ):
+            name = probe.replace("_", "-")
+            self.assertEqual(owned[f"run_{probe}_probe.sh"], [name])
+            row = self.rows[f"probe.{name}"]
+            self.assertEqual(len(row["consumers"]), consumers, name)
+            self.assertEqual(int(row["corpus_n"]), records, name)
         self.assertNotIn("run.sh", owned)
         for op in ("snbt.parse", "nbt.decode", "component.json"):
             for kind in ("recorded", "live"):

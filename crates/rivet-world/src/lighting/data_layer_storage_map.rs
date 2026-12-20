@@ -137,6 +137,73 @@ impl DataLayerStorageMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lighting::PaperTrace;
+
+    #[test]
+    fn storage_trace_matches_paper() {
+        let mut trace = PaperTrace::default();
+        let mut storage = DataLayerStorageMap::empty();
+        let key = 0x123456789;
+        trace.record("storage.has.initial", storage.has_layer(key));
+        trace.record(
+            "storage.get.initial",
+            if storage.get_layer(key).is_none() {
+                "null"
+            } else {
+                "nonnull"
+            },
+        );
+        storage.set_layer(key, DataLayer::new(15));
+        trace.record("storage.has.after.set", storage.has_layer(key));
+        let filled = |map: &DataLayerStorageMap, value| {
+            map.get_layer(key)
+                .unwrap()
+                .borrow()
+                .is_definitely_filled_with(value)
+        };
+        trace.record("storage.get.after.set.filled", filled(&storage, 15));
+        let copied = storage.copy_data_layer(key);
+        trace.record(
+            "storage.copyDataLayer.filled",
+            copied.borrow().is_definitely_filled_with(15),
+        );
+        copied.borrow_mut().fill(3);
+        trace.record("storage.get.after.mutate.filled", filled(&storage, 3));
+
+        // Only the missing-section panic corresponds to Paper's null dereference.
+        let absent =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| storage.copy_data_layer(99)));
+        let outcome = match absent {
+            Ok(_) => "no-throw",
+            Err(error) => {
+                let message = error
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| error.downcast_ref::<&str>().copied());
+                assert_eq!(message, Some("copyDataLayer called on a missing section"));
+                "throws:NPE"
+            }
+        };
+        trace.record("storage.copyDataLayer.absent", outcome);
+        storage.remove_layer(key);
+        trace.record("storage.has.after.remove", storage.has_layer(key));
+
+        storage.set_layer(key, DataLayer::new(0));
+        let copy = storage.copy();
+        let original = storage.get_layer(key).unwrap();
+        let shared = copy.get_layer(key).unwrap();
+        trace.record(
+            "storage.copy.same.reference",
+            Rc::ptr_eq(&original, &shared),
+        );
+        shared.borrow_mut().fill(9);
+        trace.record("storage.copy.original.filled", filled(&storage, 9));
+        trace.record("storage.copy.copied.filled", filled(&copy, 9));
+        trace.assert_section(
+            include_str!("../../../../tools/rivet-oracle/fixtures/lighting-core/lighting-core.txt"),
+            64..75,
+        );
+    }
 
     /// A 2048-byte layer with a recognizable first byte.
     fn filled_layer(first_byte: u8) -> DataLayer {
