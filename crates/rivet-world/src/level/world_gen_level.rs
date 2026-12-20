@@ -303,6 +303,11 @@ pub trait WorldGenLevel: LevelHeightAccessor + Send {
         panic!("WorldGenLevel.getBlockBrightness is not implemented (RivetTodo #232)")
     }
 
+    /// `LevelReader.getRawBrightness(pos, 0)`, including undarkened sky light.
+    fn raw_brightness(&self, _pos: &BlockPos) -> i32 {
+        panic!("WorldGenLevel.getRawBrightness is not implemented (RivetTodo #232)")
+    }
+
     /// `Biome.shouldFreeze(LevelReader, BlockPos, boolean)` — the biome
     /// freeze verdict `SnowAndFreezeFeature` consumes (`level.getBiome(topPos)
     /// .value().shouldFreeze(level, belowPos, false)`).

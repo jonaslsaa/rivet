@@ -545,6 +545,21 @@ impl ServerLevel {
         self.live_light = Some(runtime);
     }
 
+    /// LevelReader.getRawBrightness(pos, 0) on the canonical live chunk.
+    pub(super) fn raw_brightness(&self, pos: &BlockPos) -> Option<i32> {
+        use super::world_gen_region::GenerationChunkView;
+        let chunk = self.chunk_map.get_chunk(ChunkPos::containing(pos))?;
+        let has_sky = self.generation_environment().map_or_else(
+            || self.dimension() == &overworld_dimension(),
+            |environment| environment.has_skylight(),
+        );
+        if has_sky {
+            chunk.raw_brightness(pos)
+        } else {
+            Some(chunk.get_block_light_at(pos.get_x(), pos.get_y(), pos.get_z()))
+        }
+    }
+
     pub fn queue_light_block_change(
         &mut self,
         pos: BlockPos,

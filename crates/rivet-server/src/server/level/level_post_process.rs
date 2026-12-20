@@ -105,6 +105,11 @@ impl<S: GenerationPostProcessServices> WorldGenLevel for LivePostProcessLevel<'_
     fn can_survive(&self, state: &BlockState, pos: &BlockPos) -> bool {
         region_can_survive(self, state, pos)
     }
+    fn raw_brightness(&self, pos: &BlockPos) -> i32 {
+        unwrap_world(self.level.raw_brightness(pos).ok_or_else(|| {
+            GenerationPostProcessError::Unavailable(format!("missing raw brightness at {pos:?}"))
+        }))
+    }
     fn set_block(&mut self, pos: &BlockPos, state: BlockState, flags: u32) -> bool {
         unwrap_world(self.services.set_block(self.level, *pos, state, flags))
     }

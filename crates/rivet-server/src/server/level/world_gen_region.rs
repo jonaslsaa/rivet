@@ -1622,9 +1622,19 @@ where
         if !chunk.is_light_correct() {
             return None;
         }
-        let block = chunk.get_block_light_at(pos.get_x(), pos.get_y(), pos.get_z());
-        let sky = chunk.get_sky_light_at(pos.get_x(), pos.get_y(), pos.get_z())?;
-        Some(block.max(sky.saturating_sub(self.get_sky_darken())))
+        chunk.raw_brightness(pos)
+    }
+
+    /// WorldGenRegion.getRawBrightness returns zero before LIGHT. An absent
+    /// chunk or malformed light storage still indicates an invalid read.
+    fn region_raw_brightness(&self, pos: &BlockPos) -> i32 {
+        let chunk = self.get_chunk_view(pos.get_x() >> 4, pos.get_z() >> 4);
+        if !chunk.is_light_correct() {
+            return 0;
+        }
+        chunk
+            .raw_brightness(pos)
+            .expect("invalid sky light storage")
     }
 
     /// `WorldGenRegion.isClientSide()` — false.
@@ -1788,10 +1798,62 @@ pub(super) fn region_can_survive(
     state: &BlockState,
     pos: &BlockPos,
 ) -> bool {
+    use rivet_registry::block_state_property::PropertyValue;
+    use rivet_registry::core::{Direction, Plane};
+    use rivet_registry::generated::tags::FLUID_TAG_BY_NAME;
+    use rivet_world::level::block_shape_context::SupportType;
+
     if let Some(verdict) = super::aquatic_survival::aquatic_can_survive(level, state, pos) {
         return verdict;
     }
     match state.block().name() {
+        // These four inherit BlockBehaviour.canSurvive unchanged.
+        "minecraft:melon" | "minecraft:pumpkin" | "minecraft:tuff" | "minecraft:potent_sulfur" => true,
+        "minecraft:sugar_cane" => {
+            let below_pos = pos.below();
+            let below = level.get_block_state(&below_pos);
+            if below.block() == state.block() {
+                return true;
+            }
+            below.is_in_tag("minecraft:supports_sugar_cane")
+                && Plane::Horizontal.faces().iter().any(|direction| {
+                    let adjacent = below_pos.relative(direction);
+                    let block = level.get_block_state(&adjacent);
+                    level.is_fluid_at_position(&adjacent, &|fluid| {
+                        FLUID_TAG_BY_NAME["minecraft:supports_sugar_cane_adjacently"].contains(&fluid.name())
+                    }) || block.is_in_tag("minecraft:supports_sugar_cane_adjacently")
+                })
+        }
+        "minecraft:lily_pad" => {
+            let below_pos = pos.below();
+            let below = level.get_block_state(&below_pos);
+            let supports = level.is_fluid_at_position(&below_pos, &|fluid| {
+                FLUID_TAG_BY_NAME["minecraft:supports_lily_pad"].contains(&fluid.name())
+            }) || below.is_in_tag("minecraft:supports_lily_pad");
+            supports && level.is_fluid_at_position(pos, &|fluid| *fluid == FluidId::EMPTY)
+        }
+        "minecraft:spore_blossom" => {
+            let above_pos = pos.above();
+            let above = level.get_block_state(&above_pos);
+            !above.is_in_tag("minecraft:unstable_bottom_center")
+                && level.is_face_sturdy_with(&above_pos, &above, &Direction::Down, SupportType::Center)
+                    .unwrap_or_else(|error| panic!("SporeBlossomBlock.canSurvive: {error}"))
+                && !level.is_fluid_at_position(pos, &|fluid| {
+                    FLUID_TAG_BY_NAME["minecraft:water"].contains(&fluid.name())
+                })
+        }
+        "minecraft:red_mushroom" | "minecraft:brown_mushroom" => {
+            let below = level.get_block_state(&pos.below());
+            below.is_in_tag("minecraft:overrides_mushroom_light_requirement")
+                || (level.raw_brightness(pos) < 13 && below.solid_render())
+        }
+        "minecraft:dead_bush" | "minecraft:short_dry_grass" | "minecraft:tall_dry_grass" => {
+            level.get_block_state(&pos.below()).is_in_tag("minecraft:supports_dry_vegetation")
+        }
+        "minecraft:azalea" | "minecraft:flowering_azalea" => {
+            level.get_block_state(&pos.below()).is_in_tag("minecraft:supports_azalea")
+        }
+        "minecraft:wither_rose" => level.get_block_state(&pos.below()).is_in_tag("minecraft:supports_wither_rose"),
         "minecraft:torch" | "minecraft:soul_torch" | "minecraft:copper_torch" | "minecraft:redstone_torch" => {
             let below = pos.below();
             level.is_face_sturdy_with(&below, &level.get_block_state(&below),
@@ -1852,13 +1914,29 @@ pub(super) fn region_can_survive(
             level.can_attach_to(&above_pos, &above, &rivet_registry::core::Direction::Down)
                 || above.block().name() == "minecraft:pale_hanging_moss"
         }
-        "minecraft:tall_grass" | "minecraft:large_fern" => {
-            let below = level.get_block_state(&pos.below());
-            if state.get_value(BlockStateProperties::DOUBLE_BLOCK_HALF)
-                == Some(rivet_registry::block_state_property::PropertyValue::Enum("upper")) {
-                below.block() == state.block() && below.get_value(BlockStateProperties::DOUBLE_BLOCK_HALF)
-                    == Some(rivet_registry::block_state_property::PropertyValue::Enum("lower"))
-            } else { below.is_in_tag("minecraft:supports_vegetation") }
+        "minecraft:tall_grass" | "minecraft:large_fern" | "minecraft:sunflower"
+        | "minecraft:lilac" | "minecraft:rose_bush" | "minecraft:peony"
+        | "minecraft:pitcher_plant" | "minecraft:tall_seagrass" | "minecraft:seagrass" => {
+            let below_pos = pos.below();
+            let below = level.get_block_state(&below_pos);
+            let half = BlockStateProperties::DOUBLE_BLOCK_HALF;
+            if state.get_value(half) == Some(PropertyValue::Enum("upper")) {
+                return below.block() == state.block()
+                    && below.get_value(half) == Some(PropertyValue::Enum("lower"));
+            }
+            if matches!(state.block().name(), "minecraft:seagrass" | "minecraft:tall_seagrass") {
+                let supported = level.is_face_sturdy(&below_pos, &below, &Direction::Up)
+                    && !below.is_in_tag("minecraft:cannot_support_seagrass");
+                if state.block().name() == "minecraft:seagrass" {
+                    return supported;
+                }
+                // TallSeagrassBlock tests isFull (amount 8), including falling water.
+                let fluid = rivet_world::fluid::FluidState::from_block(level.get_block_state(pos))
+                    .unwrap_or_else(|error| panic!("TallSeagrassBlock.canSurvive: {error}"));
+                return supported && FLUID_TAG_BY_NAME["minecraft:water"].contains(&fluid.id().name())
+                    && fluid.amount() == 8;
+            }
+            below.is_in_tag("minecraft:supports_vegetation")
         }
         "minecraft:leaf_litter" => {
             let below_pos = pos.below();
@@ -1883,6 +1961,10 @@ pub(super) fn region_can_survive(
         }
         "minecraft:short_grass"
         | "minecraft:fern"
+        | "minecraft:bush"
+        | "minecraft:pink_petals"
+        | "minecraft:wildflowers"
+        | "minecraft:sweet_berry_bush"
         | "minecraft:firefly_bush"
         // Blocks.java constructs exactly these eight as plain SaplingBlock.
         // SaplingBlock inherits VegetationBlock.canSurvive/mayPlaceOn;
@@ -1895,6 +1977,10 @@ pub(super) fn region_can_survive(
         | "minecraft:cherry_sapling"
         | "minecraft:dark_oak_sapling"
         | "minecraft:pale_oak_sapling" => level
+            .get_block_state(&pos.below())
+            .is_in_tag("minecraft:supports_vegetation"),
+        // WitherRoseBlock overrides mayPlaceOn and is handled above.
+        _ if state.is_in_tag("minecraft:small_flowers") => level
             .get_block_state(&pos.below())
             .is_in_tag("minecraft:supports_vegetation"),
         other => {
@@ -1939,6 +2025,10 @@ impl WorldGenLevel for WorldGenRegion<'_, StateId, ServerBiomeId, StructureKey> 
 
     fn get_block_brightness(&self, pos: &BlockPos) -> i32 {
         self.get_block_brightness(pos)
+    }
+
+    fn raw_brightness(&self, pos: &BlockPos) -> i32 {
+        self.region_raw_brightness(pos)
     }
 
     fn should_freeze(&self, freeze_pos: &BlockPos, check_neighbors: bool) -> bool {
@@ -2267,6 +2357,10 @@ impl WorldGenLevel for WorldGenRegion<'_, BlockState, WorldgenBiomeId, Structure
 
     fn get_block_brightness(&self, pos: &BlockPos) -> i32 {
         self.get_block_brightness(pos)
+    }
+
+    fn raw_brightness(&self, pos: &BlockPos) -> i32 {
+        self.region_raw_brightness(pos)
     }
 
     fn should_freeze(&self, freeze_pos: &BlockPos, check_neighbors: bool) -> bool {
