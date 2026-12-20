@@ -21,7 +21,7 @@ use rivet_registry::{
 use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::{
     fluid::{FluidError, FluidResult, FluidState},
-    level::block_shape_context::ShapeGeometry,
+    phys::shapes::voxel_shape::VoxelShape,
 };
 use std::sync::Arc;
 type MutationResult<T> = Result<T, LiveBlockMutationError>;
@@ -59,7 +59,7 @@ pub trait NativeWorldEffects: BlockEntityWorldServices + Send {
         level: &ServerLevel,
         pos: BlockPos,
         state: BlockState,
-    ) -> FluidResult<ShapeGeometry>;
+    ) -> FluidResult<VoxelShape>;
     fn water_over_lava_flow_speed(&self) -> i32;
     fn place_effectful_container(
         &mut self,
@@ -346,7 +346,7 @@ impl<E: NativeWorldEffects> FluidRuntimeServices for NativeWorldServices<E> {
         level: &ServerLevel,
         pos: BlockPos,
         state: BlockState,
-    ) -> FluidResult<ShapeGeometry> {
+    ) -> FluidResult<VoxelShape> {
         self.effects.contextual_collision(level, pos, state)
     }
     fn water_over_lava_flow_speed(&self) -> i32 {

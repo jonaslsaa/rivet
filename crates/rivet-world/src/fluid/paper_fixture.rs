@@ -3,6 +3,7 @@ use super::{containers, flowing::FluidWorld, *};
 use crate::{
     block::{Block, liquid_block::LiquidBlockWorld},
     level::block_shape_context::collision_geometry,
+    phys::shapes::shapes,
 };
 use rivet_registry::{
     core::{BlockPos, Direction},
@@ -114,7 +115,7 @@ impl FluidWorld for World {
             .ok_or_else(|| FluidError::Unavailable("oracle dynamic source collision".into()))?;
         let b = collision_geometry(&b, &to)
             .ok_or_else(|| FluidError::Unavailable("oracle dynamic target collision".into()))?;
-        Ok(!a.merged_face_occludes(&b, direction))
+        Ok(!shapes::merged_face_occludes(&a, &b, direction))
     }
     fn is_liquid_container(&self, state: BlockState) -> FluidResult<bool> {
         Ok(containers::behavior(state)?.is_container())
@@ -269,7 +270,7 @@ fn opposing_collision_face_unions_match_live_paper() {
         let shape_a = collision_geometry(&a, &pos).unwrap();
         let shape_b = collision_geometry(&b, &pos.relative(&direction)).unwrap();
         assert_eq!(
-            shape_a.merged_face_occludes(&shape_b, direction),
+            shapes::merged_face_occludes(&shape_a, &shape_b, direction),
             fields[3] == "1",
             "{line} {} {}",
             a.block().name(),

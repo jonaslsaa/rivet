@@ -102,7 +102,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use serde_json::Value;
 
@@ -116,14 +116,15 @@ use rivet_registry::block_state_property::PropertyValue;
 use rivet_registry::builder::RegistryBuilder;
 use rivet_registry::core::BlockPos;
 use rivet_registry::core::ChunkPos;
+use rivet_registry::core::Cursor3D;
 use rivet_registry::core::SectionPos;
 use rivet_registry::generated::biomes::BIOME_BY_ID;
-use rivet_registry::generated::block_behaviors::{StaticCollisionBox, static_collision_shape_of};
 use rivet_registry::generated::blocks::BlockId;
 use rivet_registry::generated::feature_data::{
     BIOME_GENERATION_SETTINGS_BY_NAME, CONFIGURED_FEATURE_BY_NAME, ConfiguredFeatureEntry,
     MOB_SPAWN_SETTINGS_BY_NAME, PLACED_FEATURE_BY_NAME, PlacedFeatureEntry,
 };
+use rivet_registry::generated::tags::ENTITY_TYPE_TAG_BY_NAME;
 use rivet_registry::holder::Holder;
 use rivet_registry::holder::RegistryId;
 use rivet_registry::holder_lookup::HolderGetter;
@@ -151,6 +152,7 @@ use rivet_world::biome::generated_biome_source::{
     dense_biome_id, overworld_biome_source, overworld_biome_source_from_getter,
 };
 use rivet_world::biome::multi_noise_biome_source::MultiNoiseBiomeSource;
+use rivet_world::block::Block;
 use rivet_world::block::blocks::Blocks;
 use rivet_world::chunk::chunk_generator::ChunkGenerator;
 use rivet_world::chunk::proto_chunk::ProtoChunk;
@@ -161,6 +163,9 @@ use rivet_world::chunk::storage::section_reconstruction::{
 };
 use rivet_world::chunk::upgrade_data::UpgradeData;
 use rivet_world::data::worldgen::worldgen_bootstraps::build_worldgen_registries;
+use rivet_world::level::block_shape_context::{
+    collision_geometry, horizontal_offset, missing_block_entity_collision,
+};
 use rivet_world::level::height_accessor::LevelHeightAccessor;
 use rivet_world::level::height_accessor::create as create_height_accessor;
 use rivet_world::level::{WorldBorderSettings, WorldGenLevel};
@@ -216,7 +221,9 @@ use rivet_world::levelgen::placement::{
     surface_relative_threshold_filter_codec, surface_water_depth_filter_codec,
 };
 use rivet_world::levelgen::world_generation_context::WorldGenerationContext;
-use rivet_world::spottedleaf::moonrise::patches::collisions::collision_util::voxel_shape_intersect;
+use rivet_world::phys::shapes::{
+    boolean_op::BooleanOp, collision_context::CollisionContext, shapes, voxel_shape::VoxelShape,
+};
 
 use super::generation_creature_runtime::{GenerationCreatureError, GenerationCreatureFactory};
 use super::structure_placement::StructurePlacementError;
@@ -226,6 +233,7 @@ use crate::server::level::world_gen_region::{
     BorrowedProtoHolder, CenterHolder, GenerationChunkHolderView, OwnedProtoHolder, WorldGenRegion,
 };
 use crate::server::lighting::{GeneratedLightStorage, GeneratedLightWorkspace};
+use crate::world::phys::shapes::collision_context;
 
 /// The overworld generated-chunk error surface — every failure is typed, never
 /// a silent fallback.
@@ -360,8 +368,8 @@ pub enum SpawnRegionError {
         chunk_pos: ChunkPos,
         biome: Option<&'static str>,
     },
-    /// Placement gates passed, but the entity registry/constructor is not yet
-    /// ported, so the population must stop before writing an entity tag.
+    /// The candidate needs unavailable entity dimensions or a constructor.
+    /// Population must stop before writing an entity tag.
     UnsupportedEntity {
         chunk_pos: ChunkPos,
         biome: &'static str,
@@ -4418,12 +4426,19 @@ fn run_spawn_population(
                 let y = adjust_spawn_y(region, spawner.ty, x, top_y, z);
                 let spawn_pos = BlockPos::new(x, y, z);
                 if is_spawn_position_ok(region, spawner.ty, &spawn_pos) {
+                    let unsupported = |position| SpawnRegionError::UnsupportedEntity {
+                        chunk_pos: center_pos,
+                        biome: biome_name,
+                        entity_type: spawner.ty,
+                        position,
+                    };
                     // Paper keeps EntityType dimensions as Java floats until the
                     // AABB constructor promotes them to doubles. Converting the
                     // exact f32 values here preserves both the clamp endpoints
                     // and the raw getSpawnAABB coordinates (not the rounded
                     // decimal literals' f64 approximations).
-                    let (width, height) = spawn_dimensions(spawner.ty);
+                    let (width, height) =
+                        spawn_dimensions(spawner.ty).ok_or_else(|| unsupported(spawn_pos))?;
                     let width = f64::from(width);
                     let height = f64::from(height);
                     let fx = (x as f64).clamp(xo as f64 + width, xo as f64 + 16.0 - width);
@@ -4443,14 +4458,8 @@ fn run_spawn_population(
                         // the four candidate-offset draws.
                         continue;
                     }
-                    let unsupported = || SpawnRegionError::UnsupportedEntity {
-                        chunk_pos: center_pos,
-                        biome: biome_name,
-                        entity_type: spawner.ty,
-                        position: entity_pos,
-                    };
                     let Some(factory) = factory else {
-                        return Err(unsupported());
+                        return Err(unsupported(entity_pos));
                     };
                     let mut entity = match factory.create(spawner.ty, generator.registry_access()) {
                         Ok(Some(entity)) => entity,
@@ -4458,7 +4467,7 @@ fn run_spawn_population(
                         // and before candidate-offset RNG, as in Java.
                         Ok(None) => continue,
                         Err(GenerationCreatureError::UnsupportedEntity(_)) => {
-                            return Err(unsupported());
+                            return Err(unsupported(entity_pos));
                         }
                         Err(error) => {
                             return Err(SpawnRegionError::CreatureRuntime(Arc::new(error)));
@@ -4596,7 +4605,7 @@ fn adjust_spawn_y(
 }
 
 /// `BlockState.isPathfindable(PathComputationType.LAND)`. The generated
-/// collision-face table supplies the default full-shape answer. The explicit
+/// collision geometry supplies the default full-shape answer. The explicit
 /// class families below mirror Paper overrides; context-sensitive classes are
 /// listed by their concrete registered block names rather than collapsing all
 /// dynamic shapes into one answer.
@@ -4708,12 +4717,9 @@ fn is_pathfindable_land(state: BlockState) -> bool {
             state.get_value(BlockStateProperties::LAYERS),
             Some(PropertyValue::Int(layers)) if layers < 5
         ),
-        // The default BlockBehaviour predicate is `!isCollisionShapeFullBlock`.
-        // Dynamic states still require a live collision context; an unknown
-        // dynamic shape must not be inferred from its zero-context samples.
-        // Static states can use the generated full-face mask for Paper's
-        // empty-context full-block predicate.
-        _ => !state.has_dynamic_shape() && state.collision_face_mask() != 0x3F,
+        // BlockBehaviour uses the empty getter at BlockPos.ZERO.
+        _ => collision_geometry(&state, &BlockPos::ZERO)
+            .is_some_and(|shape| !shape.moonrise_is_full_block()),
     }
 }
 
@@ -4738,8 +4744,9 @@ fn is_spawn_position_ok(
     let below = pos.below();
     let below_state = region.get_block_state(&below);
     is_valid_spawn_floor(below_state, entity_type)
-        && is_valid_empty_spawn_block(region.get_block_state(pos), entity_type, pos)
+        && is_valid_empty_spawn_block(region, region.get_block_state(pos), entity_type, pos)
         && is_valid_empty_spawn_block(
+            region,
             region.get_block_state(&pos.above()),
             entity_type,
             &pos.above(),
@@ -4814,374 +4821,142 @@ fn is_valid_spawn_floor(state: BlockState, entity_type: &str) -> bool {
     state.is_face_sturdy(rivet_registry::core::Direction::Up) && state.light_emission() < 14
 }
 
-fn is_valid_empty_spawn_block(state: BlockState, entity_type: &str, pos: &BlockPos) -> bool {
-    // `NaturalSpawner.isValidEmptySpawnBlock` only asks whether the empty
-    // collision shape is a full block, then applies signal/fluid/tag/danger
-    // predicates. Known dynamic shapes use their concrete Paper fallback;
-    // unknown dynamic shapes fail closed because their context is unavailable.
-    // For an unknown static shape, the generated full-face mask still answers
-    // the exact empty-context full-block predicate, so a partial shape must
-    // follow Paper rather than being blanket-rejected.
-    let is_full = match spawn_collision_shape(state, pos, SpawnCollisionContext::Empty) {
-        Some(shape) => shape.is_full(),
-        None if !state.has_dynamic_shape() => state.collision_face_mask() == 0x3F,
-        None => return false,
+fn is_valid_empty_spawn_block(
+    region: &WorldGenRegion<'_, BlockState, WorldgenBiomeId, StructureKey>,
+    state: BlockState,
+    entity_type: &str,
+    pos: &BlockPos,
+) -> bool {
+    // NaturalSpawner.isValidEmptySpawnBlock asks about the whole collision
+    // shape, not the six face masks. Missing dynamic inputs fail closed.
+    let context = collision_context::empty();
+    let Some(shape) = spawn_collision_shape(region, state, pos, context.as_ref(), None) else {
+        return false;
     };
-    !is_full
+    !shape.moonrise_is_full_block()
         && !is_signal_source(state)
         && state.fluid_empty()
         && !state.is_in_tag("minecraft:prevent_mob_spawning_inside")
         && !is_dangerous_spawn_block(state, entity_type)
 }
 
-/// A compact VoxelShape slice for generation-time collision checks. Static
-/// state boxes come from the pinned Paper `VoxelShape.toAabbs()` fixture;
-/// position/context-sensitive dynamic families remain explicit below. Unknown
-/// dynamic shapes stay unavailable for obstruction checks, while
-/// `is_valid_empty_spawn_block` separately uses the generated full-face mask
-/// for Paper's empty-context full-block predicate.
-/// `shape.move(pos).bounds()` intersected with `entity` the way Paper's
-/// partial-VoxelShape path does it (`CollisionUtil.voxelShapeIntersect`).
-fn box_intersects(shape: &AABB, block_x: i32, block_y: i32, block_z: i32, entity: &AABB) -> bool {
-    voxel_shape_intersect(
-        &shape.move_xyz(block_x as f64, block_y as f64, block_z as f64),
-        entity,
-    )
-}
-
-/// The same box test for an exact full cube, which Paper's `BlockCollisions`
-/// takes through the optimized `Shapes.block()` path: a raw `AABB.intersects`.
-fn box_intersects_raw(
-    shape: &AABB,
-    block_x: i32,
-    block_y: i32,
-    block_z: i32,
-    entity: &AABB,
-) -> bool {
-    shape
-        .move_xyz(block_x as f64, block_y as f64, block_z as f64)
-        .intersects(entity)
-}
-
-fn box_is_full(shape: &AABB) -> bool {
-    shape.min_x == 0.0
-        && shape.min_y == 0.0
-        && shape.min_z == 0.0
-        && shape.max_x == 1.0
-        && shape.max_y == 1.0
-        && shape.max_z == 1.0
-}
-
-// RivetTodo(#834): stand-in for `CollisionContext.empty()` and `VoxelShape` in spawn obstruction checks.
-#[allow(dead_code)]
-#[derive(Clone, Copy)]
-enum SpawnCollisionContext<'a> {
-    Empty,
-    #[allow(dead_code)]
-    Entity {
-        entity_type: &'a str,
-        entity_min_y: f64,
-    },
-}
-
-#[derive(Clone, Copy)]
-enum SpawnCollisionShape {
-    Empty,
-    Full,
-    Box(AABB),
-    /// Exact static Paper collision boxes from the generated StateId table.
-    StaticBoxes(&'static [StaticCollisionBox]),
-    /// Paper's empty-context scaffolding shape: a full top plate and four
-    /// corner posts. The empty collision context reports `isAbove(..., true)`
-    /// as true, selecting `SHAPE_STABLE` for every scaffolding state.
-    Multi([AABB; 5]),
-}
-
-impl SpawnCollisionShape {
-    fn is_full(self) -> bool {
-        match self {
-            Self::Full => true,
-            Self::Empty | Self::Multi(_) | Self::StaticBoxes(_) => false,
-            Self::Box(shape) => box_is_full(&shape),
-        }
-    }
-
-    fn intersects(self, block_x: i32, block_y: i32, block_z: i32, entity: &AABB) -> bool {
-        match self {
-            Self::Empty => false,
-            // Paper's BlockCollisions takes the optimized Shapes.block() path
-            // for an exact full cube, whose AABB test is raw (without the
-            // partial-shape CollisionUtil epsilon).
-            Self::Full => box_intersects_raw(
-                &AABB::new(0.0, 0.0, 0.0, 1.0, 1.0, 1.0),
-                block_x,
-                block_y,
-                block_z,
-                entity,
-            ),
-            Self::Box(shape) => box_intersects(&shape, block_x, block_y, block_z, entity),
-            // Every StaticBoxes value is a partial VoxelShape. Exact full-cube
-            // table entries are normalized to Self::Full below, so this path
-            // always uses CollisionUtil's 1e-7 overlap margin.
-            Self::StaticBoxes(boxes) => boxes
-                .iter()
-                .copied()
-                .map(static_box_to_spawn_shape)
-                .any(|shape| box_intersects(&shape, block_x, block_y, block_z, entity)),
-            Self::Multi(shapes) => shapes
-                .into_iter()
-                .any(|shape| box_intersects(&shape, block_x, block_y, block_z, entity)),
-        }
-    }
-}
-
-fn static_box_to_spawn_shape(shape: StaticCollisionBox) -> AABB {
-    let unit = |value: i8| f64::from(value) / 32.0;
-    AABB::new(
-        unit(shape.min_x),
-        unit(shape.min_y),
-        unit(shape.min_z),
-        unit(shape.max_x),
-        unit(shape.max_y),
-        unit(shape.max_z),
-    )
-}
-
-fn static_box_is_full(shape: StaticCollisionBox) -> bool {
-    shape.min_x == 0
-        && shape.min_y == 0
-        && shape.min_z == 0
-        && shape.max_x == 32
-        && shape.max_y == 32
-        && shape.max_z == 32
-}
-
-/// The collision boxes yielded by `BlockState.getCollisionShape` for the
-/// worldgen states that can occur in the generated spawn workspace. Full cubes
-/// use Paper's six-face collision sample; leaves/vegetation/fluids are empty;
-/// partial snow/cactus shapes retain their VoxelShape bounds.
+/// BlockState.getCollisionShape for the generation workspace. The initial
+/// noCollision(AABB) query has no entity. Only a newly spawned creature's
+/// type is relevant to the supported entity-dependent powder snow branch.
 fn spawn_collision_shape(
+    region: &WorldGenRegion<'_, BlockState, WorldgenBiomeId, StructureKey>,
     state: BlockState,
     pos: &BlockPos,
-    context: SpawnCollisionContext<'_>,
-) -> Option<SpawnCollisionShape> {
-    let name = state.block().name();
-
-    // Block-entity-backed moving pistons have no entity in this worldgen
-    // region, and a missing shulker block entity uses ShulkerBoxBlock's
-    // full-cube fallback. Powder snow is empty for CollisionContext.empty(),
-    // but a walkable mob standing above it sees the full collision cube in
-    // Mob.checkSpawnObstruction's entity context.
-    let dynamic_shape = match name {
-        "minecraft:powder_snow" => Some(match context {
-            SpawnCollisionContext::Entity {
-                entity_type,
-                entity_min_y,
-            } if matches!(entity_type, "minecraft:rabbit" | "minecraft:fox")
-                && entity_min_y > pos.get_y() as f64 + 1.0 - 1.0e-5 =>
+    context: &dyn CollisionContext,
+    entity_type: Option<&str>,
+) -> Option<VoxelShape> {
+    if let Some(shape) = collision_geometry(&state, pos) {
+        return Some(shape);
+    }
+    match state.block().name() {
+        "minecraft:powder_snow" => {
+            let walkable = entity_type.is_some_and(|kind| {
+                ENTITY_TYPE_TAG_BY_NAME["minecraft:powder_snow_walkable_mobs"].contains(&kind)
+            });
+            if !context.is_placement()
+                && walkable
+                && context.is_above(&shapes::block(), pos, false)
+                && !context.is_descending()
             {
-                SpawnCollisionShape::Full
+                Some(shapes::block())
+            } else {
+                Some(shapes::empty())
             }
-            _ => SpawnCollisionShape::Empty,
-        }),
-        "minecraft:moving_piston" => Some(SpawnCollisionShape::Empty),
-        name if name.ends_with("shulker_box") => Some(SpawnCollisionShape::Full),
-        "minecraft:bamboo" => Some(SpawnCollisionShape::Box(
-            AABB::new(6.5 / 16.0, 0.0, 6.5 / 16.0, 9.5 / 16.0, 1.0, 9.5 / 16.0).move_xyz(
-                block_offset(pos).0,
-                0.0,
-                block_offset(pos).1,
-            ),
-        )),
-        "minecraft:scaffolding" => {
-            let stable = [
-                AABB::new(0.0, 14.0 / 16.0, 0.0, 1.0, 1.0, 1.0),
-                AABB::new(0.0, 0.0, 0.0, 2.0 / 16.0, 1.0, 2.0 / 16.0),
-                AABB::new(14.0 / 16.0, 0.0, 0.0, 1.0, 1.0, 2.0 / 16.0),
-                AABB::new(0.0, 0.0, 14.0 / 16.0, 2.0 / 16.0, 1.0, 1.0),
-                AABB::new(14.0 / 16.0, 0.0, 14.0 / 16.0, 1.0, 1.0, 1.0),
-            ];
-            let entity_shape = match context {
-                SpawnCollisionContext::Empty => SpawnCollisionShape::Multi(stable),
-                SpawnCollisionContext::Entity { entity_min_y, .. }
-                    if entity_min_y > pos.get_y() as f64 + 1.0 - 1.0e-5 =>
-                {
-                    SpawnCollisionShape::Multi(stable)
-                }
-                SpawnCollisionContext::Entity { entity_min_y, .. }
-                    if state.get_value(BlockStateProperties::STABILITY_DISTANCE).is_some_and(
-                        |value| matches!(value, PropertyValue::Int(distance) if distance != 0),
-                    ) && state
-                        .get_value(BlockStateProperties::BOTTOM)
-                        .is_some_and(|value| matches!(value, PropertyValue::Bool(true)))
-                        // `SHAPE_BELOW_BLOCK` is two pixels tall; the
-                        // entity context must be above that shape, not merely
-                        // above the block's bottom face.
-                        && entity_min_y > pos.get_y() as f64 + 2.0 / 16.0 - 1.0e-5 =>
-                {
-                    SpawnCollisionShape::Box(AABB::new(0.0, 0.0, 0.0, 1.0, 2.0 / 16.0, 1.0))
-                }
-                SpawnCollisionContext::Entity { .. } => SpawnCollisionShape::Empty,
-            };
-            Some(entity_shape)
         }
+        "minecraft:scaffolding" => scaffolding_collision_shape(state, pos, context),
         "minecraft:pointed_dripstone" | "minecraft:sulfur_spike" => {
-            Some(speleothem_collision_shape(state, pos)?)
+            speleothem_collision_shape(state, pos)
         }
-        _ if state.has_dynamic_shape() => None,
-        _ => None,
-    };
-    if dynamic_shape.is_some() {
-        return dynamic_shape;
+        _ => {
+            // Only an absent block entity permits the Java fallback. The
+            // generation view can also carry pending tags or a live entity,
+            // whose animation or piston progress needs the typed bridge.
+            let missing = missing_block_entity_collision(&state)?;
+            let chunk = region
+                .try_get_chunk_view(
+                    pos.get_x() >> 4,
+                    pos.get_z() >> 4,
+                    ChunkStatus::Empty,
+                    false,
+                )
+                .ok()?;
+            if chunk.get_block_entity(pos).is_some() || chunk.get_block_entity_nbt(pos).is_some() {
+                return None;
+            }
+            Some(missing)
+        }
     }
-    if state.has_dynamic_shape() {
-        return None;
-    }
-    // Every non-dynamic StateId is covered by the Paper-generated static
-    // collision table. Unlike behavior words or face masks, this preserves
-    // the complete union of boxes for stairs, fences, plates, and all other
-    // partial shapes.
-    if let Some(boxes) = static_collision_shape_of(state.id()) {
-        return Some(if boxes.len() == 1 && static_box_is_full(boxes[0]) {
-            SpawnCollisionShape::Full
-        } else {
-            SpawnCollisionShape::StaticBoxes(boxes)
-        });
-    }
+}
 
-    if state.is_air()
-        || matches!(
-            name,
-            "minecraft:water" | "minecraft:lava" | "minecraft:bubble_column"
+fn scaffolding_collision_shape(
+    state: BlockState,
+    pos: &BlockPos,
+    context: &dyn CollisionContext,
+) -> Option<VoxelShape> {
+    static STABLE: LazyLock<VoxelShape> = LazyLock::new(|| {
+        shapes::or_many(
+            &Block::column(16.0, 14.0, 16.0),
+            &[
+                Block::box_(0.0, 0.0, 0.0, 2.0, 16.0, 2.0),
+                Block::box_(14.0, 0.0, 0.0, 16.0, 16.0, 2.0),
+                Block::box_(0.0, 0.0, 14.0, 2.0, 16.0, 16.0),
+                Block::box_(14.0, 0.0, 14.0, 16.0, 16.0, 16.0),
+            ],
         )
-    {
-        return Some(SpawnCollisionShape::Empty);
-    }
-    // Waterlogged solids retain their block collision shape in Paper; only
-    // the standalone liquid blocks above are empty. Vegetation and other
-    // no-collision blocks are the exact empty-shape cases used by generation.
-    if matches!(
-        name,
-        "minecraft:short_grass"
-            | "minecraft:fern"
-            | "minecraft:dead_bush"
-            | "minecraft:bush"
-            | "minecraft:short_dry_grass"
-            | "minecraft:tall_dry_grass"
-            | "minecraft:seagrass"
-            | "minecraft:tall_seagrass"
-            | "minecraft:fire"
-            | "minecraft:soul_fire"
-            | "minecraft:vine"
-            | "minecraft:glow_lichen"
-            | "minecraft:tall_grass"
-            | "minecraft:large_fern"
-            | "minecraft:crimson_roots"
-            | "minecraft:warped_roots"
-            | "minecraft:nether_sprouts"
-            | "minecraft:red_mushroom"
-            | "minecraft:brown_mushroom"
-    ) {
-        return Some(SpawnCollisionShape::Empty);
-    }
-    // Paper's cached collision-shape face query is an exact full-face test.
-    // Unlike the heightmap's blocksMotion bit, it correctly classifies leaves,
-    // glass, and waterlogged full blocks as full collision cubes.
-    if state.collision_face_mask() == 0x3F {
-        return Some(SpawnCollisionShape::Full);
-    }
-    if name == "minecraft:snow" {
-        let Some(PropertyValue::Int(layers)) = state.get_value(BlockStateProperties::LAYERS) else {
-            return None;
-        };
-        let height = f64::from(layers.clamp(1, 8)) / 8.0;
-        return Some(SpawnCollisionShape::Box(AABB::new(
-            0.0, 0.0, 0.0, 1.0, height, 1.0,
-        )));
-    }
-    if name == "minecraft:cactus" {
-        return Some(SpawnCollisionShape::Box(AABB::new(
-            1.0 / 16.0,
-            0.0,
-            1.0 / 16.0,
-            15.0 / 16.0,
-            1.0,
-            15.0 / 16.0,
-        )));
-    }
-    None
-}
+    });
+    static BELOW_BLOCK: LazyLock<VoxelShape> =
+        LazyLock::new(|| shapes::block().move_xyz(0.0, -1.0, 0.0).optimize());
+    static UNSTABLE_BOTTOM: LazyLock<VoxelShape> = LazyLock::new(|| Block::column(16.0, 0.0, 2.0));
 
-fn block_offset_with_max(pos: &BlockPos, max_horizontal_offset: f64) -> (f64, f64) {
-    let seed = rivet_util::mth::get_seed(pos.get_x(), 0, pos.get_z());
-    let x = (((seed & 15) as f32 / 15.0_f32) as f64 - 0.5) * 0.5;
-    let z = ((((seed >> 8) & 15) as f32 / 15.0_f32) as f64 - 0.5) * 0.5;
-    (
-        x.clamp(-max_horizontal_offset, max_horizontal_offset),
-        z.clamp(-max_horizontal_offset, max_horizontal_offset),
-    )
-}
-
-fn block_offset(pos: &BlockPos) -> (f64, f64) {
-    block_offset_with_max(pos, 0.25)
+    if context.is_placement() {
+        return Some(shapes::empty());
+    }
+    if context.is_above(&shapes::block(), pos, true) && !context.is_descending() {
+        return Some(STABLE.clone());
+    }
+    // SHAPE_BELOW_BLOCK is the full cube one block down. Its top is y=0,
+    // distinct from the top of the two-pixel plate returned on success.
+    let PropertyValue::Int(distance) = state.get_value(BlockStateProperties::STABILITY_DISTANCE)?
+    else {
+        return None;
+    };
+    let PropertyValue::Bool(bottom) = state.get_value(BlockStateProperties::BOTTOM)? else {
+        return None;
+    };
+    if distance != 0 && bottom && context.is_above(&BELOW_BLOCK, pos, true) {
+        Some(UNSTABLE_BOTTOM.clone())
+    } else {
+        Some(shapes::empty())
+    }
 }
 
 fn speleothem_offset(pos: &BlockPos) -> (f64, f64) {
-    // Paper's SpeleothemBlock.MAX_HORIZONTAL_OFFSET is
-    // SHAPE_BASE.min(X) = 2/16, not BlockBehaviour's default 1/4.
-    block_offset_with_max(pos, 2.0 / 16.0)
+    // SpeleothemBlock.MAX_HORIZONTAL_OFFSET = SHAPE_BASE.min(X).
+    horizontal_offset(pos, 2.0 / 16.0)
 }
 
-fn speleothem_collision_shape(state: BlockState, pos: &BlockPos) -> Option<SpawnCollisionShape> {
-    // Keep all six axes explicit. `Block.column(sizeXZ, minY, maxY)` uses the
-    // same X/Z diameter, but spelling out both horizontal bounds prevents the
-    // vertical max from being reused as a Z bound when this table changes.
-    let (min_x, min_y, min_z, max_x, max_y, max_z) =
-        match state.get_value(BlockStateProperties::SPELEOTHEM_THICKNESS) {
-            Some(PropertyValue::Enum("tip_merge")) => {
-                (5.0 / 16.0, 0.0, 5.0 / 16.0, 11.0 / 16.0, 1.0, 11.0 / 16.0)
+fn speleothem_collision_shape(state: BlockState, pos: &BlockPos) -> Option<VoxelShape> {
+    let shape = match state.get_value(BlockStateProperties::SPELEOTHEM_THICKNESS)? {
+        PropertyValue::Enum("tip_merge") => Block::column(6.0, 0.0, 16.0),
+        PropertyValue::Enum("tip") => {
+            match state.get_value(BlockStateProperties::VERTICAL_DIRECTION)? {
+                PropertyValue::Enum("up") => Block::column(6.0, 0.0, 11.0),
+                PropertyValue::Enum("down") => Block::column(6.0, 5.0, 16.0),
+                _ => return None,
             }
-            Some(PropertyValue::Enum("tip")) => {
-                match state.get_value(BlockStateProperties::VERTICAL_DIRECTION) {
-                    Some(PropertyValue::Enum("up")) => (
-                        5.0 / 16.0,
-                        0.0,
-                        5.0 / 16.0,
-                        11.0 / 16.0,
-                        11.0 / 16.0,
-                        11.0 / 16.0,
-                    ),
-                    Some(PropertyValue::Enum("down")) => (
-                        5.0 / 16.0,
-                        5.0 / 16.0,
-                        5.0 / 16.0,
-                        11.0 / 16.0,
-                        1.0,
-                        11.0 / 16.0,
-                    ),
-                    _ => return None,
-                }
-            }
-            Some(PropertyValue::Enum("frustum")) => {
-                (4.0 / 16.0, 0.0, 4.0 / 16.0, 12.0 / 16.0, 1.0, 12.0 / 16.0)
-            }
-            Some(PropertyValue::Enum("middle")) => {
-                (3.0 / 16.0, 0.0, 3.0 / 16.0, 13.0 / 16.0, 1.0, 13.0 / 16.0)
-            }
-            Some(PropertyValue::Enum("base")) => {
-                (2.0 / 16.0, 0.0, 2.0 / 16.0, 14.0 / 16.0, 1.0, 14.0 / 16.0)
-            }
-            _ => return None,
-        };
-    let (offset_x, offset_z) = speleothem_offset(pos);
-    Some(SpawnCollisionShape::Box(AABB::new(
-        min_x + offset_x,
-        min_y,
-        min_z + offset_z,
-        max_x + offset_x,
-        max_y,
-        max_z + offset_z,
-    )))
+        }
+        PropertyValue::Enum("frustum") => Block::column(8.0, 0.0, 16.0),
+        PropertyValue::Enum("middle") => Block::column(10.0, 0.0, 16.0),
+        PropertyValue::Enum("base") => Block::column(12.0, 0.0, 16.0),
+        _ => return None,
+    };
+    let (dx, dz) = speleothem_offset(pos);
+    Some(shape.move_xyz(dx, 0.0, dz))
 }
 
 fn spawn_aabb(x: f64, y: i32, z: f64, width: f64, height: f64) -> AABB {
@@ -5196,30 +4971,58 @@ fn spawn_aabb(x: f64, y: i32, z: f64, width: f64, height: f64) -> AABB {
     )
 }
 
+/// BlockCollisions.computeNext distinguishes the Shapes.block() singleton
+/// from a geometrically equal shape. Only the singleton uses raw AABB overlap.
+fn block_intersects(
+    pos: &BlockPos,
+    block: &VoxelShape,
+    entity: &AABB,
+    entity_shape: &VoxelShape,
+) -> bool {
+    let x = f64::from(pos.get_x());
+    let y = f64::from(pos.get_y());
+    let z = f64::from(pos.get_z());
+    if block.ptr_eq(&shapes::block()) {
+        return entity.intersects_xyz(x, y, z, x + 1.0, y + 1.0, z + 1.0);
+    }
+    let moved = block.move_xyz(x, y, z);
+    !moved.is_empty() && shapes::join_is_not_empty(&moved, entity_shape, BooleanOp::AND)
+}
+
 fn collision_free(
     region: &WorldGenRegion<'_, BlockState, WorldgenBiomeId, StructureKey>,
     entity: AABB,
-    context: SpawnCollisionContext<'_>,
+    context: &dyn CollisionContext,
 ) -> Option<bool> {
-    // BlockCollisions scans one block beyond each AABB face. That extra ring is
-    // observable for offset shapes such as bamboo and pointed dripstone, whose
-    // VoxelShape may protrude into a neighbouring block.
-    let min_x = rivet_util::mth::floor_d(entity.min_x - 1.0e-7).wrapping_sub(1);
-    let max_x = rivet_util::mth::floor_d(entity.max_x + 1.0e-7).wrapping_add(1);
-    let min_y = rivet_util::mth::floor_d(entity.min_y - 1.0e-7).wrapping_sub(1);
-    let max_y = rivet_util::mth::floor_d(entity.max_y + 1.0e-7).wrapping_add(1);
-    let min_z = rivet_util::mth::floor_d(entity.min_z - 1.0e-7).wrapping_sub(1);
-    let max_z = rivet_util::mth::floor_d(entity.max_z + 1.0e-7).wrapping_add(1);
-    for block_x in min_x..=max_x {
-        for block_z in min_z..=max_z {
-            for block_y in min_y..=max_y {
-                let block_pos = BlockPos::new(block_x, block_y, block_z);
-                let state = region.get_block_state(&block_pos);
-                let shape = spawn_collision_shape(state, &block_pos, context)?;
-                if shape.intersects(block_x, block_y, block_z, &entity) {
-                    return Some(false);
-                }
-            }
+    let entity_shape = shapes::create_aabb(&entity);
+    let lower = |v| rivet_util::mth::floor_d(v - shapes::EPSILON).wrapping_sub(1);
+    let upper = |v| rivet_util::mth::floor_d(v + shapes::EPSILON).wrapping_add(1);
+    let mut cursor = Cursor3D::new(
+        lower(entity.min_x),
+        lower(entity.min_y),
+        lower(entity.min_z),
+        upper(entity.max_x),
+        upper(entity.max_y),
+        upper(entity.max_z),
+    );
+    while cursor.advance() {
+        let face_type = cursor.get_next_type();
+        if face_type == Cursor3D::TYPE_CORNER {
+            continue;
+        }
+        let pos = BlockPos::new(cursor.next_x(), cursor.next_y(), cursor.next_z());
+        let state = region.get_block_state(&pos);
+        // The generated special-collision bit includes MOVING_PISTON,
+        // which has a dynamic shape and thus also hasLargeCollisionShape.
+        if (face_type == Cursor3D::TYPE_FACE && !state.is_special_colliding())
+            || (face_type == Cursor3D::TYPE_EDGE
+                && state.block().name() != "minecraft:moving_piston")
+        {
+            continue;
+        }
+        let shape = spawn_collision_shape(region, state, &pos, context, None)?;
+        if block_intersects(&pos, &shape, &entity, &entity_shape) {
+            return Some(false);
         }
     }
     Some(true)
@@ -5349,8 +5152,8 @@ fn entity_spawn_floor(state: BlockState, entity_type: &str, biome_name: &str) ->
 /// Paper 26.2 base dimensions used before construction (scale defaults to 1).
 /// They remain `f32` because Paper stores dimensions as Java floats and only
 /// promotes them when constructing the double-precision AABB.
-fn spawn_dimensions(entity_type: &str) -> (f32, f32) {
-    match entity_type {
+fn spawn_dimensions(entity_type: &str) -> Option<(f32, f32)> {
+    Some(match entity_type {
         "minecraft:armadillo" => (0.7, 0.65),
         "minecraft:camel" => (1.7, 2.375),
         "minecraft:chicken" => (0.4, 0.7),
@@ -5370,12 +5173,8 @@ fn spawn_dimensions(entity_type: &str) -> (f32, f32) {
         "minecraft:rabbit" => (0.49, 0.6),
         "minecraft:turtle" => (1.2, 0.4),
         "minecraft:wolf" => (0.6, 0.85),
-        // Generated data is closed over the entries above. Keep an explicit
-        // vanilla fallback for a future table addition; it remains a normal
-        // collision gate and cannot turn an ordinary rejection into an entity
-        // capability error.
-        _ => (0.9, 0.9),
-    }
+        _ => return None,
+    })
 }
 
 fn no_collision(
@@ -5391,9 +5190,32 @@ fn no_collision(
     collision_free(
         region,
         spawn_aabb(x, y, z, width, height),
-        SpawnCollisionContext::Empty,
+        collision_context::empty().as_ref(),
     )
     .unwrap_or(false)
+}
+
+/// LevelReader.containsAnyLiquid iterates through ceil(max) exclusively.
+/// Subtracting machine epsilon from an integral world coordinate can leave
+/// it unchanged and incorrectly include the next block.
+fn contains_any_liquid(
+    region: &WorldGenRegion<'_, BlockState, WorldgenBiomeId, StructureKey>,
+    entity: &AABB,
+) -> bool {
+    use rivet_util::mth::{ceil_d, floor_d};
+    for x in floor_d(entity.min_x)..ceil_d(entity.max_x) {
+        for y in floor_d(entity.min_y)..ceil_d(entity.max_y) {
+            for z in floor_d(entity.min_z)..ceil_d(entity.max_z) {
+                if !region
+                    .get_block_state(&BlockPos::new(x, y, z))
+                    .fluid_empty()
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// The post-construction `Mob.checkSpawnObstruction` gate available without an
@@ -5410,23 +5232,8 @@ fn spawn_obstruction_ok(
     height: f64,
 ) -> bool {
     let entity = spawn_aabb(x, y, z, width, height);
-    let min_x = rivet_util::mth::floor_d(entity.min_x);
-    let max_x = rivet_util::mth::floor_d(entity.max_x - f64::EPSILON);
-    let min_y = rivet_util::mth::floor_d(entity.min_y);
-    let max_y = rivet_util::mth::floor_d(entity.max_y - f64::EPSILON);
-    let min_z = rivet_util::mth::floor_d(entity.min_z);
-    let max_z = rivet_util::mth::floor_d(entity.max_z - f64::EPSILON);
-    for block_x in min_x..=max_x {
-        for block_z in min_z..=max_z {
-            for block_y in min_y..=max_y {
-                if !region
-                    .get_block_state(&BlockPos::new(block_x, block_y, block_z))
-                    .fluid_empty()
-                {
-                    return false;
-                }
-            }
-        }
+    if contains_any_liquid(region, &entity) {
+        return false;
     }
     if entity_type == "minecraft:ocelot" {
         // Ocelot overrides Mob.checkSpawnObstruction: after the generic
@@ -5540,6 +5347,7 @@ mod tests {
     use rivet_nbt::list_tag::ListTag;
     use rivet_nbt::tag::Tag;
     use rivet_registry::fluid_id::FluidId;
+    use rivet_registry::generated::block_behaviors::static_collision_shape_of;
     use rivet_registry::generated::block_states::StateId;
     use rivet_util::RandomSource;
     use rivet_world::level::WorldGenLevel;
@@ -10345,49 +10153,200 @@ mod tests {
 
     #[test]
     fn spawn_dimensions_match_paper_entity_type_sizes() {
-        assert_eq!(spawn_dimensions("minecraft:cow"), (0.9, 1.4));
-        assert_eq!(spawn_dimensions("minecraft:ocelot"), (0.6, 0.7));
-        assert_eq!(spawn_dimensions("minecraft:sheep"), (0.9, 1.3));
-        assert_eq!(spawn_dimensions("minecraft:turtle"), (1.2, 0.4));
-        assert_eq!(spawn_dimensions("minecraft:camel"), (1.7, 2.375));
+        assert_eq!(spawn_dimensions("minecraft:cow"), Some((0.9, 1.4)));
+        assert_eq!(spawn_dimensions("minecraft:ocelot"), Some((0.6, 0.7)));
+        assert_eq!(spawn_dimensions("minecraft:sheep"), Some((0.9, 1.3)));
+        assert_eq!(spawn_dimensions("minecraft:turtle"), Some((1.2, 0.4)));
+        assert_eq!(spawn_dimensions("minecraft:camel"), Some((1.7, 2.375)));
+        for settings in MOB_SPAWN_SETTINGS_BY_NAME.values() {
+            for entry in settings.creature {
+                assert!(spawn_dimensions(entry.ty).is_some(), "{}", entry.ty);
+            }
+        }
+        assert_eq!(spawn_dimensions("rivet:missing"), None);
     }
 
     #[test]
     fn spawn_dimensions_preserve_java_float_to_aabb_promotion() {
-        let (width, height) = spawn_dimensions("minecraft:donkey");
+        let (width, height) = spawn_dimensions("minecraft:donkey").unwrap();
         assert_eq!(width, 1.3964844_f32);
         assert_eq!(height, 1.5_f32);
         assert_eq!(f64::from(width), 1.396484375_f64);
     }
 
+    fn collision_terrain(
+        generator: &Arc<OverworldGenerator>,
+        pos: BlockPos,
+        state: BlockState,
+    ) -> (
+        ProtoChunk<BlockState, WorldgenBiomeId, StructureKey>,
+        SpawnRegionProtos,
+    ) {
+        let chunk = ChunkPos::containing(&pos);
+        let mut center = spawn_region_neighbour(generator, chunk, 3);
+        center.set_persisted_status(ChunkStatus::Light);
+        center.set_block_state(pos.get_x(), pos.get_y(), pos.get_z(), state);
+        (center, spawn_region_workspace(generator, chunk, 3))
+    }
+
+    #[test]
+    fn spawn_collision_matches_paper_block_collisions_in_real_region() {
+        use crate::world::phys::shapes::entity_collision_context::EntityCollisionContext;
+        use rivet_world::item::item_stack::ItemStack;
+        use rivet_world::phys::shapes::collision_context::position_context;
+
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct Case {
+            name: String,
+            state: u16,
+            pos: [i32; 3],
+            height: Option<f64>,
+            placement: bool,
+            singleton: bool,
+            full: bool,
+            boxes: Vec<[i64; 6]>,
+            test: [i64; 6],
+            free: bool,
+            liquid: bool,
+            cow: [i64; 6],
+            cow_free: bool,
+            cow_liquid: bool,
+        }
+
+        fn bits(b: &AABB) -> [i64; 6] {
+            [b.min_x, b.min_y, b.min_z, b.max_x, b.max_y, b.max_z].map(|v| v.to_bits() as i64)
+        }
+
+        let generator = test_generator();
+        let fixture =
+            include_str!("../../../../../tools/rivet-oracle/fixtures/spawn-collision.jsonl");
+        assert_eq!(fixture.lines().count(), 29);
+        for line in fixture.lines() {
+            let row: Case = serde_json::from_str(line).unwrap();
+            let name = row.name;
+            let [x, y, z] = row.pos;
+            let pos = BlockPos::new(x, y, z);
+            let state = BlockState::new(StateId(row.state));
+            let (mut center, mut workspace) = collision_terrain(&generator, pos, state);
+            let region = compose_spawn_region(&mut center, &mut workspace, &generator).unwrap();
+            assert_eq!(region.get_block_state(&pos), state, "{name}");
+            let context: Arc<dyn CollisionContext> = if row.placement {
+                Arc::new(EntityCollisionContext::new(
+                    false,
+                    true,
+                    -f64::MAX,
+                    ItemStack::empty(),
+                    false,
+                    None,
+                ))
+            } else if let Some(height) = row.height {
+                position_context(height)
+            } else {
+                collision_context::empty()
+            };
+            let shape = spawn_collision_shape(&region, state, &pos, context.as_ref(), None)
+                .unwrap_or_else(|| panic!("missing shape for {name}"));
+            assert_eq!(shape.ptr_eq(&shapes::block()), row.singleton, "{name}");
+            assert_eq!(shape.moonrise_is_full_block(), row.full, "{name}");
+            let boxes: Vec<_> = shape.to_aabbs().iter().map(bits).collect();
+            assert_eq!(boxes, row.boxes, "{name}");
+            let [x0, y0, z0, x1, y1, z1] = row.test.map(|v| f64::from_bits(v as u64));
+            let test = AABB::new(x0, y0, z0, x1, y1, z1);
+            assert_eq!(
+                collision_free(&region, test, context.as_ref()),
+                Some(row.free),
+                "{name}"
+            );
+            assert_eq!(contains_any_liquid(&region, &test), row.liquid, "{name}");
+
+            // NaturalSpawner uses the AABB-only query even when the candidate
+            // creature's collision context would give a different answer.
+            let (width, height) = spawn_dimensions("minecraft:cow").unwrap();
+            let (width, height) = (f64::from(width), f64::from(height));
+            let (fx, fz) = (f64::from(x) + 0.5, f64::from(z) + 0.5);
+            assert_eq!(
+                bits(&spawn_aabb(fx, y, fz, width, height)),
+                row.cow,
+                "{name}"
+            );
+            assert_eq!(
+                no_collision(&region, fx, y, fz, width, height),
+                row.cow_free,
+                "{name}"
+            );
+            assert_eq!(
+                spawn_obstruction_ok(&region, "minecraft:cow", fx, y, fz, width, height),
+                !row.cow_liquid,
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn spawn_collision_refuses_unresolved_block_entity_geometry() {
+        let generator = test_generator();
+        let pos = BlockPos::new(1, 64, 1);
+        for name in ["minecraft:moving_piston", "minecraft:shulker_box"] {
+            let state = BlockState::of(BlockId::from_name(name).unwrap());
+            let (mut center, mut workspace) = collision_terrain(&generator, pos, state);
+            let mut tag = CompoundTag::new();
+            tag.put_int("x", pos.get_x());
+            tag.put_int("y", pos.get_y());
+            tag.put_int("z", pos.get_z());
+            tag.put_string("id", "DUMMY");
+            center.base_mut().set_block_entity_nbt(tag);
+            let region = compose_spawn_region(&mut center, &mut workspace, &generator).unwrap();
+            let entity = spawn_aabb(1.5, 64, 1.5, 0.5, 0.5);
+            assert_eq!(
+                collision_free(&region, entity, collision_context::empty().as_ref()),
+                None,
+                "{name}"
+            );
+            assert!(!no_collision(&region, 1.5, 64, 1.5, 0.5, 0.5), "{name}");
+            assert!(
+                !is_valid_empty_spawn_block(&region, state, "minecraft:cow", &pos),
+                "{name}"
+            );
+        }
+    }
+
+    fn intersects_at_origin(shape: &VoxelShape, entity: &AABB) -> bool {
+        block_intersects(&BlockPos::ZERO, shape, entity, &shapes::create_aabb(entity))
+    }
+
     #[test]
     fn spawn_collision_uses_paper_epsilon_and_speleothem_offset_cap() {
         const EPSILON: f64 = 1.0e-7;
-        // The dynamic partial shape has a half-height, so this exercises the
-        // Box path rather than accidentally testing a full cube.
-        let dynamic_partial = AABB::new(0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
+        let dynamic_partial = shapes::box_(0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
         let at_epsilon = AABB::new(1.0 - EPSILON, 0.25, 0.25, 1.5, 0.4, 0.75);
         let beyond_epsilon = AABB::new(1.0 - 2.0 * EPSILON, 0.25, 0.25, 1.5, 0.4, 0.75);
-        // CollisionUtil.voxelShapeIntersect ignores contact and overlap up to
-        // its 1e-7 epsilon for partial VoxelShapes, but accepts a larger overlap.
-        assert!(!box_intersects(&dynamic_partial, 0, 0, 0, &at_epsilon));
-        assert!(box_intersects(&dynamic_partial, 0, 0, 0, &beyond_epsilon));
+        // CollisionUtil ignores contact and overlap up to its 1e-7 epsilon
+        // on the partial VoxelShape path.
+        assert!(!intersects_at_origin(&dynamic_partial, &at_epsilon));
+        assert!(intersects_at_origin(&dynamic_partial, &beyond_epsilon));
 
-        const STATIC_PARTIAL_BOXES: &[StaticCollisionBox] = &[StaticCollisionBox {
-            min_x: 0,
-            min_y: 0,
-            min_z: 0,
-            max_x: 32,
-            max_y: 16,
-            max_z: 32,
-        }];
-        let static_partial = SpawnCollisionShape::StaticBoxes(STATIC_PARTIAL_BOXES);
-        assert!(!static_partial.intersects(0, 0, 0, &at_epsilon));
-        assert!(static_partial.intersects(0, 0, 0, &beyond_epsilon));
+        let slab = BlockState::of(BlockId::from_name("minecraft:oak_slab").unwrap());
+        let context = collision_context::empty();
+        let generator = test_generator();
+        let (mut center, mut workspace) = collision_terrain(&generator, BlockPos::ZERO, slab);
+        let region = compose_spawn_region(&mut center, &mut workspace, &generator).unwrap();
+        let static_partial =
+            spawn_collision_shape(&region, slab, &BlockPos::ZERO, context.as_ref(), None)
+                .expect("generated slab geometry");
+        assert_eq!(static_partial.to_aabbs(), dynamic_partial.to_aabbs());
+        assert!(!intersects_at_origin(&static_partial, &at_epsilon));
+        assert!(intersects_at_origin(&static_partial, &beyond_epsilon));
 
-        // Paper's optimized Shapes.block() branch uses raw AABB intersection,
-        // so the same endpoint remains a collision for an exact full cube.
-        assert!(SpawnCollisionShape::Full.intersects(0, 0, 0, &at_epsilon));
+        // Two equal cubes take different paths. Only the singleton uses raw
+        // AABB intersection. VoxelShape.move always creates a distinct cube.
+        let cube = shapes::block();
+        let moved = cube.move_xyz(0.0, 0.0, 0.0);
+        assert_eq!(moved.bounds(), cube.bounds());
+        assert!(!moved.ptr_eq(&cube));
+        assert!(intersects_at_origin(&cube, &at_epsilon));
+        assert!(!intersects_at_origin(&moved, &at_epsilon));
+        assert!(intersects_at_origin(&moved, &beyond_epsilon));
 
         let mut negative_endpoint = None;
         let mut positive_endpoint = None;
@@ -10440,10 +10399,11 @@ mod tests {
                     PropertyValue::Enum(direction),
                 )
                 .unwrap();
-            let Some(SpawnCollisionShape::Box(shape)) = speleothem_collision_shape(state, &pos)
-            else {
-                panic!("expected a box for pointed dripstone {thickness}/{direction}");
-            };
+            let voxel = speleothem_collision_shape(state, &pos).unwrap_or_else(|| {
+                panic!("expected a box for pointed dripstone {thickness}/{direction}")
+            });
+            assert_eq!(voxel.to_aabbs().len(), 1);
+            let shape = voxel.bounds();
             assert_eq!(shape.min_x, min_xz + offset.0);
             assert_eq!(shape.max_x, max_xz + offset.0);
             assert_eq!(shape.min_z, min_xz + offset.1);
@@ -10461,8 +10421,8 @@ mod tests {
             let inside_z = shape.max_z - 0.1;
             let inside = AABB::new(x0, y0, inside_z, x1, y1, shape.max_z - 0.05);
             let outside = AABB::new(x0, y0, shape.max_z + 2.0e-7, x1, y1, shape.max_z + 0.05);
-            assert!(SpawnCollisionShape::Box(shape).intersects(0, 0, 0, &inside));
-            assert!(!SpawnCollisionShape::Box(shape).intersects(0, 0, 0, &outside));
+            assert!(intersects_at_origin(&voxel, &inside));
+            assert!(!intersects_at_origin(&voxel, &outside));
         }
     }
 
@@ -10489,44 +10449,36 @@ mod tests {
             BlockState::of(BlockId::from_name("minecraft:activator_rail").unwrap());
         let pos = BlockPos::new(0, 0, 0);
 
-        assert!(
-            spawn_collision_shape(leaves, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(glass, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(stone, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(powder_snow, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(
-                powder_snow,
-                &pos,
-                SpawnCollisionContext::Entity {
-                    entity_type: "minecraft:rabbit",
-                    entity_min_y: 1.0,
-                },
-            )
-            .is_some_and(|shape| shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(
-                powder_snow,
-                &pos,
-                SpawnCollisionContext::Entity {
-                    entity_type: "minecraft:polar_bear",
-                    entity_min_y: 1.0,
-                },
-            )
-            .is_some_and(|shape| !shape.is_full())
-        );
+        let generator = test_generator();
+        let (mut center, mut workspace) =
+            collision_terrain(&generator, pos, Blocks::AIR.default_block_state());
+        let region = compose_spawn_region(&mut center, &mut workspace, &generator).unwrap();
+        let empty = collision_context::empty();
+        let shape_of = |state| {
+            spawn_collision_shape(&region, state, &pos, empty.as_ref(), None)
+                .expect("spawn collision shape")
+        };
+        for state in [leaves, glass, stone] {
+            assert!(shape_of(state).ptr_eq(&shapes::block()));
+        }
+        assert!(shape_of(powder_snow).is_empty());
+        let entity_shape = |state, kind, y| {
+            use crate::world::entity::entity_id::EntityId;
+            use crate::world::phys::shapes::entity_collision_context::EntityCollisionContext;
+            use rivet_world::item::item_stack::ItemStack;
+            let entity = EntityCollisionContext::new(
+                false,
+                false,
+                y,
+                ItemStack::empty(),
+                false,
+                Some(EntityId(1)),
+            );
+            spawn_collision_shape(&region, state, &pos, &entity, Some(kind))
+                .expect("creature collision shape")
+        };
+        assert!(entity_shape(powder_snow, "minecraft:rabbit", 1.0).ptr_eq(&shapes::block()));
+        assert!(entity_shape(powder_snow, "minecraft:polar_bear", 1.0).is_empty());
         let unstable_scaffolding = scaffolding
             .set_value(
                 BlockStateProperties::STABILITY_DISTANCE,
@@ -10536,72 +10488,26 @@ mod tests {
             .set_value(BlockStateProperties::BOTTOM, PropertyValue::Bool(true))
             .unwrap();
         let inside_scaffolding = AABB::new(0.4, 0.05, 0.4, 0.6, 0.1, 0.6);
-        assert!(
-            !spawn_collision_shape(unstable_scaffolding, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.intersects(0, 0, 0, &inside_scaffolding))
-        );
-        assert!(
-            !spawn_collision_shape(
-                unstable_scaffolding,
-                &pos,
-                SpawnCollisionContext::Entity {
-                    entity_type: "minecraft:cow",
-                    entity_min_y: 0.0,
-                }
-            )
-            .is_some_and(|shape| shape.intersects(0, 0, 0, &inside_scaffolding))
-        );
-        // The context's entity is above SHAPE_BELOW_BLOCK, so the selected
-        // shape is the two-pixel lower plate; it is below the entity AABB and
-        // therefore does not itself intersect it.
-        assert!(matches!(
-            spawn_collision_shape(
-                unstable_scaffolding,
-                &pos,
-                SpawnCollisionContext::Entity {
-                    entity_type: "minecraft:cow",
-                    entity_min_y: 0.2,
-                }
-            ),
-            Some(SpawnCollisionShape::Box(_))
+        assert!(!intersects_at_origin(
+            &shape_of(unstable_scaffolding),
+            &inside_scaffolding
         ));
+        // The position-context cases in the spawn collision probe include
+        // y=0.0. It selects the same plate as y=0.2, which lies below the
+        // second entity's AABB but intersects the first.
+        let at_bottom = entity_shape(unstable_scaffolding, "minecraft:cow", 0.0);
+        let above = entity_shape(unstable_scaffolding, "minecraft:cow", 0.2);
+        assert_eq!(above.to_aabbs().len(), 1);
+        assert_eq!(at_bottom.to_aabbs(), above.to_aabbs());
+        assert!(intersects_at_origin(&at_bottom, &inside_scaffolding));
         let above_unstable_scaffolding = AABB::new(0.4, 0.2, 0.4, 0.6, 0.3, 0.6);
-        assert!(
-            !spawn_collision_shape(
-                unstable_scaffolding,
-                &pos,
-                SpawnCollisionContext::Entity {
-                    entity_type: "minecraft:cow",
-                    entity_min_y: 0.2,
-                }
-            )
-            .is_some_and(|shape| shape.intersects(
-                0,
-                0,
-                0,
-                &above_unstable_scaffolding
-            ))
-        );
-        assert!(
-            spawn_collision_shape(bamboo, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(scaffolding, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(pointed_dripstone, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(sulfur_spike, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(
-            spawn_collision_shape(moving_piston, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
+        assert!(!intersects_at_origin(&above, &above_unstable_scaffolding));
+        for state in [bamboo, scaffolding, pointed_dripstone, sulfur_spike] {
+            let shape = shape_of(state);
+            assert!(!shape.is_empty());
+            assert!(!shape.moonrise_is_full_block());
+        }
+        assert!(shape_of(moving_piston).is_empty());
         assert!(
             static_collision_shape_of(moving_piston.id()).is_none(),
             "dynamic states must never resolve through the static collision table"
@@ -10610,55 +10516,64 @@ mod tests {
         // VoxelShape unions rather than failing closed. Their geometry is
         // partial, so the empty-spawn full-block predicate still accepts the
         // candidate while the initial noCollision query can intersect it.
-        assert!(
-            spawn_collision_shape(stairs, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
+        assert!(!shape_of(stairs).moonrise_is_full_block());
         let fence = BlockState::of(BlockId::from_name("minecraft:oak_fence").unwrap());
-        assert!(
-            spawn_collision_shape(fence, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
-        assert!(is_valid_empty_spawn_block(stairs, "minecraft:cow", &pos));
-        assert!(is_valid_empty_spawn_block(fence, "minecraft:cow", &pos));
+        assert!(!shape_of(fence).moonrise_is_full_block());
+        assert!(is_valid_empty_spawn_block(
+            &region,
+            stairs,
+            "minecraft:cow",
+            &pos
+        ));
+        assert!(is_valid_empty_spawn_block(
+            &region,
+            fence,
+            "minecraft:cow",
+            &pos
+        ));
         assert!(static_collision_shape_of(stairs.id()).is_some_and(|boxes| !boxes.is_empty()));
         assert!(static_collision_shape_of(fence.id()).is_some_and(|boxes| !boxes.is_empty()));
         let low_stair_entity = AABB::new(0.1, 0.1, 0.1, 0.2, 0.2, 0.2);
-        assert!(
-            spawn_collision_shape(stairs, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.intersects(0, 0, 0, &low_stair_entity))
-        );
+        assert!(intersects_at_origin(&shape_of(stairs), &low_stair_entity));
         let fence_post_entity = AABB::new(0.45, 0.1, 0.45, 0.55, 0.2, 0.55);
-        assert!(
-            spawn_collision_shape(fence, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| shape.intersects(0, 0, 0, &fence_post_entity))
-        );
+        assert!(intersects_at_origin(&shape_of(fence), &fence_post_entity));
         assert!(
             static_collision_shape_of(stone_pressure_plate.id())
                 .is_some_and(|boxes| boxes.is_empty())
         );
-        assert!(
-            spawn_collision_shape(stone_pressure_plate, &pos, SpawnCollisionContext::Empty)
-                .is_some_and(|shape| !shape.is_full())
-        );
+        assert!(shape_of(stone_pressure_plate).is_empty());
         assert!(!is_valid_empty_spawn_block(
+            &region,
             stone_pressure_plate,
             "minecraft:cow",
             &pos
         ));
         assert!(!is_valid_empty_spawn_block(
+            &region,
             leaves,
             "minecraft:parrot",
             &pos
         ));
-        assert!(!is_valid_empty_spawn_block(glass, "minecraft:cow", &pos));
-        assert!(is_valid_empty_spawn_block(bamboo, "minecraft:cow", &pos));
+        assert!(!is_valid_empty_spawn_block(
+            &region,
+            glass,
+            "minecraft:cow",
+            &pos
+        ));
         assert!(is_valid_empty_spawn_block(
+            &region,
+            bamboo,
+            "minecraft:cow",
+            &pos
+        ));
+        assert!(is_valid_empty_spawn_block(
+            &region,
             scaffolding,
             "minecraft:cow",
             &pos
         ));
         assert!(is_valid_empty_spawn_block(
+            &region,
             pointed_dripstone,
             "minecraft:cow",
             &pos
@@ -10689,7 +10604,11 @@ mod tests {
         let pos = BlockPos::new(0, 0, 0);
         let boxes = static_collision_shape_of(stairs.id()).expect("static stair geometry");
         assert!(!boxes.is_empty());
-        let shape = spawn_collision_shape(stairs, &pos, SpawnCollisionContext::Empty)
+        let context = collision_context::empty();
+        let generator = test_generator();
+        let (mut center, mut workspace) = collision_terrain(&generator, pos, stairs);
+        let region = compose_spawn_region(&mut center, &mut workspace, &generator).unwrap();
+        let shape = spawn_collision_shape(&region, stairs, &pos, context.as_ref(), None)
             .expect("generated static stair geometry");
 
         let mut covered = None;
@@ -10726,8 +10645,14 @@ mod tests {
                 (z + 1) as f64 / 32.0 - 0.01,
             )
         };
-        assert!(shape.intersects(0, 0, 0, &cell_aabb(covered.expect("covered stair cell"))));
-        assert!(!shape.intersects(0, 0, 0, &cell_aabb(gap.expect("stair gap cell"))));
+        assert!(intersects_at_origin(
+            &shape,
+            &cell_aabb(covered.expect("covered stair cell"))
+        ));
+        assert!(!intersects_at_origin(
+            &shape,
+            &cell_aabb(gap.expect("stair gap cell"))
+        ));
 
         let moving_piston = BlockState::of(BlockId::from_name("minecraft:moving_piston").unwrap());
         assert!(moving_piston.has_dynamic_shape());
