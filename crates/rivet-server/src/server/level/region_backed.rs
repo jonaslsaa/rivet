@@ -39,6 +39,7 @@ use rivet_world::level::height_accessor;
 use rivet_world::level::storage::level_data::{RespawnData, respawn_data_codec};
 use rivet_world::levelgen::settings::world_gen_settings;
 
+use super::generated_boot::BootSettingsError;
 use super::level_chunk::{LevelChunk, LevelChunkBridgeError};
 use super::server_level::{
     MissingChunkPolicy, ServerLevel, ServerLevelConfig, overworld_dimension,
@@ -370,6 +371,26 @@ struct LevelMetadata {
     pending_settings: super::generated_boot::PendingBootSettings,
 }
 
+// WorldDataConfiguration's lenient optional field can hide an invalid list of
+// custom packs behind the vanilla default. Require unambiguous input for the
+// read-only resource authority before applying Paper's normal selection.
+fn validate_saved_packs(raw: &Tag) -> Result<(), BootSettingsError> {
+    let decoded =
+        rivet_world::level::data_pack_config::codec::<NbtOps>().parse(&NbtOps::instance(), raw);
+    let packs = decoded.result().ok_or_else(|| {
+        BootSettingsError::PackAuthorityUnavailable("malformed level.dat DataPacks".into())
+    })?;
+    let mut seen = std::collections::BTreeSet::new();
+    for id in packs.get_enabled().iter().chain(packs.get_disabled()) {
+        if id.is_empty() || !seen.insert(id) {
+            return Err(BootSettingsError::PackAuthorityUnavailable(format!(
+                "empty or repeated level.dat pack id {id:?}"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Read + decompress `level.dat`, validate `Data.DataVersion` (4903), and
 /// decode `Data.spawn` through `LevelData.RespawnData.CODEC` (#515).
 fn read_level_metadata(layout: &RegionWorldLayout) -> Result<LevelMetadata, RegionBackedBootError> {
@@ -409,6 +430,9 @@ fn read_level_metadata(layout: &RegionWorldLayout) -> Result<LevelMetadata, Regi
         })?
         .0
         .clone();
+    if let Some(packs) = data.get("DataPacks") {
+        validate_saved_packs(packs)?;
+    }
     Ok(LevelMetadata {
         spawn,
         game_time: data.get_long_or("Time", 0),
@@ -506,7 +530,7 @@ pub enum RegionBackedBootError {
     #[error(transparent)]
     GenerationEnvironment(#[from] super::generation_environment::GenerationEnvironmentError),
     #[error(transparent)]
-    BootSettings(#[from] super::generated_boot::BootSettingsError),
+    BootSettings(#[from] BootSettingsError),
     #[error("could not read Paper world identity under {0}: {1}")]
     WorldIdentityRead(PathBuf, #[source] io::Error),
     #[error("UNVERIFIED invalid disposable level root: {0}")]
@@ -572,6 +596,10 @@ pub enum RegionBackedBootError {
     #[error("UNVERIFIED reconstructed chunk could not be bridged into the server level chunk: {0}")]
     LevelChunkBridge(#[source] LevelChunkBridgeError),
 }
+
+#[cfg(test)]
+#[path = "paper_save_boot_tests.rs"]
+mod paper_save_boot_tests;
 
 #[cfg(test)]
 mod tests {
