@@ -50,13 +50,9 @@
 //! overrides `equals` (structural `(universe, mask)`), so `enabled_features`
 //! is omitted exactly when the set equals `DEFAULT_FLAGS`. `DataPackConfig` is
 //! a plain class with **no `equals` override** — Java compares by reference,
-//! so the `DataPacks` field is effectively always encoded (a freshly-built
-//! config is never `== DEFAULT`). The port gives `DataPackConfig` value
-//! equality (derived `PartialEq`/`Eq`, matching the merged #387 port), so
-//! `DataPacks` IS omitted when the config equals `DEFAULT`. This is the only
-//! divergence from Java on the save path (which is excluded from this slice);
-//! it is value-semantics-consistent with the Rust surface and marked
-//! RivetTodo(#486): so the excluded `PrimaryLevelData.write` port re-audits it.
+//! so only the singleton supplied for an absent or malformed field is
+//! omitted. A successfully decoded pack list keeps its own identity, even
+//! when it contains exactly the same packs as `DataPackConfig.DEFAULT`.
 //!
 //! ## Absent `enabled_features` vs an explicit `[]`
 //!
@@ -79,10 +75,6 @@
 //! Placement: `rivet-world::level` (`mc.world.level` unit), next to
 //! `DataPackConfig` (#387). `expandFeatures` is the only method beyond the
 //! record accessors.
-//!
-//! Deliberately deferred (blocked by later units; no declarations emitted):
-//! RivetTodo(#486): the `DataPackConfig` reference-identity encode divergence
-//! above (re-audit when `PrimaryLevelData.write` lands).
 
 use super::data_pack_config::DataPackConfig;
 use crate::flag::{FeatureFlagSet, default_flags, feature_flags::codec as feature_flags_codec};
@@ -142,12 +134,15 @@ pub fn map_codec<Ops: DynamicOps + 'static>() -> Arc<dyn MapCodec<WorldDataConfi
 where
     WorldDataConfiguration: 'static,
 {
-    let lenient_data_packs: Arc<dyn MapCodec<DataPackConfig, Ops>> =
-        rivet_serialization::codec::lenient_optional_field_of::<DataPackConfig, Ops>(
-            "DataPacks",
+    let lenient_data_packs = map_codec::xmap(
+        rivet_serialization::codec::optional_field(
+            "DataPacks".to_string(),
             super::data_pack_config::codec::<Ops>(),
-            DataPackConfig::default_config(),
-        );
+            true,
+        ),
+        Arc::new(|packs| packs.clone().unwrap_or_else(DataPackConfig::default_config)),
+        Arc::new(|packs: &DataPackConfig| (!packs.is_default_instance()).then(|| packs.clone())),
+    );
     let lenient_features: Arc<dyn MapCodec<FeatureFlagSet, Ops>> =
         rivet_serialization::codec::lenient_optional_field_of::<FeatureFlagSet, Ops>(
             "enabled_features",
@@ -224,6 +219,36 @@ mod tests {
             .get_or_throw("encode")
             .clone();
         assert_eq!(encoded, ops.create_map(vec![]));
+    }
+
+    #[test]
+    fn decoded_pack_lists_keep_their_own_identity() {
+        let ops = JsonOps::INSTANCE;
+        let codec = codec::<JsonOps>();
+        // Paper 0a99345, codec.reencode WorldDataConfiguration.CODEC.hand179.json.
+        let input = serde_json::json!({"DataPacks": {"Enabled": ["vanilla"], "Disabled": []}});
+        let parsed = codec.parse(&ops, &input);
+        let config = parsed.get_or_throw("explicit pack lists");
+        assert_eq!(config, &default());
+        assert_eq!(
+            codec.encode_start(&ops, config).get_or_throw("explicit"),
+            &input
+        );
+        let expanded = config.expand_features(&default_flags());
+        assert_eq!(
+            codec.encode_start(&ops, &expanded).get_or_throw("expanded"),
+            &input
+        );
+
+        for absent in [serde_json::json!({}), serde_json::json!({"DataPacks": {}})] {
+            let parsed = codec.parse(&ops, &absent);
+            let config = parsed.get_or_throw("fallback");
+            assert!(config.data_packs().is_default_instance());
+            assert_eq!(
+                codec.encode_start(&ops, config).get_or_throw("fallback"),
+                codec.encode_start(&ops, &default()).get_or_throw("default")
+            );
+        }
     }
 
     #[test]
