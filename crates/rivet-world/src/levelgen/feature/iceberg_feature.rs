@@ -381,11 +381,10 @@ impl IcebergFeature {
             );
         }
 
-        // `-height + random.nextInt(5)` is drawn once, at the loop's first
-        // condition evaluation; the loop then runs `yOff` down to that bound.
-        let bound = height.wrapping_neg().wrapping_add(random.next_int_bound(5));
-        for y_off in (bound.wrapping_add(1)..=-1).rev() {
-            let radius = height_dependent_radius_steep(random, -y_off, height, width);
+        // Paper draws a new bound on every test, including the one that exits.
+        let mut y_off = -1i32;
+        while y_off > height.wrapping_neg().wrapping_add(random.next_int_bound(5)) {
+            let radius = height_dependent_radius_steep(random, y_off.wrapping_neg(), height, width);
             carve(
                 level,
                 radius,
@@ -397,6 +396,7 @@ impl IcebergFeature {
                 shape_ellipse_a,
                 shape_ellipse_c,
             );
+            y_off = y_off.wrapping_sub(1);
         }
     }
 }

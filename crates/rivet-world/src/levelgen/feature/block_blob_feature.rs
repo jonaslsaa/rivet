@@ -103,9 +103,9 @@ impl FeatureBehavior<BlockBlobConfiguration> for BlockBlobFeature {
                 }
             }
             origin = origin.offset(
-                -1i32.wrapping_add(random.next_int_bound(2)),
+                (-1i32).wrapping_add(random.next_int_bound(2)),
                 random.next_int_bound(2).wrapping_neg(),
-                -1i32.wrapping_add(random.next_int_bound(2)),
+                (-1i32).wrapping_add(random.next_int_bound(2)),
             );
         }
         true
