@@ -72,6 +72,7 @@ tools/rivet-oracle/scripts/run_mineshaft_placement_probe.sh	stdout	-	-	tools/riv
 tools/rivet-oracle/scripts/run_mineshaft_placement_probe.sh	files	{out0} falling	-	tools/rivet-oracle/fixtures/structure-falling-blocks.txt	-
 tools/rivet-oracle/scripts/run_moss_carpet_placement_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/moss-carpet-placement.jsonl	-
 tools/rivet-oracle/scripts/run_neighbor_collector_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/neighbor-collector.jsonl	-
+tools/rivet-oracle/scripts/run_paper_save_boot_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/paper-save-boot/bukkit-pack.json,tools/rivet-oracle/fixtures/paper-save-boot/boot.jsonl,tools/rivet-oracle/fixtures/paper-save-boot/manifest.json	-
 tools/rivet-oracle/scripts/run_placement_count_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/placement-count/placement-count.json,tools/rivet-oracle/fixtures/placement-count/manifest.json	-
 tools/rivet-oracle/scripts/run_plant_survival_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/plant-survival.tsv	-
 tools/rivet-oracle/scripts/run_poi_chunk_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-chunk.jsonl	-
