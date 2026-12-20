@@ -826,6 +826,73 @@ fn persistence_fixture_handles_defaults_and_lenient_team_color() {
 }
 
 #[test]
+#[ignore = "requires the pinned Paper runtime and JDK 25"]
+fn colliding_names_and_team_transfers_match_live_paper() {
+    use rivet_nbt::nbt_ops::NbtOps;
+    use rivet_nbt::tag_parser::TagParser;
+    use serde_json::{Value, json};
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    // The two UTF-16 prefixes hash alike, as do "Aa" and "BB". These
+    // names wrap a fastutil probe cluster across the end of the table,
+    // force growth at both load factors and treeify the JDK member set.
+    let mut names = Vec::new();
+    for prefix in ["\u{50000}", "\u{e000}\u{300}"] {
+        for bits in 0..32 {
+            let mut name = prefix.to_owned();
+            for bit in 0..5 {
+                name.push_str(if bits & (1 << bit) == 0 { "Aa" } else { "BB" });
+            }
+            names.push(name);
+        }
+    }
+    let mut objectives = Vec::new();
+    let mut scores = Vec::new();
+    let mut teams = Vec::new();
+    for (i, name) in names.iter().enumerate() {
+        objectives.push(json!({"Name":name, "DisplayName":name}));
+        scores.push(json!({"Name":name, "Objective":name, "Score":i}));
+        teams.push(json!({"Name":name, "Players":[name]}));
+    }
+    for name in names.iter().rev().step_by(3) {
+        scores.push(json!({"Name":name, "Objective":name, "Score":-1}));
+    }
+    let moved: Vec<_> = names.iter().step_by(2).collect();
+    teams.push(json!({"Name":"first", "DisplayName":"keep", "Players":names}));
+    teams.push(json!({"Name":"second", "Players":moved}));
+    teams.push(json!({"Name":"first", "TeamColor":"red", "Players":[moved[0]]}));
+    let input = json!({"Objectives":objectives, "PlayerScores":scores, "Teams":teams}).to_string();
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut oracle = Command::new("bash")
+        .arg(root.join("tools/rivet-reference-oracle/run.sh"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let request = json!({"op":"scoreboard.saved_data", "id":"collisions", "input":input});
+    writeln!(oracle.stdin.take().unwrap(), "{request}").unwrap();
+    let output = oracle.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let reply: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let loaded = reply["result"]["loaded"]
+        .as_str()
+        .expect("Paper must load the board");
+
+    let parser = TagParser::create(NbtOps::instance());
+    let mut board = ServerScoreboard::new();
+    ScoreboardSaveData::decode_nbt(&parser.parse_fully(&input).unwrap())
+        .unwrap()
+        .apply_to(&mut board)
+        .unwrap();
+    let packed = ScoreboardSaveData::from_scoreboard(&board)
+        .encode_nbt()
+        .unwrap();
+    assert_eq!(packed, parser.parse_fully(loaded).unwrap());
+}
+
+#[test]
 fn scoreboard_provider_trait_access() {
     struct Holder {
         sb: ServerScoreboard,
