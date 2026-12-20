@@ -1113,6 +1113,34 @@ mod tests {
     }
 
     #[test]
+    fn forest_rocks_and_icebergs_match_every_recorded_seed() {
+        let fixture = fixtures()
+            .into_iter()
+            .find(|fixture| fixture.op == "feature.place")
+            .unwrap()
+            .subset(|entry| {
+                matches!(
+                    entry.id.split_once('#').unwrap().0,
+                    "minecraft:forest_rock" | "minecraft:iceberg_blue" | "minecraft:iceberg_packed"
+                )
+            });
+        assert_eq!(fixture.declared, 3 * worldgen::SEEDS.len());
+        let actual = run_rust(
+            &fixture.op,
+            rust_side(&fixture.op, None).unwrap(),
+            &fixture.corpus,
+            &[],
+        );
+        let result = compare::compare(&fixture.op, &fixture.recorded, &actual, &[]);
+        assert!(
+            result.mismatched_ids.is_empty(),
+            "{:?}",
+            result.mismatched_ids
+        );
+        assert_eq!(result.matched, fixture.declared);
+    }
+
+    #[test]
     fn worldgen_ops_replay_a_sample_offline() {
         replay_sample("feature.place", 16, |_| false);
         replay_sample("carver.carve", 4, |_| false);
