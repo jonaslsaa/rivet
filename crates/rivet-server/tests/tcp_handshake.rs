@@ -28,13 +28,8 @@ const PROTOCOL_VERSION: i32 = 776;
 /// Handshake packet id (HandshakeProtocols.SERVERBOUND index 0).
 const HANDSHAKE_PACKET_ID: i32 = 0;
 
-/// The deterministic status JSON served by the Rivet status listener (issue
-/// #95): `MinecraftServer.buildServerStatus()`'s minimal form — description
-/// "A Rivet Server", `Players(max=20, online=0)` with no sample, version
-/// `("26.2", 776)`, no favicon, `enforcesSecureChat=false`. The
-/// `lenientOptionalFieldOf` defaults (`sample`, `favicon`,
-/// `enforcesSecureChat`) are omitted on encode, as in Java.
-const STATUS_JSON: &str = r#"{"description":"A Rivet Server","players":{"max":20,"online":0},"version":{"name":"26.2","protocol":776}}"#;
+#[path = "support/network_capture.rs"]
+mod network_capture;
 
 /// Start a server on an ephemeral port; returns the bound address and the serve task.
 async fn start_server(config: ServerConfig) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
@@ -117,14 +112,9 @@ fn ping_frame(time: i64) -> Vec<u8> {
     frame(&body)
 }
 
-/// The expected `ClientboundStatusResponsePacket` frame (id 0): one
-/// VarInt-prefixed UTF-8 string of [`STATUS_JSON`] — the byte-exact wire form
-/// of the deterministic Rivet status (issue #95).
+/// Paper's complete status response, including id and length-prefixed JSON.
 fn status_response_frame() -> Vec<u8> {
-    let mut body = varint(0); // StatusProtocols.CLIENTBOUND status_response id
-    body.extend_from_slice(&varint(STATUS_JSON.len() as i32));
-    body.extend_from_slice(STATUS_JSON.as_bytes());
-    frame(&body)
+    frame(&network_capture::payload("default"))
 }
 
 /// Read with a deadline; returns `None` on timeout (nothing arrived, still open).
