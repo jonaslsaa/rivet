@@ -10189,8 +10189,38 @@ mod tests {
         (center, spawn_region_workspace(generator, chunk, 3))
     }
 
+    const SPAWN_COLLISION_FIXTURE: &str =
+        include_str!("../../../../../tools/rivet-oracle/fixtures/spawn-collision.jsonl");
+
     #[test]
     fn spawn_collision_matches_paper_block_collisions_in_real_region() {
+        assert_eq!(SPAWN_COLLISION_FIXTURE.lines().count(), 29);
+        replay_spawn_collisions(SPAWN_COLLISION_FIXTURE);
+    }
+
+    fn tampered_spawn_verdict(name: &str, field: &str) -> String {
+        let mut row = SPAWN_COLLISION_FIXTURE
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .find(|row| row["name"] == name)
+            .expect("missing negative control input");
+        row[field] = (!row[field].as_bool().unwrap()).into();
+        row.to_string()
+    }
+
+    #[test]
+    #[should_panic(expected = "block collision for stair_gap")]
+    fn spawn_collision_detects_tampered_stair_gap() {
+        replay_spawn_collisions(&tampered_spawn_verdict("stair_gap", "free"));
+    }
+
+    #[test]
+    #[should_panic(expected = "liquid overlap for liquid_boundary")]
+    fn spawn_collision_detects_tampered_liquid_boundary() {
+        replay_spawn_collisions(&tampered_spawn_verdict("liquid_boundary", "liquid"));
+    }
+
+    fn replay_spawn_collisions(fixture: &str) {
         use crate::world::phys::shapes::entity_collision_context::EntityCollisionContext;
         use rivet_world::item::item_stack::ItemStack;
         use rivet_world::phys::shapes::collision_context::position_context;
@@ -10219,9 +10249,6 @@ mod tests {
         }
 
         let generator = test_generator();
-        let fixture =
-            include_str!("../../../../../tools/rivet-oracle/fixtures/spawn-collision.jsonl");
-        assert_eq!(fixture.lines().count(), 29);
         for line in fixture.lines() {
             let row: Case = serde_json::from_str(line).unwrap();
             let name = row.name;
@@ -10256,9 +10283,13 @@ mod tests {
             assert_eq!(
                 collision_free(&region, test, context.as_ref()),
                 Some(row.free),
-                "{name}"
+                "block collision for {name}"
             );
-            assert_eq!(contains_any_liquid(&region, &test), row.liquid, "{name}");
+            assert_eq!(
+                contains_any_liquid(&region, &test),
+                row.liquid,
+                "liquid overlap for {name}"
+            );
 
             // NaturalSpawner uses the AABB-only query even when the candidate
             // creature's collision context would give a different answer.
