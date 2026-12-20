@@ -57,8 +57,10 @@ impl CompressionState {
 /// Outcome of [`Connection::process_inbound`]: whether the per-connection loop
 /// keeps dispatching to the listener or must hand the connection to the play
 /// state (forwarding decoded frames to the tick thread).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InboundOutcome {
+    /// Resume only after the tick-side login decision.
+    VerifyLogin(GameProfile),
     /// The listener stayed in place; the connection remains in its pre-play state.
     Keep,
     /// The listener transitioned the connection to play; subsequent frames are
@@ -262,6 +264,9 @@ impl Connection {
             let config = Arc::clone(&self.config);
             match listener.handle_frame(packet, self, &config) {
                 Ok(ListenerOutcome::Keep) => {}
+                Ok(ListenerOutcome::VerifyLogin(profile)) => {
+                    return Ok(InboundOutcome::VerifyLogin(profile));
+                }
                 Ok(ListenerOutcome::Switch(next)) => *listener = next,
                 Ok(ListenerOutcome::Play) => return Ok(InboundOutcome::Play),
                 Err(reason) => return Err(reason),

@@ -176,7 +176,7 @@ impl WorldTransport {
     fn flush(
         &mut self,
         level: &ServerLevel,
-        sessions: &HashMap<ConnectionId, Session>,
+        sessions: &indexmap::IndexMap<ConnectionId, Session>,
         sender: &mut PlaySender,
         connections: &mut ConnectionRegistry,
     ) -> Result<(), WorldTransportError> {

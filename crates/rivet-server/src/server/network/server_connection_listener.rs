@@ -15,6 +15,7 @@ use super::connection::{Connection, InboundOutcome};
 use super::connection_id::ConnectionId;
 use super::packet_listener::{DisconnectReason, PacketListener};
 use super::server_handshake_packet_listener::ServerHandshakePacketListener;
+use super::server_login_packet_listener::ServerLoginPacketListener;
 use crate::server::ServerConfig;
 use crate::server::tick::channels::{InboundDrained, OutboundEvent, ServerboundFrame};
 use crate::server::tick::endpoint::{NetworkEndpoint, RegisterResult};
@@ -171,7 +172,9 @@ async fn run_connection(
         write,
         drained.clone(),
     );
-    let mut listener: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+    let mut listener: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener {
+        status: endpoint.status.clone(),
+    });
 
     // Own the tick-side channel ends handed over on registration. `in_tx` is
     // kept for the play-state packet path (epic #10 / #96) and lives for the
@@ -411,6 +414,8 @@ async fn conn_loop(
     // Whether the connection has crossed the configuration→play boundary and
     // frames are now forwarded to the tick thread instead of a listener.
     let mut in_play = false;
+    let mut check_legacy =
+        config.properties.enable_status && listener.protocol() == ConnectionProtocol::Handshake;
     let mut chunk = [0u8; 4096];
     // The per-connection keepalive tick source (issue #283). Paper ticks every
     // listener each server tick (`ServerConnectionListener.tick()`); Rivet
@@ -511,6 +516,15 @@ async fn conn_loop(
         };
         // A completed socket read is reader-idle progress: refresh the deadline.
         read_deadline = tokio::time::Instant::now() + config.read_timeout;
+        if check_legacy {
+            check_legacy = false;
+            if let Some(reply) =
+                super::legacy_query_handler::response(&chunk[..n], &endpoint.status)
+            {
+                conn.queue_raw_frame(reply);
+                return DisconnectReason::RequestHandled;
+            }
+        }
         // Decode panics (a truncated scalar read — `FriendlyByteBuf.readLong`
         // on a short body) are caught at the decode boundary in
         // [`decode_packet`], which returns a clean `DisconnectReason::Malformed`
@@ -533,44 +547,67 @@ async fn conn_loop(
                 .await;
             }
         } else {
-            match conn.process_inbound(&chunk[..n], listener) {
-                Ok(InboundOutcome::Keep) => {}
-                Ok(InboundOutcome::Play) => {
-                    in_play = true;
-                    // Forward the configuration→play handoff (the profile +
-                    // ClientInformation the listener stashed) to the tick thread
-                    // as an EnterPlay lifecycle event, then start forwarding
-                    // frames. EnterPlay goes over the lifecycle channel (drained
-                    // before the inbound channel), so the tick applies the
-                    // handoff before the first coalesced play frame.
-                    if let Some((profile, client_information)) = conn.take_play_handoff()
-                        && endpoint
-                            .enter_play(conn.id(), profile, client_information)
-                            .await
-                            .is_err()
-                    {
-                        // The lifecycle channel is closed: the tick thread is
-                        // gone before the handoff landed. The connection is
-                        // still open but can never spawn a session, so close
-                        // it as a stop (the socket close flushes anything
-                        // queued; there is no session to disconnect in-band).
-                        return DisconnectReason::ServerShutdown;
+            let mut input = &chunk[..n];
+            loop {
+                match conn.process_inbound(input, listener) {
+                    Ok(InboundOutcome::Keep) => break,
+                    Ok(InboundOutcome::VerifyLogin(profile)) => {
+                        let session_id = tokio::select! {
+                            result = endpoint.session_id(conn.id()) => match result {
+                                Ok(id) => id,
+                                Err(reason) => return reason,
+                            },
+                            _ = shutdown.wait_async() => return DisconnectReason::ServerShutdown,
+                            _ = tokio::time::sleep_until(read_deadline) => return DisconnectReason::Timeout,
+                        };
+                        match ServerLoginPacketListener::finish_login(
+                            conn, config, profile, session_id,
+                        ) {
+                            Ok(next) => *listener = Box::new(next),
+                            Err(reason) => return reason,
+                        }
+                        // Decode any coalesced acknowledgement with the compression
+                        // state negotiated by finish_login.
+                        input = &[];
                     }
-                    // Frames already buffered when the handoff fired (a client
-                    // that coalesced `finish_configuration` with a play packet)
-                    // are drained into the tick channel now.
-                    if let Err(reason) = conn.forward_play(None, in_tx).await {
-                        return forward_play_failed(
-                            conn,
-                            &mut out_rx,
-                            reason,
-                            &shutdown,
-                            config.read_timeout,
-                        )
-                        .await;
+                    Ok(InboundOutcome::Play) => {
+                        in_play = true;
+                        // Forward the configuration→play handoff (the profile +
+                        // ClientInformation the listener stashed) to the tick thread
+                        // as an EnterPlay lifecycle event, then start forwarding
+                        // frames. EnterPlay goes over the lifecycle channel (drained
+                        // before the inbound channel), so the tick applies the
+                        // handoff before the first coalesced play frame.
+                        if let Some((profile, client_information)) = conn.take_play_handoff()
+                            && endpoint
+                                .enter_play(conn.id(), profile, client_information)
+                                .await
+                                .is_err()
+                        {
+                            // The lifecycle channel is closed: the tick thread is
+                            // gone before the handoff landed. The connection is
+                            // still open but can never spawn a session, so close
+                            // it as a stop (the socket close flushes anything
+                            // queued; there is no session to disconnect in-band).
+                            return DisconnectReason::ServerShutdown;
+                        }
+                        // Frames already buffered when the handoff fired (a client
+                        // that coalesced `finish_configuration` with a play packet)
+                        // are drained into the tick channel now.
+                        if let Err(reason) = conn.forward_play(None, in_tx).await {
+                            return forward_play_failed(
+                                conn,
+                                &mut out_rx,
+                                reason,
+                                &shutdown,
+                                config.read_timeout,
+                            )
+                            .await;
+                        }
+                        break;
                     }
+                    Err(reason) => return reason,
                 }
-                Err(reason) => return reason,
             }
         }
     }
@@ -599,7 +636,14 @@ mod tests {
     /// only ever borrowed.
     fn test_endpoint() -> NetworkEndpoint {
         let (lifecycle_tx, _lifecycle_rx) = mpsc::channel(16);
-        NetworkEndpoint::new(lifecycle_tx, Arc::new(Shutdown::new()))
+        let status = crate::server::status::StatusCache::new(&Default::default());
+        NetworkEndpoint::new(lifecycle_tx, Arc::new(Shutdown::new()), status.subscribe())
+    }
+
+    fn handshake_listener() -> Box<dyn PacketListener> {
+        Box::new(ServerHandshakePacketListener {
+            status: test_endpoint().status,
+        })
     }
 
     /// A throwaway connected `Connection` + its client socket (the client reads
@@ -873,7 +917,7 @@ mod tests {
         );
         let (in_tx, _in_rx) = mpsc::channel::<ServerboundFrame>(4);
         let (out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
 
         // Shutdown is requested BEFORE any flush — exactly the race the fix
         // removes. The client socket is immediately writable (the frame is tiny).
@@ -947,7 +991,7 @@ mod tests {
         );
         let (in_tx, _in_rx) = mpsc::channel::<ServerboundFrame>(4);
         let (out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
 
         shutdown.request();
 
@@ -1030,7 +1074,7 @@ mod tests {
         // The tick side already pruned the connection: the outbound channel is
         // closed, so `out_rx.recv()` returns `None` and the loop flushes.
         let (_out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
 
         let endpoint = test_endpoint();
         let start = std::time::Instant::now();
@@ -1086,7 +1130,7 @@ mod tests {
         conn.set_outbound_protocol(ConnectionProtocol::Login);
         let (in_tx, _in_rx) = mpsc::channel::<ServerboundFrame>(4);
         let (out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
 
         // A frame far larger than any socket buffer, then the Disconnect: the
         // Disconnect flush cannot complete because the peer never reads.
@@ -1159,7 +1203,7 @@ mod tests {
         );
         let (in_tx, _in_rx) = mpsc::channel::<ServerboundFrame>(4);
         let (out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
 
         // The tick thread's final pass: a big frame BEFORE the disconnect, and a
         // control frame AFTER it. The big frame is what the interrupted flush is
@@ -1354,7 +1398,7 @@ mod tests {
             write,
             InboundDrained::new(),
         );
-        let mut listener_box: Box<dyn PacketListener> = Box::new(ServerHandshakePacketListener);
+        let mut listener_box = handshake_listener();
         let (in_tx, _in_rx) = mpsc::channel::<ServerboundFrame>(4);
         let (_out_tx, out_rx) = mpsc::channel::<OutboundEvent>(4);
         let endpoint = test_endpoint();

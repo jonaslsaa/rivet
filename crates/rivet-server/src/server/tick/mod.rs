@@ -221,6 +221,7 @@ impl ServerTickLoop {
         // a status/offline-login boot must not accumulate a reason per
         // disconnect over a long run.
         registry.drain_unconsumed_disconnect_reasons();
+        registry.clear_idle_session();
 
         self.stats.ticks.store(tick, Ordering::Relaxed);
         self.stats

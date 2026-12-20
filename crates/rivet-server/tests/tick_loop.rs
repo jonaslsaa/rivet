@@ -372,6 +372,7 @@ fn default_config() -> ServerConfig {
         time_affects_all_worlds: false,
         seed: ServerLevelConfig::M1_FIXTURE_SEED,
         enabled_features: rivet_world::flag::feature_flags::vanilla_set(),
+        properties: Default::default(),
     }
 }
 
@@ -570,7 +571,12 @@ fn registry_lifecycle_connect_then_disconnect() {
 #[tokio::test]
 async fn register_full_lifecycle_channel_awaits_capacity_and_succeeds() {
     let (lifecycle_tx, mut lifecycle_rx) = tokio::sync::mpsc::channel(1);
-    let endpoint = NetworkEndpoint::new(lifecycle_tx.clone(), Arc::new(Shutdown::new()));
+    let status = rivet_server::server::status::StatusCache::new(&Default::default());
+    let endpoint = NetworkEndpoint::new(
+        lifecycle_tx.clone(),
+        Arc::new(Shutdown::new()),
+        status.subscribe(),
+    );
     // Fill the lifecycle channel so the next registration hits Full.
     let (_in_tx0, in_rx0) = tokio::sync::mpsc::channel(1);
     let (out_tx0, _out_rx0) = tokio::sync::mpsc::channel(1);
@@ -605,7 +611,9 @@ async fn register_full_lifecycle_channel_awaits_capacity_and_succeeds() {
 #[tokio::test]
 async fn register_closed_lifecycle_channel_reports_server_shutting_down() {
     let (lifecycle_tx, lifecycle_rx) = tokio::sync::mpsc::channel(1);
-    let endpoint = NetworkEndpoint::new(lifecycle_tx, Arc::new(Shutdown::new()));
+    let status = rivet_server::server::status::StatusCache::new(&Default::default());
+    let endpoint =
+        NetworkEndpoint::new(lifecycle_tx, Arc::new(Shutdown::new()), status.subscribe());
     drop(lifecycle_rx); // tick side gone before the registration arrives
 
     let (_in_tx, in_rx) = tokio::sync::mpsc::channel(1);

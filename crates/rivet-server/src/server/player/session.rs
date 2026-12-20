@@ -64,6 +64,7 @@ use rivet_protocol::game::serversbound_move_player_packet::{
 use rivet_protocol::generated::packets::play::serverbound::PacketType as ServerboundPacketType;
 use rivet_protocol::protocol::common::clientbound_disconnect::ClientboundDisconnectPacket;
 use rivet_protocol::protocol::common::clientbound_keep_alive::ClientboundKeepAlivePacket;
+use rivet_protocol::protocol::common::serverbound_client_information::ServerboundClientInformationPacket;
 use rivet_protocol::protocol::common::serverbound_keep_alive::ServerboundKeepAlivePacket;
 use rivet_protocol::protocol::game::clientbound_player_position::ClientboundPlayerPositionPacket;
 use rivet_protocol::protocol::game::position_move_rotation::PositionMoveRotation;
@@ -84,10 +85,11 @@ use crate::server::movement_trace::{
 };
 use crate::server::network::connection_id::ConnectionId;
 use crate::server::network::keepalive::{KeepaliveSink, drive_keepalive};
-use crate::server::network::packet_listener::DisconnectReason;
+use crate::server::network::packet_listener::{DisconnectReason, decode_packet};
 use crate::server::player::join::{JoinConfig, place_new_player};
 use crate::server::player::play_sender::PlaySender;
 use crate::server::player::{PlayerIndices, ServerPlayer};
+use crate::server::status::StatusCache;
 use crate::server::teleport_ack::{TeleportAckOutcome, TeleportAckState};
 use crate::server::tick::channels::{OutboundEvent, ServerboundFrame};
 use crate::server::tick::registry::ConnectionRegistry;
@@ -168,7 +170,8 @@ pub struct PlayerSessionManager {
     /// write into, plus the `awaitingTeleport` ack machine and Paper move
     /// anchors. Inserted at session spawn; every inbound move/ack frame is
     /// checked against it; removed alongside the keepalive state on disconnect.
-    sessions: std::collections::HashMap<ConnectionId, Session>,
+    sessions: indexmap::IndexMap<ConnectionId, Session>,
+    status: StatusCache,
     terrain_joins: std::collections::HashMap<ConnectionId, TerrainJoin>,
 }
 
@@ -186,6 +189,7 @@ struct TerrainJoin {
 /// over the bounded channel; all mutation happens here on the tick thread.
 struct Session {
     player: ServerPlayer,
+    allows_listing: bool,
     movement: SessionMovement,
     /// The per-player chunk loader (issue #521): the last chunk center +
     /// send/tick distances committed by the join burst's `add()`, then advanced
@@ -226,6 +230,8 @@ pub struct SessionManagerConfig {
     pub level: ServerLevel,
     /// The join config (max players, level keys, game rules).
     pub join: JoinConfig,
+    /// Server list snapshot publisher, owned by the same thread as the players.
+    pub status: StatusCache,
     /// The keepalive kick limit in ns (from `ServerConfig.keepalive_timeout`).
     pub keepalive_timeout_ns: i64,
 }
@@ -249,6 +255,7 @@ pub fn default_session_config(compression_threshold: i32, seed: i64) -> SessionM
         world_clock_access: world_clock_access(),
         level,
         join: join_config(is_flat),
+        status: StatusCache::new(&Default::default()),
         keepalive_timeout_ns: KEEPALIVE_LIMIT_NS,
     }
 }
@@ -351,7 +358,8 @@ impl PlayerSessionManager {
             move_frames_seen: 0,
             keepalive: std::collections::HashMap::new(),
             keepalive_timeout_ns: config.keepalive_timeout_ns,
-            sessions: std::collections::HashMap::new(),
+            sessions: indexmap::IndexMap::new(),
+            status: config.status,
             terrain_joins: std::collections::HashMap::new(),
         }
     }
@@ -438,6 +446,12 @@ impl PlayerSessionManager {
         }
         self.drive_keepalives(ctx);
         self.prune_lost(ctx);
+        self.status.tick(
+            ctx.now_ns,
+            self.sessions
+                .values()
+                .map(|session| (&session.player, session.allows_listing)),
+        );
     }
 
     /// Periodic synchronization carries game time only. Clock updates belong
@@ -865,12 +879,15 @@ impl PlayerSessionManager {
             connection_id,
             Session {
                 player,
+                allows_listing: client_information.allows_listing(),
                 movement,
                 loader,
                 requested_view_distance,
                 accepted_frames: 0,
             },
         );
+
+        self.status.invalidate();
 
         // The session now owns a tick-thread keepalive state (issue #157).
         // `lastKeepAliveTx` is seeded with this tick's reading so the 1s
@@ -967,6 +984,23 @@ impl PlayerSessionManager {
             return;
         };
         match packet_type {
+            ServerboundPacketType::ClientInformation => {
+                match decode_packet(
+                    frame.bytes,
+                    ServerboundClientInformationPacket::stream_codec(),
+                ) {
+                    Ok(packet) => {
+                        if let Some(session) = self.sessions.get_mut(&id) {
+                            session.allows_listing = packet.information().allows_listing();
+                        }
+                    }
+                    Err(reason) => {
+                        let _ = ctx
+                            .connections
+                            .send(id, OutboundEvent::Disconnect { reason });
+                    }
+                }
+            }
             ServerboundPacketType::KeepAlive => {
                 self.dispatch_keepalive(ctx, id, &frame.bytes);
             }
@@ -1454,7 +1488,7 @@ impl PlayerSessionManager {
                         self.move_frames_seen,
                     );
                 }
-                if let Some(mut session) = self.sessions.remove(&id) {
+                if let Some(mut session) = self.sessions.shift_remove(&id) {
                     session.loader.remove(&mut self.level);
                 }
             }

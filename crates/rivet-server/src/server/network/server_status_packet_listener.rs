@@ -32,9 +32,8 @@ use crate::server::ServerConfig;
 /// `StreamCodec`s (issue #243), so framing, trailing-byte rejection, and
 /// short/long ping handling match `PacketDecoder`'s Java behavior.
 pub struct ServerStatusPacketListener {
-    /// `ServerStatusPacketListenerImpl.status` — the status served to every
-    /// status client (built once by the handshake boundary).
-    status: ServerStatus,
+    /// StandardPaperServerListPingEventImpl reads getStatus at request time.
+    status: tokio::sync::watch::Receiver<ServerStatus>,
     /// `ServerStatusPacketListenerImpl.hasRequestedStatus` — the single-request
     /// guard.
     has_requested_status: bool,
@@ -42,7 +41,7 @@ pub struct ServerStatusPacketListener {
 
 impl ServerStatusPacketListener {
     /// `new ServerStatusPacketListenerImpl(ServerStatus, Connection)`.
-    pub fn new(status: ServerStatus) -> Self {
+    pub fn new(status: tokio::sync::watch::Receiver<ServerStatus>) -> Self {
         ServerStatusPacketListener {
             status,
             has_requested_status: false,
@@ -80,7 +79,7 @@ impl PacketListener for ServerStatusPacketListener {
                 // `connection.send(new ClientboundStatusResponsePacket(ping))`.
                 let body = encode_body(
                     ClientboundStatusResponsePacket::stream_codec(),
-                    &ClientboundStatusResponsePacket::new(self.status.clone()),
+                    &ClientboundStatusResponsePacket::new(self.status.borrow().clone()),
                 )
                 .map_err(DisconnectReason::Unsupported)?;
                 conn.send_packet(

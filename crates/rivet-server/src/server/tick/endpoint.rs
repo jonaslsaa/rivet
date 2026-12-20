@@ -9,6 +9,7 @@ use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::TrySendError;
 
 use rivet_protocol::protocol::common::client_information::ClientInformation;
+use rivet_protocol::protocol::status::ServerStatus;
 use rivet_registry::core::GameProfile;
 
 use super::channels::{InboundDrained, LifecycleEvent, OutboundEvent, ServerboundFrame};
@@ -18,6 +19,7 @@ use crate::server::network::packet_listener::DisconnectReason;
 
 #[derive(Clone, Debug)]
 pub struct NetworkEndpoint {
+    pub(crate) status: tokio::sync::watch::Receiver<ServerStatus>,
     lifecycle_tx: mpsc::Sender<LifecycleEvent>,
     shutdown: Arc<Shutdown>,
 }
@@ -33,8 +35,13 @@ pub enum RegisterResult {
 }
 
 impl NetworkEndpoint {
-    pub fn new(lifecycle_tx: mpsc::Sender<LifecycleEvent>, shutdown: Arc<Shutdown>) -> Self {
+    pub fn new(
+        lifecycle_tx: mpsc::Sender<LifecycleEvent>,
+        shutdown: Arc<Shutdown>,
+        status: tokio::sync::watch::Receiver<ServerStatus>,
+    ) -> Self {
         NetworkEndpoint {
+            status,
             lifecycle_tx,
             shutdown,
         }
@@ -117,6 +124,20 @@ impl NetworkEndpoint {
                 Err(_) => Err(()),
             },
         }
+    }
+
+    pub(crate) async fn session_id(
+        &self,
+        id: ConnectionId,
+    ) -> Result<rivet_util::mth::Uuid, DisconnectReason> {
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.lifecycle_tx
+            .send(LifecycleEvent::SessionId { id, reply })
+            .await
+            .map_err(|_| DisconnectReason::ServerShutdown)?;
+        response
+            .await
+            .map_err(|_| DisconnectReason::ServerShutdown)?
     }
 
     pub fn shutdown(&self) {

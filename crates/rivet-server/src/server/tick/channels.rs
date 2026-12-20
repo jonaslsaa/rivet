@@ -152,6 +152,12 @@ pub enum LifecycleEvent {
         id: ConnectionId,
         reason: DisconnectReason,
     },
+    /// ServerConnectionListener.getSessionId runs on the tick that finishes
+    /// login. The reply resumes this socket's decoder.
+    SessionId {
+        id: ConnectionId,
+        reply: tokio::sync::oneshot::Sender<Result<rivet_util::mth::Uuid, DisconnectReason>>,
+    },
     /// The configuration→play handoff (issue #101 Slice B): the authenticated
     /// profile + `ClientInformation` a connection carried across the finish
     /// configuration boundary. Sent by the network side when the configuration

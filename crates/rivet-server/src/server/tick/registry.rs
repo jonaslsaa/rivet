@@ -9,6 +9,7 @@ use tokio::sync::mpsc::error::{TryRecvError, TrySendError};
 
 use rivet_protocol::protocol::common::client_information::ClientInformation;
 use rivet_registry::core::GameProfile;
+use rivet_util::mth::Uuid;
 
 use super::channels::{
     ConnChannels, LifecycleEvent, MAX_INBOUND_DECOMPRESSED_BYTES_PER_DRAIN,
@@ -43,6 +44,8 @@ pub enum OutboundError {
 #[derive(Debug)]
 pub struct ConnectionRegistry {
     connections: HashMap<ConnectionId, ConnChannels>,
+    /// ServerConnectionListener.sessionId, cached for one non-idle interval.
+    session_id: Option<Uuid>,
     /// The rotating round-robin drain cursor: the connection at which the next
     /// tick's aggregate drain starts (ascending `ConnectionId` order, wrapping).
     /// The tick loop advances it past the connections it gave budget to, so the
@@ -67,6 +70,7 @@ impl Default for ConnectionRegistry {
     fn default() -> Self {
         ConnectionRegistry {
             connections: HashMap::new(),
+            session_id: None,
             next_drain: ConnectionId(0),
             last_disconnect_reason: HashMap::new(),
         }
@@ -114,6 +118,22 @@ impl ConnectionRegistry {
 
     pub fn is_empty(&self) -> bool {
         self.connections.is_empty()
+    }
+
+    fn session_id(&mut self) -> Result<Uuid, DisconnectReason> {
+        if let Some(id) = self.session_id {
+            return Ok(id);
+        }
+        let id = crate::server::level::world_identity::random_uuid()
+            .map_err(|error| DisconnectReason::Unsupported(format!("session UUID: {error}")))?;
+        self.session_id = Some(id);
+        Ok(id)
+    }
+
+    pub(super) fn clear_idle_session(&mut self) {
+        if self.connections.is_empty() {
+            self.session_id = None;
+        }
     }
 
     pub fn contains(&self, id: ConnectionId) -> bool {
@@ -178,6 +198,11 @@ impl ConnectionRegistry {
             LifecycleEvent::Disconnect { id, reason } => {
                 self.connections.remove(&id);
                 self.last_disconnect_reason.insert(id, reason);
+            }
+            LifecycleEvent::SessionId { id, reply } => {
+                if self.contains(id) && !reply.is_closed() {
+                    let _ = reply.send(self.session_id());
+                }
             }
             LifecycleEvent::EnterPlay {
                 id,

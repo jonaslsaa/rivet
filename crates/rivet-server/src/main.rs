@@ -32,8 +32,8 @@ use tracing_subscriber::EnvFilter;
 use rivet_server::server::{Server, ServerConfig};
 
 fn main() -> ExitCode {
-    let config = match production_action_from_args(std::env::args().skip(1)) {
-        Ok(CliAction::Run(config)) => config,
+    let mut config = match production_action_from_args(std::env::args().skip(1)) {
+        Ok(CliAction::Run(config)) => *config,
         Ok(CliAction::Help) => {
             println!("{}", usage_text());
             return ExitCode::SUCCESS;
@@ -63,6 +63,15 @@ fn main() -> ExitCode {
         .with_writer(std::io::stderr)
         .init();
 
+    config.properties = match rivet_server::server::dedicated::DedicatedServerProperties::load(
+        std::path::Path::new("."),
+    ) {
+        Ok(properties) => properties,
+        Err(error) => {
+            eprintln!("Failed to load server properties: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
     let server = match Server::try_new(config) {
         Ok(server) => server,
         Err(error) => {
@@ -113,7 +122,7 @@ async fn run_server(server: Server) -> ExitCode {
 
 #[derive(Debug)]
 enum CliAction {
-    Run(ServerConfig),
+    Run(Box<ServerConfig>),
     Help,
     Version,
 }
@@ -144,7 +153,7 @@ fn usage_text() -> String {
 }
 
 /// Parse the bind config. `--host`, `--port`, `--level`, and `--seed` override
-/// the defaults so the binary is runnable without a `server.properties` parser.
+/// the defaults independently of the server-list properties.
 /// `--seed <i64>` is the generated-world seed (the `generated-world`
 /// capability contract: the scenario runner boots `rivet-server --seed 42`);
 /// the no-level superflat boot carries it into the world object and the login
@@ -159,10 +168,10 @@ fn usage_text() -> String {
 /// seam without the burst; this entry point turns it on.
 fn production_action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, String> {
     match action_from_args(args)? {
-        CliAction::Run(config) => Ok(CliAction::Run(ServerConfig {
-            enable_join: true,
-            ..config
-        })),
+        CliAction::Run(mut config) => {
+            config.enable_join = true;
+            Ok(CliAction::Run(config))
+        }
         other => Ok(other),
     }
 }
@@ -217,7 +226,7 @@ fn action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, Str
         }
         i += 1;
     }
-    Ok(CliAction::Run(config))
+    Ok(CliAction::Run(Box::new(config)))
 }
 
 #[cfg(test)]
@@ -229,7 +238,7 @@ mod tests {
 
     fn expect_run(args: impl IntoIterator<Item = &'static str>) -> ServerConfig {
         match action_from_args(args.into_iter().map(str::to_owned)) {
-            Ok(CliAction::Run(config)) => config,
+            Ok(CliAction::Run(config)) => *config,
             other => panic!("expected CliAction::Run, got {other:?}"),
         }
     }

@@ -94,6 +94,7 @@ fn config_with_threshold(compression_threshold: i32) -> ServerConfig {
         time_affects_all_worlds: false,
         seed: ServerLevelConfig::M1_FIXTURE_SEED,
         enabled_features: rivet_world::flag::feature_flags::vanilla_set(),
+        properties: Default::default(),
     }
 }
 
@@ -1157,6 +1158,7 @@ fn config_with_join() -> ServerConfig {
         time_affects_all_worlds: false,
         seed: ServerLevelConfig::M1_FIXTURE_SEED,
         enabled_features: rivet_world::flag::feature_flags::vanilla_set(),
+        properties: Default::default(),
     }
 }
 
