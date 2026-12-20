@@ -8,6 +8,7 @@ use rivet_registry::fluid_id::FluidId;
 use rivet_util::worldgen_random::AlgorithmRandomSource;
 use rivet_world::block::Block;
 use rivet_world::block::blocks::Blocks;
+use rivet_world::block::bubble_column_block;
 use rivet_world::level::WorldGenLevel;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -428,6 +429,26 @@ fn update_shape_deterministic(
             } else {
                 state
             }
+        }
+        "BubbleColumnBlock" => {
+            // BubbleColumnBlock.updateShape schedules water before checking
+            // support. canSurvive reads the current block below, even when a
+            // queued update carries an earlier state for that position.
+            level.schedule_tick(pos, FluidId::WATER, 5);
+            let below = level.get_block_state(&pos.below());
+            let survives = below.block() == state.block()
+                || below.is_in_tag("minecraft:enables_bubble_column_push_up")
+                || below.is_in_tag("minecraft:enables_bubble_column_drag_down");
+            let column = Block::new(state.block());
+            if !survives
+                || direction == Direction::Down
+                || (direction == Direction::Up
+                    && neighbor.block() != state.block()
+                    && bubble_column_block::can_occupy(column, neighbor))
+            {
+                level.schedule_block_tick(pos, column, 5);
+            }
+            state
         }
         "LiquidBlock" => {
             let own_fluid = FluidId::from_id(state.fluid_id());
