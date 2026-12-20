@@ -8,14 +8,20 @@ use crate::server::level::{
 };
 use rivet_registry::{
     block_state::BlockState,
+    block_state_properties::BlockStateProperties as P,
+    block_state_property::PropertyValue,
     core::{BlockPos, ChunkPos, Direction},
     fluid_id::FluidId,
 };
+use rivet_util::RandomSource;
 use rivet_world::{
-    block::Block,
+    block::{Block, blocks::Blocks},
     level::{WorldGenLevel, height_accessor::LevelHeightAccessor},
     ticks::ScheduledTick,
 };
+
+#[path = "level_signal.rs"]
+mod signal;
 
 #[cfg(test)]
 #[path = "level_neighbor_updates_test.rs"]
@@ -143,6 +149,14 @@ pub trait LiveNeighborServices: FluidRuntimeServices {
         pos: BlockPos,
         state: BlockState,
         source_pos: BlockPos,
+    ) -> Result<bool>;
+    /// CraftEventFactory.callBinaryRedstoneChange accepts only the exact
+    /// requested current after all listeners have run.
+    fn binary_redstone_change(
+        &mut self,
+        level: &mut ServerLevel,
+        pos: BlockPos,
+        powered: bool,
     ) -> Result<bool>;
     fn neighbor_debug_update(
         &mut self,
@@ -347,11 +361,60 @@ fn execute_neighbor<S: LiveNeighborServices>(
         "LiquidBlock" => level
             .liquid_block_changed_live(pos, state, services)
             .map_err(unavailable),
+        "TrapDoorBlock" => trapdoor_neighbor_changed(level, services, pos, state),
         owner => Err(unavailable(format!(
             "actual {owner}.neighborChanged for {}",
             state.block().name()
         ))),
     }
+}
+
+fn trapdoor_neighbor_changed(
+    level: &mut ServerLevel,
+    services: &mut impl LiveNeighborServices,
+    pos: BlockPos,
+    mut state: BlockState,
+) -> Result<()> {
+    let signal = signal::has_neighbor_signal(level, services, pos)?;
+    if state.get_value(P::POWERED) == Some(PropertyValue::Bool(signal))
+        || !services.binary_redstone_change(level, pos, signal)?
+    {
+        return Ok(());
+    }
+    if state.get_value(P::OPEN) != Some(PropertyValue::Bool(signal)) {
+        // Paper breaks wire on top before either the trapdoor write or its
+        // notifications. Reentrant changes from that removal take precedence.
+        if signal {
+            let above = pos.above();
+            if read(level, above)?.block().name() == "minecraft:redstone_wire" {
+                level.set_block_live(above, Blocks::AIR.default_block_state(), 3, 512, services)?;
+                services.block_effect(level, LiveBlockEffect::PopRedstone { pos: above })?;
+                if read(level, pos)? != state {
+                    return Ok(());
+                }
+            }
+        }
+        state = state.set_value(P::OPEN, signal).expect("trapdoor OPEN");
+        let pitch = level.random_mut().next_float() * 0.1 + 0.9;
+        services.block_effect(level, LiveBlockEffect::TrapDoorSound { pos, state, pitch })?;
+        services.block_effect(
+            level,
+            LiveBlockEffect::BlockOpenClose {
+                pos,
+                opening: signal,
+            },
+        )?;
+    }
+    let powered = state
+        .set_value(P::POWERED, signal)
+        .expect("trapdoor POWERED");
+    level.set_block_live(pos, powered, 2, 512, services)?;
+    if state.get_value(P::WATERLOGGED) == Some(PropertyValue::Bool(true)) {
+        with_world(level, services, |world| {
+            world.schedule_tick(&pos, FluidId::WATER, 5)
+        })?;
+    }
+    Ok(())
 }
 
 /// Execute native callback bodies. A returned effect is a genuinely external

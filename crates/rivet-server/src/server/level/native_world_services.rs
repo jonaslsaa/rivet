@@ -243,6 +243,28 @@ impl<E: NativeWorldEffects> LiveNeighborServices for NativeWorldServices<E> {
         .map(|event| event.is_cancelled())
         .map_err(|e| LiveBlockMutationError::Unavailable(e.to_string()))
     }
+    fn binary_redstone_change(
+        &mut self,
+        level: &mut ServerLevel,
+        pos: BlockPos,
+        powered: bool,
+    ) -> MutationResult<bool> {
+        let (old_current, requested) = if powered { (0, 15) } else { (15, 0) };
+        let event = self
+            .dispatch(
+                level,
+                WorldEventData::Redstone {
+                    position: pos,
+                    old_current,
+                    new_current: requested,
+                },
+            )
+            .map_err(|e| LiveBlockMutationError::Unavailable(e.to_string()))?;
+        let WorldEventData::Redstone { new_current, .. } = event.data() else {
+            unreachable!("redstone event kind is immutable");
+        };
+        Ok(*new_current == requested)
+    }
     fn redstone_experiments_enabled(&self) -> bool {
         self.effects.redstone_experiments_enabled()
     }
