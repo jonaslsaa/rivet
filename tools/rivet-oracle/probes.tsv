@@ -74,6 +74,7 @@ tools/rivet-oracle/scripts/run_moss_carpet_placement_probe.sh	stdout	-	-	tools/r
 tools/rivet-oracle/scripts/run_neighbor_collector_probe.sh	files	{out0}	-	tools/rivet-oracle/fixtures/neighbor-collector.jsonl	-
 tools/rivet-oracle/scripts/run_placement_count_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/placement-count/placement-count.json,tools/rivet-oracle/fixtures/placement-count/manifest.json	-
 tools/rivet-oracle/scripts/run_plant_survival_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/plant-survival.tsv	-
+tools/rivet-oracle/scripts/run_player_admission_probe.sh	dir	{dir}	-	tools/rivet-oracle/fixtures/player-admission/admission.jsonl,tools/rivet-oracle/fixtures/player-admission/manifest.json	Live Paper TCP PlayerList admission at login and configuration, duplicate replacement
 tools/rivet-oracle/scripts/run_poi_chunk_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-chunk.jsonl	-
 tools/rivet-oracle/scripts/run_poi_distance_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-distance.jsonl	-
 tools/rivet-oracle/scripts/run_poi_manager_probe.sh	stdout	-	-	tools/rivet-oracle/fixtures/poi-manager.jsonl	-

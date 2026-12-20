@@ -61,7 +61,7 @@ def icon(width):
 
 
 @contextlib.contextmanager
-def server(binary, properties, icon_width=None):
+def server(binary, properties, icon_width=None, *, files=None):
     with tempfile.TemporaryDirectory(prefix="server-network-") as tmp:
         root = Path(tmp)
         with socket.socket() as reservation:
@@ -77,6 +77,8 @@ def server(binary, properties, icon_width=None):
                 "".join(f"{k}={v}\n" for k, v in settings.items()), encoding="utf-8")
             if icon_width is not None:
                 (root / "server-icon.png").write_bytes(icon(icon_width))
+            for name, content in (files or {}).items():
+                (root / name).write_text(content, encoding="utf-8")
             if binary:
                 command = [str(binary.resolve()), "--host", HOST, "--port", str(port)]
                 ready = "RIVET_READY"
@@ -89,7 +91,8 @@ def server(binary, properties, icon_width=None):
                 ready = "Done ("
         log = root / "boot.log"
         with log.open("wb") as output:
-            proc = subprocess.Popen(command, cwd=root, stdin=subprocess.PIPE,
+            proc = subprocess.Popen(command, cwd=root, env={**os.environ, "TZ": "UTC"},
+                                    stdin=subprocess.PIPE,
                                     stdout=output, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 120
@@ -187,10 +190,18 @@ def legacy(port, version):
         return response
 
 
-def login(sock, port, name):
+def hello(sock, port, name):
     sock.sendall(handshake(port, 2) + sized(b"\0" + sized(name.encode()) + bytes(16)))
+
+
+def login(sock, port, name):
+    hello(sock, port, name)
     compression = read_exact(sock, read_length(sock))
     require(compression == b"\x03" + varint(256), f"login compression: {compression!r}")
+    return login_finished(sock, name)
+
+
+def login_finished(sock, name):
     frame = read_exact(sock, read_length(sock))
     # Under threshold: declaredLength=0, id, profile id/name/properties, session id.
     require(frame[:2] == b"\0\x02" and len(frame) == 36 + len(name),
@@ -222,7 +233,7 @@ def information(listed):
     return sized(b"en_us") + bytes([4, 0, 1, 0, 1, 0, listed, 0])
 
 
-def join(sock, listed):
+def configure(sock, listed):
     send(sock, 3)  # login_acknowledged
     send(sock, 0, information(listed))
     while True:
@@ -236,6 +247,10 @@ def join(sock, listed):
             break
         elif body[0] == 2:
             raise ValueError(f"configuration disconnect: {body!r}")
+
+
+def join(sock, listed):
+    configure(sock, listed)
     body = packet(sock)
     require(body[0] == 49, f"missing play login: {body[:100]!r}")
     # Wait for play placement including invalidateStatus and the next tick.
@@ -302,8 +317,8 @@ def serialize(rows):
                    for name, payload in rows.items()).encode()
 
 
-def manifest(data):
-    return {"paper": PAPER, "producer": "run_server_network_probe.sh",
+def manifest(data, producer):
+    return {"paper": PAPER, "producer": producer,
             "rows": len(data.splitlines()), "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -315,8 +330,8 @@ def compare(expected, actual):
         raise ValueError("transcript length or framing mismatch")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def transcript(description, producer, golden, filename, capture):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("out", nargs="?", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", type=Path)
@@ -326,11 +341,11 @@ def main():
     if args.out:
         data = serialize(capture(None))
         args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "status.jsonl").write_bytes(data)
-        (args.out / "manifest.json").write_text(json.dumps(manifest(data), indent=2) + "\n")
+        (args.out / filename).write_bytes(data)
+        (args.out / "manifest.json").write_text(json.dumps(manifest(data, producer), indent=2) + "\n")
         return
-    data = (GOLDEN / "status.jsonl").read_bytes()
-    require(manifest(data) == json.loads((GOLDEN / "manifest.json").read_text()),
+    data = (golden / filename).read_bytes()
+    require(manifest(data, producer) == json.loads((golden / "manifest.json").read_text()),
             "network fixture provenance mismatch")
     if args.live:
         first = serialize(capture(None))
@@ -350,4 +365,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    transcript(__doc__, "run_server_network_probe.sh", GOLDEN, "status.jsonl", capture)
