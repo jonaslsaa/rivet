@@ -147,6 +147,7 @@ mod loaded_world;
 mod mutate;
 mod regen;
 mod semantic_hash;
+mod stage_a;
 mod surface_column;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -4222,6 +4223,10 @@ fn run() -> Result<(), Error> {
             //   cargo run -p rivet-oracle -- generated-expected <seed> --tamper    negative control
             let rest: Vec<&str> = args.iter().skip(1).map(String::as_str).collect();
             generated_expected::run_cli(&rest)
+        }
+        Some("stage-a") => {
+            let rest: Vec<_> = args.iter().skip(1).map(String::as_str).collect();
+            stage_a::run_cli(&rest)
         }
         Some("verify-generated-full") => {
             // Source-disjoint Stage-B/G4 normal-overworld FULL parity verifier.

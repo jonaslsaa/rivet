@@ -29,11 +29,25 @@ use std::process::ExitCode;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::EnvFilter;
 
+use rivet_server::server::level::stage_a::StageA;
 use rivet_server::server::{Server, ServerConfig};
 
 fn main() -> ExitCode {
     let config = match production_action_from_args(std::env::args().skip(1)) {
         Ok(CliAction::Run(config)) => config,
+        Ok(CliAction::StageA(request)) => {
+            return match request.run() {
+                Ok(0) => ExitCode::SUCCESS,
+                Ok(count) => {
+                    eprintln!("Stage A: {count} refused checkpoints");
+                    ExitCode::FAILURE
+                }
+                Err(error) => {
+                    eprintln!("Stage A producer failed: {error}");
+                    ExitCode::from(2)
+                }
+            };
+        }
         Ok(CliAction::Help) => {
             println!("{}", usage_text());
             return ExitCode::SUCCESS;
@@ -114,6 +128,7 @@ async fn run_server(server: Server) -> ExitCode {
 #[derive(Debug)]
 enum CliAction {
     Run(ServerConfig),
+    StageA(StageA),
     Help,
     Version,
 }
@@ -136,6 +151,8 @@ fn usage_text() -> String {
          \x20     --port <PORT>    TCP port (default: 25565)\n\
          \x20     --level <PATH>   Disposable world directory path\n\
          \x20     --seed <SEED>    Signed 64-bit world generation seed\n\
+         \x20     --matrix <X,Z;...>   Stage A chunk coordinates, separated by semicolons\n\
+         \x20     --stage-a <JSONL>    Generate checkpoints in a fresh world (requires --seed and --matrix)\n\
          \x20 -h, --help           Print help\n\
          \x20 -V, --version        Print version",
         version_text(),
@@ -169,6 +186,10 @@ fn production_action_from_args(args: impl Iterator<Item = String>) -> Result<Cli
 
 fn action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, String> {
     let mut config = ServerConfig::default();
+    let mut matrix = None;
+    let mut output = None;
+    let mut seed = None;
+    let mut server_options = false;
     let mut i = 0;
     let args: Vec<String> = args.collect();
     while i < args.len() {
@@ -176,6 +197,7 @@ fn action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, Str
             "--help" | "-h" => return Ok(CliAction::Help),
             "--version" | "-V" => return Ok(CliAction::Version),
             "--host" => {
+                server_options = true;
                 i += 1;
                 let raw = args
                     .get(i)
@@ -185,6 +207,7 @@ fn action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, Str
                 })?;
             }
             "--port" => {
+                server_options = true;
                 i += 1;
                 let raw = args
                     .get(i)
@@ -208,14 +231,43 @@ fn action_from_args(args: impl Iterator<Item = String>) -> Result<CliAction, Str
                 config.seed = raw.parse().map_err(|_| {
                     format!("invalid --seed {raw:?} (expected a signed 64-bit integer)")
                 })?;
+                seed = Some(config.seed);
+            }
+            "--matrix" | "--stage-a" => {
+                let option = &args[i];
+                let slot = if option == "--matrix" {
+                    &mut matrix
+                } else {
+                    &mut output
+                };
+                i += 1;
+                let raw = args
+                    .get(i)
+                    .filter(|value| !value.is_empty() && !value.starts_with("--"))
+                    .ok_or_else(|| format!("{option} requires a value"))?;
+                if slot.replace(raw.as_str()).is_some() {
+                    return Err(format!("duplicate {option}"));
+                }
             }
             other => {
                 return Err(format!(
-                    "unknown argument {other:?} (expected --host/--port/--level/--seed; run --help for usage)"
+                    "unknown argument {other:?} (expected --host/--port/--level/--seed/--matrix/--stage-a; run --help for usage)"
                 ));
             }
         }
         i += 1;
+    }
+    if matrix.is_some() || output.is_some() {
+        if server_options || config.level_path.is_some() {
+            return Err(
+                "Stage A runs offline in a fresh world, omit --host, --port and --level".into(),
+            );
+        }
+        return Ok(CliAction::StageA(StageA::new(
+            seed.ok_or("Stage A requires --seed")?,
+            matrix.ok_or("Stage A requires --matrix")?,
+            output.ok_or("Stage A requires --stage-a")?.into(),
+        )?));
     }
     Ok(CliAction::Run(config))
 }
@@ -226,6 +278,28 @@ mod tests {
     use std::net::IpAddr;
 
     use rivet_server::server::level::ServerLevelConfig;
+
+    #[test]
+    fn stage_a_requires_a_fresh_world_and_a_unique_signed_matrix() {
+        let parse =
+            |args: &str| production_action_from_args(args.split_whitespace().map(str::to_owned));
+        assert!(matches!(
+            parse("--stage-a rows.jsonl --seed -9223372036854775808 --matrix -1,-1;0,0"),
+            Ok(CliAction::StageA(_))
+        ));
+        for invalid in [
+            "--stage-a rows --seed 42",
+            "--stage-a rows --matrix 0,0",
+            "--seed 42 --matrix -1,-1",
+            "--stage-a rows --seed 42 --matrix 0,0;0,0",
+            "--stage-a rows --seed 42 --matrix 1,2,3",
+            "--stage-a rows --seed 42 --matrix 2147483647,0",
+            "--stage-a rows --seed 42 --matrix 0,0 --level live",
+            "--stage-a rows --seed 42 --matrix 0,0 --matrix 1,1",
+        ] {
+            assert!(parse(invalid).is_err(), "{invalid}");
+        }
+    }
 
     fn expect_run(args: impl IntoIterator<Item = &'static str>) -> ServerConfig {
         match action_from_args(args.into_iter().map(str::to_owned)) {

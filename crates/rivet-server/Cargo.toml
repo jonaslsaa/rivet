@@ -27,6 +27,10 @@ rivet-util = { workspace = true }
 rivet-world = { workspace = true }
 serde_json = { workspace = true }
 serde_yaml_ng = "0.10.0"
+# The Stage A producer hashes checkpoints on the tick thread and runs in a
+# fresh, independently locked world, even when reusing a JSONL destination.
+sha2 = { workspace = true }
+tempfile = { workspace = true }
 # `IndexMap` — the insertion-ordered runtime block-entity authority surface
 # the chunk exposes (#537).
 indexmap = { workspace = true }
@@ -41,8 +45,6 @@ tracing-subscriber = { workspace = true }
 rustix = { version = "1.1.4", features = ["fs"] }
 
 [dev-dependencies]
-sha2 = { workspace = true }
-tempfile = { workspace = true }
 # Building compressed wire frames in the offline-login integration tests
 # (zlib-encoding the client's `login_acknowledged`).
 flate2 = { workspace = true }
