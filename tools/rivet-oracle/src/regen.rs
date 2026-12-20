@@ -384,9 +384,10 @@ fn run_once(row: &Row, ctx: &Context, dir: &Path) -> Result<Vec<Vec<u8>>, String
             break status;
         }
         if started.elapsed() > ctx.timeout {
-            // Kill the whole process group: bash and the JVM it started.
+            // End option parsing before the negative process group ID.
+            // Otherwise procps kill can signal the test runner's group.
             let _ = Command::new("kill")
-                .args(["-KILL", &format!("-{}", child.id())])
+                .args(["-KILL", "--", &format!("-{}", child.id())])
                 .status();
             let _ = child.wait();
             return Err(format!(
