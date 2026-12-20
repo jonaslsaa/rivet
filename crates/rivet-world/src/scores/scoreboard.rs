@@ -874,8 +874,12 @@ impl Scoreboard {
     ) -> Result<(), ScoreboardError> {
         // Paper's addPlayerTeam returns the existing instance without a
         // second onTeamAdded. Keep members and any omitted display name.
-        if !self.teams_by_name.contains_key(&packed.name) {
-            self.add_player_team(packed.name.clone(), listener)?;
+        match self.add_player_team(packed.name.clone(), listener) {
+            Ok(_) => {}
+            Err(ScoreboardError::DuplicateTeam(name)) => {
+                eprintln!("Requested creation of existing team '{name}'");
+            }
+            Err(error) => return Err(error),
         }
         if let Some(display_name) = &packed.display_name {
             self.set_team_display_name(&packed.name, display_name.clone(), listener)?;
