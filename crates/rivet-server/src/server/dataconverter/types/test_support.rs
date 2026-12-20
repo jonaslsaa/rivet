@@ -82,7 +82,7 @@ pub(crate) fn render_number(value: &Number) -> String {
         Number::Int(v) => format!("{v}"),
         Number::Long(v) => format!("{v}"),
         Number::Float(v) => format!("{v}"),
-        Number::Double(v) => format!("{v}"),
+        Number::Double(v) | Number::Json { double: v, .. } => format!("{v}"),
     }
 }
 

@@ -542,7 +542,7 @@ pub fn long_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<i64, Ops>> {
 pub fn float_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<f32, Ops>> {
     Arc::new(PrimitiveCodecImpl::<f32, Ops> {
         // Java `PrimitiveCodec<Float>`: `.map(Number::floatValue)`.
-        read: Arc::new(|ops, input| ops.get_number_value(input).map(|n| n.float_value())),
+        read: Arc::new(|ops, input| ops.get_float_value(input)),
         write: Arc::new(|ops, value| ops.create_float(*value)),
         name: "Float",
     })
@@ -552,7 +552,7 @@ pub fn float_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<f32, Ops>> {
 pub fn double_codec<Ops: DynamicOps + 'static>() -> Arc<dyn Codec<f64, Ops>> {
     Arc::new(PrimitiveCodecImpl::<f64, Ops> {
         // Java `PrimitiveCodec<Double>`: `.map(Number::doubleValue)`.
-        read: Arc::new(|ops, input| ops.get_number_value(input).map(|n| n.double_value())),
+        read: Arc::new(|ops, input| ops.get_double_value(input)),
         write: Arc::new(|ops, value| ops.create_double(*value)),
         name: "Double",
     })

@@ -156,7 +156,7 @@ impl MapType for JsonMapType {
                     Number::Int(_) => ObjectType::Int,
                     Number::Long(_) => ObjectType::Long,
                     Number::Float(_) => ObjectType::Float,
-                    Number::Double(_) => ObjectType::Double,
+                    Number::Double(_) | Number::Json { .. } => ObjectType::Double,
                 };
                 ty == exact || (self.compressed && ty == ObjectType::String)
             }

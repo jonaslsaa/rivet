@@ -316,9 +316,8 @@ impl DynamicOps for HashOps {
     }
 
     /// `HashOps.createNumeric(Number)` — dispatches to the primitive creators;
-    /// the Java `default` branch (`createDouble(value.doubleValue())`) covers
-    /// `BigInteger`/`BigDecimal`, which `rivet_serialization::Number` does not
-    /// carry (see `number.rs`), so it is unreachable here.
+    /// the Java `default` branch calls `createDouble(value.doubleValue())`
+    /// for other `Number` types such as Gson's `LazilyParsedNumber`.
     fn create_numeric(&self, value: Number) -> HashCode {
         match value {
             Number::Byte(v) => self.create_byte(v),
@@ -326,7 +325,7 @@ impl DynamicOps for HashOps {
             Number::Int(v) => self.create_int(v),
             Number::Long(v) => self.create_long(v),
             Number::Float(v) => self.create_float(v),
-            Number::Double(v) => self.create_double(v),
+            Number::Double(v) | Number::Json { double: v, .. } => self.create_double(v),
         }
     }
 

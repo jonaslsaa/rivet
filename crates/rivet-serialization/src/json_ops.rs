@@ -12,27 +12,12 @@
 //!   retained there; the *absence* signal is only honored where `Option` can
 //!   express it (`MapLike.get`/`get_string` return `None` for a `Null` value,
 //!   matching Java's `getMap().get(key)` → `null`).
-//! - Java `getNumberValue` returns a boxed `Number`; ported as the typed
-//!   [`Number`] enum. Gson stores an integer-literal `JsonPrimitive` as a
-//!   `LazilyParsedNumber` whose `intValue()`/`longValue()` parse the literal
-//!   (`Integer.parseInt` for `intValue`, `Long.parseLong` for `longValue`);
-//!   `Number::Int`/`Number::Long` reproduce the parsed values, and
-//!   `Number::Double` covers non-integral literals (`LazilyParsedNumber.doubleValue`
-//!   is a plain `Double.parseDouble`).
-//! - `createNumeric` wraps a Gson `JsonPrimitive(Number)`. Integral variants
-//!   become exact `serde_json::Number`s; `Double` goes through
-//!   `serde_json::Number::from_f64`; `Float` stores the exact `Float.toString`
-//!   literal (Gson renders a `JsonPrimitive(Float)` with `Float.toString`, so
-//!   `0.05f` encodes as `0.05`, `1.0E7` as `1.0E7`, and `-0.0f` as `-0.0` —
-//!   never the widened `0.05000000074505806` nor serde's lowercase-exponent
-//!   form). NaN/Infinity cannot be represented (JSON has no such literals) —
-//!   they fall back to `Value::Null` (documented deviation; Gson would emit a
-//!   `JsonPrimitive` that serializes as `NaN`/`Infinity`).
-//! - serde_json is built with `arbitrary_precision` so the `Float` literal is
-//!   preserved verbatim in `serde_json::Number` (the only way to serialize
-//!   `1.0E7`/`1.4E-45` byte-for-byte). Reading such a number back parses the
-//!   literal (`as_f64`/`float_value`), so the value round-trips regardless of
-//!   the stored notation.
+//! - Gson parses JSON numbers as `LazilyParsedNumber`. Integer reads truncate
+//!   the decimal and keep low bits. Float and double reads parse the original
+//!   digits directly at the requested precision.
+//! - `createNumeric` stores Java's `Float.toString` or `Double.toString` as an
+//!   `arbitrary_precision` number. This includes the lenient Gson tree writer's
+//!   non-finite tokens and preserves signed zero and exponent spelling.
 //! - `serde_json` is built with `preserve_order`, so `Value::Object` keeps
 //!   insertion order like Gson's `LinkedTreeMap`.
 //! - Java's `JsonOps` has no "pretty" variant in DFU 10.0.21 (`INSTANCE` and
@@ -149,9 +134,12 @@ impl DynamicOps for JsonOps {
     ///
     /// Java narrows the numeric value via `BigDecimal.longValueExact()`:
     /// byte/short/int/long when integral and in range, otherwise the double
-    /// path (`(float) d == d` → float, else double). serde_json parses integer
-    /// literals as `i64`/`u64` exactly and floats as `f64`; the f64 path
-    /// applies the same BigDecimal-like integrality check.
+    /// path (`(float) d == d` → float, else double).
+    ///
+    /// # Panics
+    /// Like DFU, this conversion has no `DataResult` and propagates an invalid
+    /// BigDecimal (e.g. an unsupported scale). Only `longValueExact`'s
+    /// ArithmeticException selects the floating-point path.
     fn convert_to<U: DynamicOps>(&self, out_ops: &U, input: &Value) -> U::Output {
         match input {
             Value::Object(_) => self.convert_map(out_ops, input),
@@ -159,6 +147,7 @@ impl DynamicOps for JsonOps {
             Value::Null => out_ops.empty(),
             Value::String(s) => out_ops.create_string(s.clone()),
             Value::Bool(b) => out_ops.create_boolean(*b),
+            Value::Number(n) if !is_gson_number(n.as_str()) => out_ops.create_string(n.to_string()),
             Value::Number(n) => match exact_integral(n) {
                 Some(l) => {
                     if l as i8 as i64 == l {
@@ -173,7 +162,7 @@ impl DynamicOps for JsonOps {
                     out_ops.create_long(l)
                 }
                 None => {
-                    let d = n.as_f64().unwrap_or(f64::NAN);
+                    let d = n.as_str().parse::<f64>().unwrap_or(f64::NAN);
                     if d as f32 as f64 == d {
                         out_ops.create_float(d as f32)
                     } else {
@@ -186,7 +175,10 @@ impl DynamicOps for JsonOps {
 
     fn get_number_value(&self, input: &Value) -> DataResult<Number> {
         match input {
-            Value::Number(n) => DataResult::success(number_from_json(n)),
+            Value::Number(n) => match number_from_json(n) {
+                Some(value) => DataResult::success(value),
+                None => DataResult::error(format!("Not a number: {input}")),
+            },
             Value::String(s) if self.compressed => match s.parse::<i32>() {
                 // Java `Integer.parseInt` (not long) for the compressed
                 // string form.
@@ -194,6 +186,20 @@ impl DynamicOps for JsonOps {
                 Err(e) => DataResult::error(format!("Not a number: {e} {input}")),
             },
             _ => DataResult::error(format!("Not a number: {input}")),
+        }
+    }
+
+    fn get_float_value(&self, input: &Value) -> DataResult<f32> {
+        match input {
+            Value::Number(n) => parse_floating(n),
+            _ => self.get_number_value(input).map(|n| n.float_value()),
+        }
+    }
+
+    fn get_double_value(&self, input: &Value) -> DataResult<f64> {
+        match input {
+            Value::Number(n) => parse_floating(n),
+            _ => self.get_number_value(input).map(|n| n.double_value()),
         }
     }
 
@@ -240,7 +246,9 @@ impl DynamicOps for JsonOps {
         match input {
             Value::String(s) => DataResult::success(s.clone()),
             // Java: `isNumber() && compressed` → `input.getAsString()`.
-            Value::Number(_) if self.compressed => DataResult::success(input.to_string()),
+            Value::Number(n) if self.compressed || !is_gson_number(n.as_str()) => {
+                DataResult::success(input.to_string())
+            }
             _ => DataResult::error(format!("Not a string: {input}")),
         }
     }
@@ -695,100 +703,151 @@ impl<'a> RecordBuilder for JsonRecordBuilder<'a> {
     }
 }
 
-/// `BigDecimal.longValueExact()` for a `serde_json::Number`: `Some(i64)` when
-/// the value is integral and within long range, else `None` (Java throws
-/// `ArithmeticException`, falling through to the double path).
-fn exact_integral(number: &JsonNumber) -> Option<i64> {
-    if number.is_f64() {
-        let d = number.as_f64()?;
-        // `i64::MAX as f64` rounds up to 2^63, so `d < i64::MAX as f64`
-        // (not `<=`) rejects d == 2^63 — Java `BigDecimal.longValueExact`
-        // throws for that value, falling through to the double/float path.
-        // The largest f64 below 2^63 (2^63 - 2048) still fits in i64.
-        if d.fract() == 0.0 && d >= i64::MIN as f64 && d < i64::MAX as f64 {
-            return Some(d as i64);
-        }
+/// The two BigDecimal operations used by Gson and DFU. Gson's `intValue` and
+/// `longValue` truncate and wrap. DFU's `convertTo` uses `longValueExact`
+/// instead, falling back to floating point on either overflow or a fraction.
+struct DecimalLong {
+    truncated: i64,
+    exact: bool,
+}
+
+/// Read the original digits before rounding to a binary float. The input is
+/// a JSON number token, so the mantissa already consists of decimal digits.
+fn decimal_long(text: &str) -> Option<DecimalLong> {
+    let unsigned = text.strip_prefix('-').unwrap_or(text);
+    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, exponent.parse::<i32>().ok()?),
+        None => (unsigned, 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if !whole
+        .bytes()
+        .chain(fraction.bytes())
+        .all(|d| d.is_ascii_digit())
+    {
         return None;
     }
-    if let Some(i) = number.as_i64() {
-        return Some(i);
+    let scale = i32::try_from(fraction.len()).ok()?.checked_sub(exponent)?;
+    // Gson 2.14.0 NumberLimits.parseBigDecimal.
+    if scale.unsigned_abs() >= 10_000 {
+        return None;
     }
-    number
-        .as_u64()
-        .and_then(|u| (u <= i64::MAX as u64).then_some(u as i64))
+    let mut digits = whole.bytes().chain(fraction.bytes());
+    if scale <= -64 {
+        // The implicit factor 10^64 is zero modulo 2^64.
+        return Some(DecimalLong {
+            truncated: 0,
+            exact: digits.all(|d| d == b'0'),
+        });
+    }
+    let integer_digits = (whole.len() as i32 + exponent).max(0) as usize;
+    let mut truncated = 0i64;
+    let mut exact = true;
+    // Accumulate signed digits so i64::MIN itself fits without overflowing.
+    let sign = if text.starts_with('-') { -1 } else { 1 };
+    for digit in digits
+        .by_ref()
+        .chain(std::iter::repeat(b'0'))
+        .take(integer_digits)
+    {
+        let (shifted, mul_overflow) = truncated.overflowing_mul(10);
+        let (next, add_overflow) = shifted.overflowing_add(sign * i64::from(digit - b'0'));
+        truncated = next;
+        exact &= !mul_overflow && !add_overflow;
+    }
+    exact &= digits.all(|d| d == b'0');
+    Some(DecimalLong { truncated, exact })
 }
 
-/// `getNumberValue` on a `serde_json::Number` → typed `Number`.
-///
-/// Mirrors Gson `JsonPrimitive.getAsNumber()`: an integer literal yields a
-/// `LazilyParsedNumber` whose `intValue()`/`longValue()` are
-/// `Integer.parseInt`/`Long.parseLong` of the literal, and `doubleValue()` is
-/// `Double.parseDouble`. serde_json parses integer literals as `i64`/`u64`
-/// exactly and floats as `f64`, so:
-/// - integral value in i32 range → `Number::Int` (matches `LazilyParsedNumber.intValue`)
-/// - integral value in i64 range → `Number::Long` (matches `longValue`)
-/// - otherwise (float, or out-of-i64-range integral) → `Number::Double`.
-///
-/// Gson wraps the *original* literal so `longValue()` of a value stored as a
-/// float literal returns the parse of that literal; here a float-literal
-/// `JsonNumber` is `f64`, so `longValue()` goes through `f64 → i64` — the same
-/// value Java's `doubleValue()` then `longValue()` would yield for the double,
-/// but Java's `LazilyParsedNumber` would parse the literal exactly. This
-/// matches how the DFU suite round-trips numbers (integral literals are parsed
-/// exactly by serde_json).
-fn number_from_json(number: &JsonNumber) -> Number {
-    if let Some(i) = number.as_i64() {
-        return if i32::try_from(i).is_ok() {
-            Number::Int(i as i32)
-        } else {
-            Number::Long(i)
-        };
+fn exact_integral(number: &JsonNumber) -> Option<i64> {
+    if let Some(integer) = number.as_i64() {
+        return Some(integer);
     }
-    if let Some(u) = number.as_u64() {
-        return if u <= i64::MAX as u64 {
-            Number::Long(u as i64)
-        } else {
-            Number::Double(u as f64)
-        };
-    }
-    Number::Double(number.as_f64().unwrap_or(f64::NAN))
+    let decimal = decimal_long(number.as_str()).expect("Not a Gson BigDecimal");
+    decimal.exact.then_some(decimal.truncated)
 }
 
-/// `createNumeric(Number)` — typed `Number` → `serde_json::Number` in a `Value`.
-///
-/// Java `JsonOps.createNumeric` is `new JsonPrimitive(Number)`, which stores
-/// the exact `Number`. Integral variants become the exact `serde_json::Number`;
-/// `Float` stores the exact `Float.toString` literal via serde_json's
-/// `arbitrary_precision` raw-number form (see below); `Double` goes through
-/// `serde_json::Number::from_f64`. NaN/Infinity cannot be represented in JSON —
-/// they fall back to `Value::Null` (documented deviation; Gson would emit a
-/// `JsonPrimitive` that serializes as `NaN`/`Infinity`, which is not valid JSON).
-fn json_from_number(number: Number) -> Value {
-    match number {
-        Number::Byte(v) => Value::Number(JsonNumber::from(v)),
-        Number::Short(v) => Value::Number(JsonNumber::from(v)),
-        Number::Int(v) => Value::Number(JsonNumber::from(v)),
-        Number::Long(v) => Value::Number(JsonNumber::from(v)),
-        // Java `JsonOps.createFloat` wraps the `Float` in `new JsonPrimitive`,
-        // which Gson serializes with `Float.toString()` — the shortest decimal
-        // that round-trips to the `float` (`0.05`, `1.0`, `1.0E7`, `1.4E-45`,
-        // `-0.0`). Widening to `f64` would print the long double form
-        // (`0.05000000074505806`) or serde's lowercase exponent
-        // (`1e+30`), diverging from Paper. `serde_json::Value` has no `f32`
-        // tag, so the exact `Float.toString` text is stored as an
-        // `arbitrary_precision` raw number; reading it back through
-        // `Number.float_value()` parses the literal to the identical `f32`.
-        Number::Float(v) => {
-            if !v.is_finite() {
-                return Value::Null;
-            }
-            Value::Number(JsonNumber::from_string_unchecked(
-                crate::float_format::java_float_to_string(v),
-            ))
+/// Gson's JsonReader.peekNumber falls back to an unquoted string when the
+/// token fills its buffer, or when the accumulated long is zero before
+/// another integer digit. The latter also happens after long overflow.
+fn is_gson_number(text: &str) -> bool {
+    if text.len() >= 1024 {
+        return false;
+    }
+    // A valid JSON integer prefix cannot wrap to zero before 20 digits.
+    if text.len() <= 20 {
+        return true;
+    }
+    let unsigned = text.strip_prefix('-').unwrap_or(text);
+    let mut value = 0u64;
+    for (i, digit) in unsigned.bytes().take_while(u8::is_ascii_digit).enumerate() {
+        if i > 0 && value == 0 {
+            return false;
         }
-        Number::Double(v) => Value::Number(match JsonNumber::from_f64(v) {
-            Some(n) => n,
-            None => return Value::Null,
-        }),
+        value = value.wrapping_mul(10).wrapping_add(u64::from(digit - b'0'));
     }
+    true
+}
+
+fn parse_floating<F: std::str::FromStr>(number: &JsonNumber) -> DataResult<F> {
+    let text = number.as_str();
+    if is_gson_number(text)
+        && let Ok(value) = text.parse()
+    {
+        DataResult::success(value)
+    } else {
+        DataResult::error(format!("Not a number: {text}"))
+    }
+}
+
+fn number_from_json(number: &JsonNumber) -> Option<Number> {
+    let text = number.as_str();
+    if !is_gson_number(text) {
+        return None;
+    }
+    if let Some(integer) = number.as_i64()
+        && text != "-0"
+    {
+        return Some(match i32::try_from(integer) {
+            Ok(value) => Number::Int(value),
+            Err(_) => Number::Long(integer),
+        });
+    }
+    // serde_json's as_f64 filters out infinities, including overflow from
+    // finite tokens. Gson Float.parseFloat also avoids rounding through f64.
+    let double = text.parse::<f64>().ok()?;
+    if matches!(text, "Infinity" | "-Infinity" | "NaN") {
+        return Some(Number::Double(double));
+    }
+    let float = text.parse::<f32>().ok()?;
+    let long = decimal_long(text)?.truncated;
+    if double as i64 == long
+        && double as i32 == long as i32
+        && (double as f32).to_bits() == float.to_bits()
+    {
+        Some(Number::Double(double))
+    } else {
+        Some(Number::Json {
+            long,
+            float,
+            double,
+        })
+    }
+}
+
+/// Gson's JsonElement adapter writes the boxed number with its own toString.
+/// Only Java formatter output is passed to the raw-number constructor.
+fn json_from_number(number: Number) -> Value {
+    Value::Number(match number {
+        Number::Byte(v) => JsonNumber::from(v),
+        Number::Short(v) => JsonNumber::from(v),
+        Number::Int(v) => JsonNumber::from(v),
+        Number::Long(v) => JsonNumber::from(v),
+        Number::Float(v) => {
+            JsonNumber::from_string_unchecked(crate::float_format::java_float_to_string(v))
+        }
+        Number::Double(v) | Number::Json { double: v, .. } => {
+            JsonNumber::from_string_unchecked(crate::float_format::java_double_to_string(v))
+        }
+    })
 }

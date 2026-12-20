@@ -259,16 +259,17 @@ fn create_and_empty_forms() {
     assert_eq!(ops.create_boolean(true), json!(true));
     assert_eq!(ops.create_string("s".to_string()), json!("s"));
 
-    // JSON cannot represent NaN/Infinity → Gson can, but the port narrows to
-    // `Null` (documented deviation, see json_ops.rs).
-    assert_eq!(
-        ops.create_numeric(rivet_serialization::number::Number::Double(f64::NAN)),
-        Value::Null
-    );
-    assert_eq!(
-        ops.create_numeric(rivet_serialization::number::Number::Double(f64::INFINITY)),
-        Value::Null
-    );
+    // Gson 2.14.0's JsonElement adapter writes the boxed number's toString
+    // even for non-finite primitives. Check the token and its numeric type.
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let number = TypedNumber::Double(value);
+        let encoded = ops.create_numeric(number);
+        assert_eq!(
+            encoded.to_string(),
+            rivet_serialization::float_format::java_double_to_string(value)
+        );
+        assert_eq!(ops.get_number_value(&encoded).result(), Some(&number));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -657,13 +658,14 @@ fn get_number_value_returns_typed_integer_variants() {
             .copied(),
         Some(TypedNumber::Long(9_000_000_000))
     );
-    // Out of i64 range (u64 → beyond) → Double.
-    assert_eq!(
-        ops.get_number_value(&json!(18_446_744_073_709_551_615u64))
-            .result()
-            .copied(),
-        Some(TypedNumber::Double(18_446_744_073_709_551_615.0))
-    );
+    // Beyond Long.MAX_VALUE, Gson parses doubleValue independently of
+    // BigDecimal.longValue. Preserve both, including the low integer bits.
+    let beyond = ops
+        .get_number_value(&json!(u64::MAX))
+        .unwrap_result("unsigned literal");
+    assert_eq!(beyond.double_value(), u64::MAX as f64);
+    assert_eq!(beyond.long_value(), u64::MAX as i64);
+    assert_eq!(beyond.int_value(), u64::MAX as i32);
     // Non-integral literal → Double.
     assert_eq!(
         ops.get_number_value(&json!(3.5)).result().copied(),
@@ -677,6 +679,143 @@ fn get_number_value_returns_typed_integer_variants() {
             .copied(),
         Some(TypedNumber::Int(42))
     );
+}
+
+/// The same decimal read as integer and floating point must retain both
+/// projections. Use integer casts as an independent low-bits invariant.
+#[test]
+fn decimal_narrowing_uses_the_digits_before_rounding() {
+    let ops = JsonOps::INSTANCE;
+    for integer in [
+        i32::MAX as i128 + 1,
+        (1 << 53) + 1,
+        i64::MAX as i128 + 2,
+        (1 << 96) + 257,
+    ] {
+        for signed in [integer, -integer] {
+            for literal in [format!("{signed}.999"), format!("{signed}999e-3")] {
+                let input: Value = serde_json::from_str(&literal).unwrap();
+                let n = ops.get_number_value(&input).unwrap_result("number");
+                assert_eq!(n.byte_value(), signed as i8, "{literal}");
+                assert_eq!(n.short_value(), signed as i16, "{literal}");
+                assert_eq!(n.int_value(), signed as i32, "{literal}");
+                assert_eq!(n.long_value(), signed as i64, "{literal}");
+                assert_eq!(n.float_value(), literal.parse::<f32>().unwrap());
+                assert_eq!(n.double_value(), literal.parse::<f64>().unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn convert_to_checks_decimal_integrality_before_rounding() {
+    let ops = JsonOps::INSTANCE;
+    // Unlike JSON, NBT retains the exact primitive width chosen by convertTo.
+    let nbt = rivet_nbt::nbt_ops::NbtOps::instance();
+    for integer in [i64::MIN, i64::MAX, (1 << 53) + 1, -(1 << 53) - 1] {
+        for literal in [format!("{integer}.0"), format!("{integer}0e-1")] {
+            let input: Value = serde_json::from_str(&literal).unwrap();
+            assert_eq!(ops.convert_to(&ops, &input), ops.create_long(integer));
+            assert_eq!(ops.convert_to(&nbt, &input), nbt.create_long(integer));
+        }
+        // The fraction disappears in f64. DFU 10.0.21 JsonOps.convertTo
+        // still takes the floating-point path. The rounded i64 extrema
+        // fit binary32, while the fractional cases near 2^53 need binary64.
+        let literal = format!("{integer}.01");
+        let input: Value = serde_json::from_str(&literal).unwrap();
+        assert!(ops.convert_to(&ops, &input).is_f64());
+        let expected = if matches!(integer, i64::MIN | i64::MAX) {
+            nbt.create_float(literal.parse().unwrap())
+        } else {
+            nbt.create_double(literal.parse().unwrap())
+        };
+        assert_eq!(ops.convert_to(&nbt, &input), expected);
+    }
+}
+
+#[test]
+fn floating_reads_preserve_the_sign_of_json_zero() {
+    let ops = JsonOps::INSTANCE;
+    // A bare -0 must reach JsonOps as the original token. Deserializing
+    // straight into serde_json::Value normalizes it to integer zero.
+    for literal in ["-0", "-0.0", "-0e0", "-1e-999"] {
+        let input = Value::Number(Number::from_string_unchecked(literal.into()));
+        let n = ops.get_number_value(&input).unwrap_result("number");
+        assert_eq!(n.long_value(), 0);
+        assert_eq!(n.float_value().to_bits(), (-0.0f32).to_bits());
+        assert_eq!(n.double_value().to_bits(), (-0.0f64).to_bits());
+        assert_eq!(
+            ops.get_float_value(&input).unwrap_result("float").to_bits(),
+            n.float_value().to_bits()
+        );
+        assert_eq!(
+            ops.get_double_value(&input)
+                .unwrap_result("double")
+                .to_bits(),
+            n.double_value().to_bits()
+        );
+    }
+}
+
+/// Gson 2.14 JsonReader.peekNumber returns an unquoted string when a token
+/// fills its buffer or the accumulated long wraps to zero before a digit.
+#[test]
+fn gson_numeric_token_boundaries() {
+    let ops = JsonOps::INSTANCE;
+    for literal in ["9".repeat(1023), (1u128 << 64).to_string()] {
+        let input: Value = serde_json::from_str(&literal).unwrap();
+        assert!(ops.get_number_value(&input).result().is_some());
+        let extended = format!("{literal}1");
+        let input: Value = serde_json::from_str(&extended).unwrap();
+        assert!(ops.get_number_value(&input).is_error());
+        assert!(ops.get_float_value(&input).is_error());
+        assert!(ops.get_double_value(&input).is_error());
+        assert_eq!(ops.get_string_value(&input).result(), Some(&extended));
+        assert_eq!(ops.convert_to(&ops, &input), Value::String(extended));
+    }
+}
+
+#[test]
+fn gson_scale_limit_applies_to_decimal_conversions_only() {
+    let ops = JsonOps::INSTANCE;
+    let int = rivet_serialization::codec::int_codec::<JsonOps>();
+    let float = rivet_serialization::codec::float_codec::<JsonOps>();
+    let double = rivet_serialization::codec::double_codec::<JsonOps>();
+    for literal in ["1e9999", "-1e-9999", "1.0e10000"] {
+        let input: Value = serde_json::from_str(literal).unwrap();
+        assert!(int.parse(&ops, &input).result().is_some(), "{literal}");
+    }
+    for literal in ["1e10000", "-1e-10000", "1.0e-9999"] {
+        let input: Value = serde_json::from_str(literal).unwrap();
+        assert!(int.parse(&ops, &input).is_error(), "{literal}");
+        assert_eq!(
+            float.parse(&ops, &input).result(),
+            Some(&literal.parse::<f32>().unwrap())
+        );
+        assert_eq!(
+            double.parse(&ops, &input).result(),
+            Some(&literal.parse::<f64>().unwrap())
+        );
+    }
+}
+
+/// A decimal near a binary32 midpoint can become a tie if read as f64
+/// first. Both DynamicOps and Codec.FLOAT must round once at binary32.
+#[test]
+fn float_reads_round_directly_to_binary32() {
+    let ops = JsonOps::INSTANCE;
+    let codec = rivet_serialization::codec::float_codec::<JsonOps>();
+    for literal in [
+        "1.000000059604644775390625000000001",
+        "-3.4028235677973366e38",
+    ] {
+        let input: Value = serde_json::from_str(literal).unwrap();
+        let direct = literal.parse::<f32>().unwrap();
+        assert_ne!(direct, literal.parse::<f64>().unwrap() as f32);
+        let n = ops.get_number_value(&input).unwrap_result("number");
+        assert_eq!(n.float_value(), direct);
+        assert_eq!(codec.parse(&ops, &input).unwrap_result("float"), direct);
+    }
 }
 
 /// `Codec.LONG` round-trips i64 min/max and 2^53 ± 1 exactly through JSON.
@@ -765,6 +904,32 @@ fn create_float_uses_float_to_string_literal() {
         // Round-trip: reading the literal back yields the identical f32.
         let n = v.as_f64().expect("float literal parses to f64");
         assert_eq!(n as f32, *value, "round-trip {value:?}");
+    }
+}
+
+#[test]
+fn json_doubles_use_java_formatting_and_round_trip_bits() {
+    let ops = JsonOps::INSTANCE;
+    let codec = rivet_serialization::codec::double_codec::<JsonOps>();
+    for magnitude in [
+        0.0,
+        f64::from_bits(1),
+        1e-4,
+        1e-3,
+        1e7_f64.next_down(),
+        1e7,
+        1e300,
+        f64::MAX,
+    ] {
+        for value in [magnitude, -magnitude] {
+            let encoded = codec.encode_start(&ops, &value).unwrap_result("encode");
+            assert_eq!(
+                encoded.to_string(),
+                rivet_serialization::float_format::java_double_to_string(value)
+            );
+            let decoded = codec.parse(&ops, &encoded).unwrap_result("decode");
+            assert_eq!(decoded.to_bits(), value.to_bits());
+        }
     }
 }
 

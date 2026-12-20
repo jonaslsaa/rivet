@@ -367,6 +367,6 @@ fn number_to_arg(number: Number) -> TranslatableArg {
         Number::Int(v) => TranslatableArg::Number(v as i64),
         Number::Long(v) => TranslatableArg::Number(v),
         Number::Float(v) => TranslatableArg::Float(v as f64),
-        Number::Double(v) => TranslatableArg::Float(v),
+        Number::Double(v) | Number::Json { double: v, .. } => TranslatableArg::Float(v),
     }
 }
