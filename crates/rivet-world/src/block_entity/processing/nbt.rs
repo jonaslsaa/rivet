@@ -207,6 +207,7 @@ fn component_codec() -> &'static Arc<dyn Codec<Component, NbtOps>> {
 /// `RandomizableContainerBlockEntity` subclasses.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct BaseContainerState {
+    public_bukkit_values: Option<CompoundTag>,
     pub lock_key: LockCode,
     pub custom_name: Option<Component>,
     pub loot_table: Option<Identifier>,
@@ -234,12 +235,17 @@ impl BaseContainerState {
 
     /// `BaseContainerBlockEntity.saveAdditional(ValueOutput)`.
     pub fn save_base(&self, output: &mut CompoundTag) {
+        if let Some(values) = &self.public_bukkit_values {
+            output.put("PublicBukkitValues".into(), Tag::Compound(values.clone()));
+        }
         self.lock_key.save(output);
         output.store_nullable("CustomName", component_codec(), self.custom_name.as_ref());
     }
 
     /// `BaseContainerBlockEntity.loadAdditional(ValueInput)`.
     pub fn load_base(&mut self, input: &CompoundTag) {
+        self.public_bukkit_values = input.get_compound("PublicBukkitValues")
+            .filter(|values| !values.tags.is_empty()).cloned();
         self.lock_key = LockCode::load(input);
         // `BlockEntity.parseCustomNameSafe(input, "CustomName")`.
         self.custom_name = input.read("CustomName", component_codec());

@@ -1,7 +1,8 @@
 //! Pinned Paper 0a99345 cache values, emitted by the actual
 //! BlockMutationMetadataProbe (run_block_mutation_metadata_probe.sh).
 //! Bits: CollisionUtil.isSpecialCollidingBlock, FluidState.isRandomlyTicking,
-//! BlockState.hasAnalogOutputSignal. The contiguous runs cover every StateId.
+//! BlockState.hasAnalogOutputSignal, static BlockState.isRedstoneConductor.
+//! The contiguous runs cover every StateId.
 use crate::generated::block_states::{BLOCK_STATE_COUNT, StateId};
 use std::sync::LazyLock;
 

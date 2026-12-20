@@ -2,9 +2,8 @@
 //! pending lookup boundary; Rust additionally executes actual chest promotion.
 use super::*;
 use crate::server::level::{
-    chunk_map::ChunkMap,
     generated_world::OverworldGenerator,
-    level_block_entity_runtime::{LevelBlockEntityRuntime, NativeTickerKind},
+    level_block_entity_runtime::NativeTickerKind,
     level_chunk::LevelChunk,
     server_level::ServerLevelConfig,
     world_runtime_settings::WorldRuntimeSettings,
@@ -15,7 +14,6 @@ use rivet_registry::{
     core::Direction,
     generated::block_behaviors::{BEHAVIOR_FLAG_RANDOM_TICKING, behavior_of},
 };
-use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::chunk::{proto_chunk::ProtoChunk, status::ChunkStatus};
 use serde_json::{Value, json};
 
@@ -35,9 +33,7 @@ impl BlockEntityWorldServices for Services {
     }
     fn tick_body(
         &mut self,
-        _: &mut LevelBlockEntityRuntime,
-        _: &mut ChunkMap,
-        _: &mut ThreadUnsafeRandom,
+        _: &mut ServerLevel,
         _: BlockPos,
         _: NativeTickerKind,
     ) -> Result<(), BlockEntityTickerError> {

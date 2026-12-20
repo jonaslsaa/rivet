@@ -382,6 +382,9 @@ impl ServerLevel {
                         matches!(
                             entity.data(),
                             NativeBlockEntityData::Chest(_)
+                                | NativeBlockEntityData::Furnace(_)
+                                | NativeBlockEntityData::BrewingStand(_)
+                                | NativeBlockEntityData::Hopper(_)
                                 | NativeBlockEntityData::CreakingHeart(_)
                         )
                     });

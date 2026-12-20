@@ -907,7 +907,7 @@ pub struct PotionMix {
 }
 
 /// `net.minecraft.world.item.alchemy.PotionBrewing` — vanilla brewing recipe registry.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PotionBrewing {
     containers: Vec<&'static str>,
     container_mixes: Vec<ContainerMix>,

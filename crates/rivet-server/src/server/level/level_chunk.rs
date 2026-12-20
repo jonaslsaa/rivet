@@ -169,7 +169,8 @@ impl LevelChunk {
     pub fn has_unsaved_listener(&self) -> bool {
         self.unsaved_listener.is_some()
     }
-    pub(super) fn bind_full_status(
+    /// LevelChunk.setFullStatus supplies the host's current holder state.
+    pub fn bind_full_status(
         &mut self,
         status: super::full_chunk_status::FullChunkStatusBinding,
     ) {

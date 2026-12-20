@@ -1,6 +1,6 @@
 //! Chunk-owned native block entities. Pending serialized tags remain a
 //! separate lazy-load authority. These values implement persistence and
-//! identity/state transitions, not server ticking, inventories or entity AI.
+//! identity/state transitions and inventories. Server ticking lives on the level.
 pub mod beehive_data;
 pub mod creaking_heart_data;
 pub mod processing;
@@ -8,8 +8,9 @@ pub mod spawner_data;
 
 use beehive_data::BeehiveData;
 pub use creaking_heart_data::HeartData;
-use rivet_nbt::{compound_tag::CompoundTag, list_tag::ListTag, tag::Tag};
-use rivet_registry::{Identifier, block_state::BlockState, core::BlockPos};
+use processing::{AbstractFurnaceBlockEntity, BrewingStandBlockEntity, ChestBlockEntity, FurnaceKind, HopperBlockEntity};
+use rivet_nbt::{compound_tag::CompoundTag, tag::Tag};
+use rivet_registry::{Identifier, block_state::BlockState, block_state_properties::BlockStateProperties as Properties, core::{BlockPos, Direction}};
 use spawner_data::SpawnerData;
 use std::sync::{Arc, Weak};
 
@@ -19,61 +20,52 @@ pub enum NativeBlockEntityError {
     Unsupported(String),
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct ChestData {
-    loot: Option<(Identifier, i64)>,
-    public_bukkit_values: CompoundTag,
+fn hopper_facing(state: BlockState) -> Direction {
+    let facing = state.get_value(Properties::FACING_HOPPER);
+    Direction::VALUES.into_iter().find(|direction| facing == Some((*direction).into()))
+        .expect("HopperBlock.FACING")
 }
-impl ChestData {
-    pub fn load(input: &CompoundTag) -> Result<Self, NativeBlockEntityError> {
-        let mut common = CompoundTag::new();
-        common_data(&mut common, input)?;
-        if input.get_list("Items").is_some_and(|v| !v.list.is_empty()) {
-            return Err(NativeBlockEntityError::Unsupported(
-                "nonempty chest item stack codec".into(),
-            ));
+
+fn load_container(state: BlockState, input: &CompoundTag) -> Result<NativeBlockEntityData, NativeBlockEntityError> {
+    validate_components(input)?;
+    let data = match state.block().name() {
+        "minecraft:chest" => {
+            let mut chest = ChestBlockEntity::new();
+            chest.load_additional(input);
+            NativeBlockEntityData::Chest(Box::new(chest))
         }
-        for key in ["CustomName", "lock", "Paper.LootableData"] {
-            if input.get(key).is_some() {
-                return Err(NativeBlockEntityError::Unsupported(format!(
-                    "chest {key} codec"
-                )));
-            }
+        "minecraft:brewing_stand" => {
+            let mut stand = BrewingStandBlockEntity::new();
+            stand.load_additional(input);
+            NativeBlockEntityData::BrewingStand(Box::new(stand))
         }
-        let loot = input
-            .get_string("LootTable")
-            .and_then(|id| Identifier::try_parse_result(id).ok().flatten())
-            .map(|id| (id, input.get_long_or("LootTableSeed", 0)));
-        Ok(Self {
-            loot,
-            public_bukkit_values: common
-                .get_compound("PublicBukkitValues")
-                .cloned()
-                .unwrap_or_default(),
-        })
-    }
-    pub fn save(&self, pos: BlockPos) -> CompoundTag {
-        let mut tag = base_tag(pos, "minecraft:chest");
-        tag.put("Items".into(), Tag::List(ListTag::new()));
-        if !self.public_bukkit_values.tags.is_empty() {
-            tag.put(
-                "PublicBukkitValues".into(),
-                Tag::Compound(self.public_bukkit_values.clone()),
-            );
+        "minecraft:hopper" => {
+            let mut hopper = HopperBlockEntity::new(hopper_facing(state));
+            hopper.enabled = state.get_value(Properties::ENABLED) == Some(true.into());
+            hopper.load_additional(input);
+            NativeBlockEntityData::Hopper(Box::new(hopper))
         }
-        if let Some((id, seed)) = &self.loot {
-            tag.put_string("LootTable", &id.to_string());
-            if *seed != 0 {
-                tag.put_long("LootTableSeed", *seed);
-            }
+        name => {
+            let kind = match name {
+                "minecraft:furnace" => FurnaceKind::Furnace,
+                "minecraft:blast_furnace" => FurnaceKind::BlastFurnace,
+                "minecraft:smoker" => FurnaceKind::Smoker,
+                _ => return Err(NativeBlockEntityError::Unsupported(format!("factory for {name}"))),
+            };
+            let mut furnace = AbstractFurnaceBlockEntity::new(kind);
+            furnace.load_additional(input);
+            NativeBlockEntityData::Furnace(Box::new(furnace))
         }
-        tag
-    }
+    };
+    Ok(data)
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum NativeBlockEntityData {
-    Chest(ChestData),
+    Chest(Box<ChestBlockEntity>),
+    Furnace(Box<AbstractFurnaceBlockEntity>),
+    BrewingStand(Box<BrewingStandBlockEntity>),
+    Hopper(Box<HopperBlockEntity>),
     Spawner(SpawnerData),
     Beehive(BeehiveData),
     CreakingHeart(HeartData),
@@ -100,7 +92,6 @@ impl NativeBlockEntity {
     pub fn fresh(position: BlockPos, state: BlockState) -> Result<Self, NativeBlockEntityError> {
         let empty = CompoundTag::new();
         let data = match state.block().name() {
-            "minecraft:chest" => NativeBlockEntityData::Chest(ChestData::load(&empty)?),
             "minecraft:spawner" => NativeBlockEntityData::Spawner(SpawnerData::fresh()),
             "minecraft:beehive" | "minecraft:bee_nest" => {
                 NativeBlockEntityData::Beehive(BeehiveData::load(&empty))
@@ -108,11 +99,7 @@ impl NativeBlockEntity {
             "minecraft:creaking_heart" => {
                 NativeBlockEntityData::CreakingHeart(HeartData::load(&empty)?)
             }
-            name => {
-                return Err(NativeBlockEntityError::Unsupported(format!(
-                    "factory for {name}"
-                )));
-            }
+            _ => load_container(state, &empty)?,
         };
         Ok(Self {
             position,
@@ -142,8 +129,12 @@ impl NativeBlockEntity {
             return Ok(None);
         }
         let data = match id.to_string().as_str() {
-            "minecraft:chest" if state.block().name() == "minecraft:chest" => {
-                NativeBlockEntityData::Chest(ChestData::load(input)?)
+            name @ ("minecraft:chest" | "minecraft:furnace" | "minecraft:blast_furnace"
+            | "minecraft:smoker" | "minecraft:brewing_stand" | "minecraft:hopper") => {
+                if state.block().name() != name {
+                    return Ok(None);
+                }
+                load_container(state, input)?
             }
             "minecraft:mob_spawner" if state.block().name() == "minecraft:spawner" => {
                 NativeBlockEntityData::Spawner(SpawnerData::load(position, input)?)
@@ -161,8 +152,7 @@ impl NativeBlockEntity {
             "minecraft:creaking_heart" if state.block().name() == "minecraft:creaking_heart" => {
                 NativeBlockEntityData::CreakingHeart(HeartData::load(input)?)
             }
-            "minecraft:chest"
-            | "minecraft:mob_spawner"
+            "minecraft:mob_spawner"
             | "minecraft:beehive"
             | "minecraft:creaking_heart" => return Ok(None),
             other => {
@@ -216,12 +206,19 @@ impl NativeBlockEntity {
         if !self.is_valid_block_state(state) {
             return false;
         }
+        if let NativeBlockEntityData::Hopper(hopper) = &mut self.data {
+            hopper.facing = hopper_facing(state);
+            hopper.enabled = state.get_value(Properties::ENABLED) == Some(true.into());
+        }
         self.state = state;
         true
     }
     pub fn is_valid_block_state(&self, state: BlockState) -> bool {
         match &self.data {
-            NativeBlockEntityData::Chest(_) => state.block().name() == "minecraft:chest",
+            NativeBlockEntityData::Chest(_) | NativeBlockEntityData::Furnace(_)
+            | NativeBlockEntityData::BrewingStand(_) | NativeBlockEntityData::Hopper(_) => {
+                state.block() == self.state.block()
+            }
             NativeBlockEntityData::Spawner(_) => state.block().name() == "minecraft:spawner",
             NativeBlockEntityData::Beehive(_) => matches!(
                 state.block().name(),
@@ -233,12 +230,20 @@ impl NativeBlockEntity {
         }
     }
     pub fn save_with_full_metadata(&self) -> CompoundTag {
+        let mut tag = match &self.data {
+            NativeBlockEntityData::Spawner(data) => return data.save(self.position),
+            NativeBlockEntityData::Beehive(data) => return data.save_with_full_metadata(&self.position),
+            NativeBlockEntityData::CreakingHeart(data) => return data.save(self.position),
+            _ => base_tag(self.position, self.state.block().name()),
+        };
         match &self.data {
-            NativeBlockEntityData::Chest(data) => data.save(self.position),
-            NativeBlockEntityData::Spawner(data) => data.save(self.position),
-            NativeBlockEntityData::Beehive(data) => data.save_with_full_metadata(&self.position),
-            NativeBlockEntityData::CreakingHeart(data) => data.save(self.position),
+            NativeBlockEntityData::Chest(data) => data.save_additional(&mut tag),
+            NativeBlockEntityData::Furnace(data) => data.save_additional(&mut tag),
+            NativeBlockEntityData::BrewingStand(data) => data.save_additional(&mut tag),
+            NativeBlockEntityData::Hopper(data) => data.save_additional(&mut tag),
+            _ => unreachable!("non-container block entity saved above"),
         }
+        tag
     }
 }
 
@@ -251,10 +256,7 @@ pub(crate) fn base_tag(pos: BlockPos, id: &str) -> CompoundTag {
     tag.put("components".into(), Tag::Compound(CompoundTag::new()));
     tag
 }
-pub(crate) fn common_data(
-    target: &mut CompoundTag,
-    input: &CompoundTag,
-) -> Result<(), NativeBlockEntityError> {
+fn validate_components(input: &CompoundTag) -> Result<(), NativeBlockEntityError> {
     if input
         .get_compound("components")
         .is_some_and(|v| !v.tags.is_empty())
@@ -263,6 +265,14 @@ pub(crate) fn common_data(
             "nonempty DataComponentMap codec".into(),
         ));
     }
+    Ok(())
+}
+
+pub(crate) fn common_data(
+    target: &mut CompoundTag,
+    input: &CompoundTag,
+) -> Result<(), NativeBlockEntityError> {
+    validate_components(input)?;
     if let Some(values) = input
         .get_compound("PublicBukkitValues")
         .filter(|v| !v.tags.is_empty())

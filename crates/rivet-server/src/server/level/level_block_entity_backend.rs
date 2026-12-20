@@ -2,7 +2,7 @@
 //! payloads, and Level owns the random stream. World effects remain explicit.
 use super::ServerLevel;
 use crate::server::level::{
-    chunk_map::ChunkMap,
+    FullChunkStatus,
     level_block_entity_runtime::{
         BlockEntityTickerBackend, BlockEntityTickerError, LevelBlockEntityRuntime, NativeTickerKind,
     },
@@ -11,7 +11,6 @@ use rivet_registry::{
     block_state::BlockState,
     core::{BlockPos, ChunkPos},
 };
-use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::block_entity::NativeBlockEntity;
 
 type Result<T> = std::result::Result<T, BlockEntityTickerError>;
@@ -34,9 +33,7 @@ pub trait BlockEntityWorldServices {
     fn require_ticker_body(&self, kind: NativeTickerKind) -> Result<()>;
     fn tick_body(
         &mut self,
-        runtime: &mut LevelBlockEntityRuntime,
-        chunks: &mut ChunkMap,
-        random: &mut ThreadUnsafeRandom,
+        level: &mut ServerLevel,
         pos: BlockPos,
         kind: NativeTickerKind,
     ) -> Result<()>;
@@ -50,40 +47,44 @@ pub enum NativeBlockEntityCreation {
     Immediate,
 }
 
-enum CanonicalTickReadiness<'a> {
-    World {
-        owner: &'a crate::server::level::generated_chunk_owner::GeneratedChunkOwner,
-        border: &'a rivet_world::level::WorldBorder,
-    },
-    #[cfg(test)]
-    Fixture,
-}
 struct CanonicalBackend<'a, S> {
-    readiness: Option<CanonicalTickReadiness<'a>>,
-    chunks: &'a mut ChunkMap,
-    random: &'a mut ThreadUnsafeRandom,
-    debug: &'a mut crate::server::level::level_debug_synchronizers::LevelDebugSynchronizers,
+    level: &'a mut ServerLevel,
     services: &'a mut S,
 }
 
+impl<S> CanonicalBackend<'_, S> {
+    /// Generated levels read CURRENT from their holder owner. A region-backed
+    /// host supplies the same live holder binding on LevelChunk, independently
+    /// of its loaded flag. A missing holder never grants ticking authority.
+    fn full_status(&self, pos: BlockPos) -> Option<FullChunkStatus> {
+        let chunk_pos = ChunkPos::containing(&pos);
+        if let Some(owner) = &self.level.generated_chunk_owner {
+            return Some(owner.current_full_status(chunk_pos));
+        }
+        self.level.chunk_map.get_chunk(chunk_pos)?.get_full_status()
+    }
+}
+
 impl<S: BlockEntityWorldServices> BlockEntityTickerBackend for CanonicalBackend<'_, S> {
+    fn runtime(&mut self) -> &mut LevelBlockEntityRuntime {
+        &mut self.level.block_entity_runtime
+    }
     fn live_entity(&self, pos: BlockPos) -> Option<&NativeBlockEntity> {
-        self.chunks
+        self.level.chunk_map
             .get_chunk(ChunkPos::containing(&pos))?
             .generation_base()
             .get_block_entity(&pos)
     }
 
     fn live_entity_mut(&mut self, pos: BlockPos) -> Option<&mut NativeBlockEntity> {
-        self.chunks
+        self.level.chunk_map
             .get_chunk_mut(ChunkPos::containing(&pos))?
             .generation_base_mut()
             .get_block_entity_mut(&pos)
     }
 
     fn current_state(&self, pos: BlockPos) -> Result<BlockState> {
-        let chunk = self
-            .chunks
+        let chunk = self.level.chunk_map
             .get_chunk(ChunkPos::containing(&pos))
             .ok_or_else(|| {
                 BlockEntityTickerError::Unavailable(format!("missing runtime chunk at {pos:?}"))
@@ -99,60 +100,36 @@ impl<S: BlockEntityWorldServices> BlockEntityTickerBackend for CanonicalBackend<
         if self.live_entity(pos).is_some() {
             // Disjoint borrows: the source getter refers to this live object,
             // while the retained synchronizer owns only identity and cache.
-            let entity = self
-                .chunks
+            let entity = self.level.chunk_map
                 .get_chunk(ChunkPos::containing(&pos))
                 .and_then(|chunk| chunk.generation_base().get_block_entity(&pos))
                 .expect("live entity checked");
-            self.debug.register_block_entity(entity)?;
+            self.level.debug_synchronizers.register_block_entity(entity)?;
         }
         self.services.on_block_entity_added(pos)
     }
     fn require_ticker_body(&self, kind: NativeTickerKind) -> Result<()> {
         self.services.require_ticker_body(kind)
     }
-    fn should_tick_blocks_at(&self, pos: BlockPos) -> bool {
-        match self
-            .readiness
-            .as_ref()
-            .expect("tick entry validates canonical readiness")
-        {
-            CanonicalTickReadiness::World { owner, .. } => {
-                owner.is_ticking_ready(ChunkPos::containing(&pos))
-            }
-            #[cfg(test)]
-            CanonicalTickReadiness::Fixture => true,
-        }
+    fn should_tick_blocks_at(&self, pos: BlockPos) -> Result<bool> {
+        self.full_status(pos)
+            .map(|status| status.is_or_after(FullChunkStatus::BlockTicking))
+            .ok_or_else(|| BlockEntityTickerError::Unavailable(format!(
+                "actual block-entity ticking holder at {pos:?}"
+            )))
     }
     fn is_ticking(&self, pos: BlockPos) -> bool {
-        match self
-            .readiness
-            .as_ref()
-            .expect("tick entry validates canonical readiness")
-        {
-            CanonicalTickReadiness::World { owner, border } => {
-                border.is_within_bounds(&pos)
-                    && owner
-                        .current_full_status(ChunkPos::containing(&pos))
-                        .is_or_after(crate::server::level::FullChunkStatus::BlockTicking)
-                    && self.chunks.get_chunk(ChunkPos::containing(&pos)).is_some()
-            }
-            #[cfg(test)]
-            CanonicalTickReadiness::Fixture => true,
-        }
+        self.level.generation_environment.as_ref()
+            .expect("tick entry validates the world border")
+            .world_border().is_within_bounds(&pos)
+            && self.full_status(pos).is_some_and(|status| status.is_or_after(FullChunkStatus::BlockTicking))
+            && self.level.chunk_map.get_chunk(ChunkPos::containing(&pos)).is_some()
     }
-    fn tick_body(
-        &mut self,
-        runtime: &mut LevelBlockEntityRuntime,
-        pos: BlockPos,
-        kind: NativeTickerKind,
-    ) -> Result<()> {
-        self.services
-            .tick_body(runtime, self.chunks, self.random, pos, kind)
+    fn tick_body(&mut self, pos: BlockPos, kind: NativeTickerKind) -> Result<()> {
+        self.services.tick_body(self.level, pos, kind)
     }
     fn remove_block_entity(&mut self, pos: BlockPos) -> Result<()> {
-        let chunk = self
-            .chunks
+        let chunk = self.level.chunk_map
             .get_chunk_mut(ChunkPos::containing(&pos))
             .ok_or_else(|| {
                 BlockEntityTickerError::Unavailable(format!("missing runtime chunk at {pos:?}"))
@@ -163,11 +140,11 @@ impl<S: BlockEntityWorldServices> BlockEntityTickerBackend for CanonicalBackend<
             let removed = base.take_live_block_entity(&pos);
             base.remove_block_entity_nbt(&pos);
             if let Some(mut removed) = removed {
-                // The four supported EntityBlocks have no game-event listener.
+                // The supported EntityBlocks have no game-event listener.
                 // Source removes maps before debug, and setsRemoved only after
                 // debug returns. Do not roll back those partial effects on Err.
-                if !self.debug.is_sleeping() {
-                    self.debug.drop_block_entity_with(pos, |members, update| {
+                if !self.level.debug_synchronizers.is_sleeping() {
+                    self.level.debug_synchronizers.drop_block_entity_with(pos, |members, update| {
                         crate::server::level::level_debug_synchronizers::send_to_tracking(
                             members,
                             update,
@@ -197,10 +174,7 @@ impl ServerLevel {
         services: &mut impl BlockEntityWorldServices,
     ) -> Result<()> {
         let mut backend = CanonicalBackend {
-            readiness: None,
-            chunks: &mut self.chunk_map,
-            random: &mut self.world_random,
-            debug: &mut self.debug_synchronizers,
+            level: self,
             services,
         };
         backend.remove_block_entity(pos)?;
@@ -219,15 +193,11 @@ impl ServerLevel {
             .chunk_map
             .get_chunk(ChunkPos::containing(&pos))
             .is_some_and(|chunk| chunk.is_loaded());
-        let backend = CanonicalBackend {
-            readiness: None,
-            chunks: &mut self.chunk_map,
-            random: &mut self.world_random,
-            debug: &mut self.debug_synchronizers,
+        let mut backend = CanonicalBackend {
+            level: self,
             services,
         };
-        self.block_entity_runtime
-            .update_ticker(&backend, pos, ticking_enabled, loaded)
+        LevelBlockEntityRuntime::update_ticker(&mut backend, pos, ticking_enabled, loaded)
     }
 
     /// Only the hive source is polled here. A global debug tick must also
@@ -296,13 +266,10 @@ impl ServerLevel {
         let loaded = chunk.is_loaded();
         if loaded {
             let mut backend = CanonicalBackend {
-                readiness: None,
-                chunks: &mut self.chunk_map,
-                random: &mut self.world_random,
-                debug: &mut self.debug_synchronizers,
+                level: self,
                 services,
             };
-            self.block_entity_runtime.register_existing_live(
+            LevelBlockEntityRuntime::register_existing_live(
                 &mut backend,
                 [pos],
                 ticking_enabled,
@@ -333,13 +300,10 @@ impl ServerLevel {
             .generation_base()
             .block_entity_positions_in_source_order();
         let mut backend = CanonicalBackend {
-            readiness: None,
-            chunks: &mut self.chunk_map,
-            random: &mut self.world_random,
-            debug: &mut self.debug_synchronizers,
+            level: self,
             services,
         };
-        self.block_entity_runtime.register_existing_live(
+        LevelBlockEntityRuntime::register_existing_live(
             &mut backend,
             positions,
             ticking_enabled,
@@ -354,37 +318,16 @@ impl ServerLevel {
         runs_normally: bool,
         services: &mut impl BlockEntityWorldServices,
     ) -> Result<()> {
-        let readiness = if runs_normally
+        if runs_normally && self.generation_environment.is_none()
             && (self.block_entity_runtime.registered_count() != 0
                 || self.block_entity_runtime.pending_count() != 0)
         {
-            Some(CanonicalTickReadiness::World {
-                owner: self.generated_chunk_owner.as_ref().ok_or_else(|| {
-                    BlockEntityTickerError::Unavailable(
-                        "actual block-entity ticking holder owner".into(),
-                    )
-                })?,
-                border: self
-                    .generation_environment
-                    .as_ref()
-                    .ok_or_else(|| {
-                        BlockEntityTickerError::Unavailable(
-                            "actual block-entity ticking world border".into(),
-                        )
-                    })?
-                    .world_border(),
-            })
-        } else {
-            None
-        };
-        self.block_entity_runtime.tick(
-            &mut CanonicalBackend {
-                readiness,
-                chunks: &mut self.chunk_map,
-                random: &mut self.world_random,
-                debug: &mut self.debug_synchronizers,
-                services,
-            },
+            return Err(BlockEntityTickerError::Unavailable(
+                "actual block-entity ticking world border".into(),
+            ));
+        }
+        LevelBlockEntityRuntime::tick(
+            &mut CanonicalBackend { level: self, services },
             runs_normally,
         )
     }
@@ -396,7 +339,7 @@ mod tests {
     use crate::server::level::{level_chunk::LevelChunk, server_level::ServerLevelConfig};
     use rivet_nbt::tag_parser::parse_compound_fully;
     use rivet_registry::generated::blocks::BlockId;
-    use rivet_util::RandomSource;
+    use rivet_util::{RandomSource, random::ThreadUnsafeRandom};
     use rivet_world::block_entity::NativeBlockEntityData;
     use rivet_world::chunk::status::ChunkStatus;
 
@@ -415,9 +358,7 @@ mod tests {
         }
         fn tick_body(
             &mut self,
-            _: &mut LevelBlockEntityRuntime,
-            _: &mut ChunkMap,
-            _: &mut ThreadUnsafeRandom,
+            _: &mut ServerLevel,
             _: BlockPos,
             _: NativeTickerKind,
         ) -> Result<()> {
@@ -580,15 +521,13 @@ mod tests {
         }
         fn tick_body(
             &mut self,
-            _: &mut LevelBlockEntityRuntime,
-            chunks: &mut ChunkMap,
-            random: &mut ThreadUnsafeRandom,
+            level: &mut ServerLevel,
             pos: BlockPos,
             kind: NativeTickerKind,
         ) -> Result<()> {
             assert_eq!(kind, NativeTickerKind::Beehive);
             self.ticks += 1;
-            let entity = chunks
+            let entity = level.chunk_map
                 .get_chunk_mut(ChunkPos::containing(&pos))
                 .unwrap()
                 .generation_base_mut()
@@ -599,7 +538,7 @@ mod tests {
             };
             crate::server::level::level_block_entity_runtime::tick_beehive(
                 hive,
-                random,
+                &mut level.world_random,
                 false,
                 |_, _, _| panic!("young occupant must not release"),
                 || panic!("young occupant must not mark released"),
@@ -682,10 +621,7 @@ mod tests {
                 }
             }
             let outcome = CanonicalBackend {
-                readiness: None,
-                chunks: &mut level.chunk_map,
-                random: &mut level.world_random,
-                debug: &mut level.debug_synchronizers,
+                level: &mut level,
                 services: &mut services,
             }
             .remove_block_entity(pos);
@@ -760,23 +696,25 @@ mod tests {
             level.tick_block_entities(true, &mut services),
             Err(BlockEntityTickerError::Unavailable(_))
         ));
-        // No real ticket/holder owner exists in this bounded storage fixture.
-        // Only the private backend receives its controlled readiness; the
-        // production entry must refuse missing canonical authority above.
+        // A world border alone still leaves the holder unavailable.
+        let environment = crate::server::level::generation_environment::GenerationEnvironment::load(
+            std::path::Path::new("/nonexistent-block-entity-world"),
+            &rivet_registry::Identifier::with_default_namespace("overworld"),
+            &rivet_world::flag::feature_flags::vanilla_set(),
+            0,
+        ).unwrap();
+        level.install_generation_environment(environment).unwrap();
+        assert!(matches!(
+            level.tick_block_entities(true, &mut services),
+            Err(BlockEntityTickerError::Unavailable(_))
+        ));
+        let holder = crate::server::level::full_chunk_status::FullChunkStatusBinding::new(FullChunkStatus::Full);
+        level.chunk_map.get_chunk_mut(ChunkPos::ZERO).unwrap().bind_full_status(holder.clone());
+        level.tick_block_entities(true, &mut services).unwrap();
+        assert_eq!(services.ticks, 0);
+        holder.set(FullChunkStatus::BlockTicking);
         for _ in 0..2 {
-            level
-                .block_entity_runtime
-                .tick(
-                    &mut CanonicalBackend {
-                        readiness: Some(CanonicalTickReadiness::Fixture),
-                        chunks: &mut level.chunk_map,
-                        random: &mut level.world_random,
-                        debug: &mut level.debug_synchronizers,
-                        services: &mut services,
-                    },
-                    true,
-                )
-                .unwrap();
+            level.tick_block_entities(true, &mut services).unwrap();
         }
         assert_eq!(services.ticks, 2);
         let chunk = level.chunk_map.get_chunk(ChunkPos::ZERO).unwrap();

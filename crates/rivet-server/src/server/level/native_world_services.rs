@@ -1,11 +1,12 @@
 //! One concrete native callback owner. Native algorithms/event dispatch live
 //! here; only actual external transport/entity/drop/navigation services are
 //! delegated to the session's borrowed world effects. No fallback accepts them.
+mod containers;
 use super::{
-    ChunkMap, ServerLevel,
+    ServerLevel,
     fluid_runtime::FluidRuntimeServices,
     level_block_entity_runtime::{
-        BlockEntityTickerError, LevelBlockEntityRuntime, NativeTickerKind,
+        BlockEntityTickerError, NativeTickerKind,
     },
     server_level::{
         BlockEntityWorldServices, GenerationPostProcessError, GenerationPostProcessServices,
@@ -18,7 +19,6 @@ use rivet_registry::{
     block_state::BlockState,
     core::{BlockPos, ChunkPos},
 };
-use rivet_util::random::ThreadUnsafeRandom;
 use rivet_world::{
     fluid::{FluidError, FluidResult, FluidState},
     level::block_shape_context::ShapeGeometry,
@@ -28,6 +28,14 @@ type MutationResult<T> = Result<T, LiveBlockMutationError>;
 type BeResult<T> = Result<T, BlockEntityTickerError>;
 
 pub trait NativeWorldEffects: BlockEntityWorldServices + Send {
+    /// ServerLevel.levelEvent(null, type, pos, data), local broadcast.
+    fn local_level_event(&mut self, level: &ServerLevel, event: i32, pos: BlockPos, data: i32) -> BeResult<()>;
+    fn drop_container_item(
+        &mut self,
+        level: &mut ServerLevel,
+        pos: BlockPos,
+        stack: rivet_world::inventory::InventoryItemStack,
+    ) -> BeResult<()>;
     fn external_block_effect(
         &mut self,
         level: &mut ServerLevel,
@@ -161,17 +169,22 @@ impl<E: NativeWorldEffects> BlockEntityWorldServices for NativeWorldServices<E> 
         self.effects.hive_debug_transport()
     }
     fn require_ticker_body(&self, kind: NativeTickerKind) -> BeResult<()> {
-        self.effects.require_ticker_body(kind)
+        match kind {
+            NativeTickerKind::Furnace | NativeTickerKind::BrewingStand => Ok(()),
+            _ => self.effects.require_ticker_body(kind),
+        }
     }
     fn tick_body(
         &mut self,
-        runtime: &mut LevelBlockEntityRuntime,
-        chunks: &mut ChunkMap,
-        random: &mut ThreadUnsafeRandom,
+        level: &mut ServerLevel,
         pos: BlockPos,
         kind: NativeTickerKind,
     ) -> BeResult<()> {
-        self.effects.tick_body(runtime, chunks, random, pos, kind)
+        match kind {
+            NativeTickerKind::Furnace => self.tick_furnace(level, pos),
+            NativeTickerKind::BrewingStand => self.tick_brewing_stand(level, pos),
+            _ => self.effects.tick_body(level, pos, kind),
+        }
     }
     fn report_tick_exception(&mut self, pos: BlockPos, message: &str) -> BeResult<()> {
         self.effects.report_tick_exception(pos, message)

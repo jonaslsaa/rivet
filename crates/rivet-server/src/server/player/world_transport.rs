@@ -259,7 +259,7 @@ impl WorldTransport {
                     }
                 }
                 // Source sends the block packet before querying update packets.
-                // Chest/hive inherit BlockEntity.getUpdatePacket == null;
+                // Containers and hives inherit BlockEntity.getUpdatePacket == null;
                 // spawner/heart require actual nonempty update packet bodies.
                 for (local, state) in changes {
                     if !crate::server::level::structure_snapshot_data::has_block_entity(state) {
@@ -268,8 +268,11 @@ impl WorldTransport {
                     let pos = section.relative_to_block_pos(local);
                     if let Some(entity) = chunk.get_block_entity(&pos) {
                         match entity.data() {
-                            NativeBlockEntityData::Chest(_) | NativeBlockEntityData::Beehive(_) => {
-                            }
+                            NativeBlockEntityData::Chest(_)
+                            | NativeBlockEntityData::Furnace(_)
+                            | NativeBlockEntityData::BrewingStand(_)
+                            | NativeBlockEntityData::Hopper(_)
+                            | NativeBlockEntityData::Beehive(_) => {}
                             NativeBlockEntityData::Spawner(_)
                             | NativeBlockEntityData::CreakingHeart(_) => {
                                 return Err(WorldTransportError::BlockEntityUpdateUnavailable(pos));

@@ -1,6 +1,7 @@
 //! The real POI storage and consistency boundary of generated FULL activation.
 //! Completing this boundary alone never publishes a sendable runtime chunk.
-use super::ServerLevel;
+use super::{ServerLevel, ServerLevelConfig};
+use crate::server::level::level_storage_access::LevelStorageAccess;
 use crate::server::level::poi_storage::{PoiStorageError, StoredPoiManager};
 use rivet_registry::core::ChunkPos;
 use rivet_world::chunk::status::ChunkStatus;
@@ -23,9 +24,35 @@ pub enum GeneratedPoiError {
 }
 
 impl ServerLevel {
+    /// A region-backed level has no generator from which to obtain the
+    /// registry. The host supplies the same access used for world settings.
+    pub fn new_region_backed_with_poi(
+        config: ServerLevelConfig,
+        storage: Arc<LevelStorageAccess>,
+        access: rivet_registry::RegistryAccess,
+        sync: bool,
+    ) -> Result<Self, GeneratedPoiError> {
+        let mut level = Self::new_region_backed(config);
+        level.writable_storage = Some(storage);
+        level.open_poi_storage_with_access(access, sync)?;
+        Ok(level)
+    }
+
     /// The boot owner supplies its actual synchronous-write setting. Opening
     /// the store retains the same root lock as the generated world.
     pub fn open_poi_storage(&mut self, sync: bool) -> Result<(), GeneratedPoiError> {
+        let owner = self
+            .generated_chunk_owner
+            .as_ref()
+            .ok_or(GeneratedPoiError::MissingGenerator)?;
+        self.open_poi_storage_with_access(owner.generator().registry_access().clone(), sync)
+    }
+
+    fn open_poi_storage_with_access(
+        &mut self,
+        access: rivet_registry::RegistryAccess,
+        sync: bool,
+    ) -> Result<(), GeneratedPoiError> {
         if self.poi_storage.is_some() {
             return Err(GeneratedPoiError::AlreadyOpen);
         }
@@ -33,14 +60,10 @@ impl ServerLevel {
             .writable_storage
             .as_ref()
             .ok_or(GeneratedPoiError::MissingStorage)?;
-        let owner = self
-            .generated_chunk_owner
-            .as_ref()
-            .ok_or(GeneratedPoiError::MissingGenerator)?;
         self.poi_storage = Some(StoredPoiManager::open(
             Arc::clone(storage),
             self.dimension.clone(),
-            owner.generator().registry_access().clone(),
+            access,
             self.min_y >> 4,
             (self.min_y + self.height - 1) >> 4,
             sync,

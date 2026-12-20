@@ -441,6 +441,12 @@ impl BlockState {
         section_flags::flags(self.0) & 4 != 0
     }
 
+    /// Paper's redstone predicate for blocks with a static collision shape.
+    /// Dynamic collision needs a level and position.
+    pub fn static_redstone_conductor(self) -> Option<bool> {
+        (!self.has_dynamic_shape()).then(|| section_flags::flags(self.0) & 8 != 0)
+    }
+
     /// Whether the state is solid — Paper `BlockBehaviour.BlockStateBase.isSolid()`
     /// (the cached `legacySolid` from `calculateSolid()`), NOT the
     /// `Properties.hasCollision` flag. It is a collision-shape *bounds* check:
