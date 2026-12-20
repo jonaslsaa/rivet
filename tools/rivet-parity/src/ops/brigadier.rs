@@ -791,6 +791,26 @@ mod tests {
         entry.request["input"].as_str().expect("input is a string")
     }
 
+    /// Enforce all five facets, including the exception wording, ambiguity
+    /// input order and duplicate suggestions that previously diverged. A
+    /// generic passing row can still have excluded or unavailable inputs.
+    #[test]
+    fn all_recorded_dispatch_answers_match_without_exclusions() {
+        let fixture = fixture();
+        let exclusions = compare::load_exclusions(&ops_dir().join("exclusions.tsv")).unwrap();
+        assert!(exclusions.iter().all(|e| e.op != fixture.op));
+        let rows = super::super::check(std::slice::from_ref(&fixture), &exclusions, None);
+        let row = &rows[0];
+        assert_eq!(
+            row.closure.matched,
+            fixture.declared,
+            "{} first={:?}",
+            row.closure,
+            row.first.as_ref().map(ToString::to_string)
+        );
+        assert_eq!(row.status, rivet_harness_common::closure::Status::Pass);
+    }
+
     /// The corpus is large, covers every facet and every spec, and holds the
     /// invalid input classes of the task: out-of-range numbers, unclosed quotes,
     /// escapes, trailing whitespace, unknown literals, empty input and partial
@@ -799,7 +819,7 @@ mod tests {
     fn corpus_covers_every_facet_spec_and_invalid_class() {
         let fixture = fixture();
         assert!(
-            fixture.corpus.len() >= 500,
+            fixture.corpus.len() >= 3_539,
             "{} inputs",
             fixture.corpus.len()
         );
@@ -890,46 +910,73 @@ mod tests {
         assert_eq!(types.len(), 13, "exception classes reached: {types:?}");
     }
 
-    /// The tamper negatives of the nested comparator: one leaf of each facet's
-    /// recorded answer is corrupted, and the comparator must name the input and
-    /// the exact field path. (The generic per-op negative only corrupts the first
-    /// top-level key.)
+    /// Corrupt a leaf of each facet, then exercise the formerly excluded raw
+    /// message, duplicate suggestion and ambiguity order on their recorded
+    /// inputs. The comparator must name the input and the exact field path.
     #[test]
     fn nested_tampers_are_detected_and_named_per_facet() {
         let fixture = fixture();
         let exclusions = compare::load_exclusions(&ops_dir().join("exclusions.tsv")).unwrap();
-        let cases: [(&str, &str, &str); 7] = [
-            ("run", "/run/execute/result", "result.run.execute.result"),
+        let cases = [
             (
+                None,
+                "run",
+                "/run/execute/result",
+                "result.run.execute.result",
+            ),
+            (
+                None,
                 "run",
                 "/run/execute/exception/cursor",
                 "result.run.execute.exception.cursor",
             ),
             (
+                None,
                 "messages",
                 "/messages/execute/message",
                 "result.messages.execute.message",
             ),
-            ("run", "/run/parse/cursor", "result.run.parse.cursor"),
+            (None, "run", "/run/parse/cursor", "result.run.parse.cursor"),
             (
+                None,
                 "suggestions",
                 "/suggestions/list/0/text",
                 "result.suggestions.list[0].text",
             ),
-            ("usage", "/usage/all/0", "result.usage.all[0]"),
+            (None, "usage", "/usage/all/0", "result.usage.all[0]"),
             (
+                None,
                 "ambiguities",
                 "/ambiguities/0/inputs/0",
                 "result.ambiguities[0].inputs[0]",
             ),
+            (
+                Some("basic.msg.h000"),
+                "messages",
+                "/messages/execute/raw",
+                "result.messages.execute.raw",
+            ),
+            (
+                Some("dedup.sug.h003"),
+                "suggestions",
+                "/suggestions/list",
+                "result.suggestions.list",
+            ),
+            (
+                Some("ambiguous.ambiguities"),
+                "ambiguities",
+                "/ambiguities/0/inputs",
+                "result.ambiguities[0].inputs[0]",
+            ),
         ];
-        for (facet, pointer, expected_path) in cases {
+        for (target, facet, pointer, expected_path) in cases {
             let (entry, (id, recorded)) = fixture
                 .corpus
                 .iter()
                 .zip(&fixture.recorded)
                 .find(|(entry, (id, outcome))| {
-                    !compare::input_excluded("brigadier.dispatch", id, &exclusions)
+                    target.is_none_or(|target| id == target)
+                        && !compare::input_excluded("brigadier.dispatch", id, &exclusions)
                         && wants(entry).contains(&facet)
                         && matches!(outcome, Outcome::Accepted(r)
                             if Value::Object(r.clone()).pointer(pointer).is_some())
@@ -945,11 +992,13 @@ mod tests {
             };
             let mut value = Value::Object(result.clone());
             let leaf = value.pointer_mut(pointer).unwrap();
-            *leaf = match &*leaf {
-                Value::Number(n) => json!(n.as_i64().unwrap() + 1),
-                Value::String(s) => json!(format!("{s}x")),
+            match leaf {
+                Value::Number(n) => *leaf = json!(n.as_i64().unwrap() + 1),
+                Value::String(s) => *leaf = json!(format!("{s}x")),
+                Value::Array(list) if facet == "suggestions" => list.push(list[0].clone()),
+                Value::Array(inputs) if facet == "ambiguities" => inputs.swap(0, 1),
                 other => panic!("unexpected leaf {other}"),
-            };
+            }
             let Value::Object(tampered) = value else {
                 unreachable!()
             };

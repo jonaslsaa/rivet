@@ -612,7 +612,7 @@ net.minecraft.advancements.triggers.UsedEnderEyeTrigger	minecraft:net/minecraft/
 net.minecraft.advancements.triggers.UsedTotemTrigger	minecraft:net/minecraft/advancements/triggers/UsedTotemTrigger.java	48	A		mc.advancements.triggers	rivet-server	rivet-server	-		4	0	0	0	absent
 net.minecraft.advancements.triggers.UsingItemTrigger	minecraft:net/minecraft/advancements/triggers/UsingItemTrigger.java	41	A		mc.advancements.triggers	rivet-server	rivet-server	-		4	0	0	0	absent
 net.minecraft.commands.ArgumentVisitor	minecraft:net/minecraft/commands/ArgumentVisitor.java	48	A		mc.commands	rivet-server	rivet-server	-		4	0	0	0	absent
-net.minecraft.commands.BrigadierExceptions	minecraft:net/minecraft/commands/BrigadierExceptions.java	216	A		mc.commands	rivet-server	rivet-server	-		27	0	0	0	absent
+net.minecraft.commands.BrigadierExceptions	minecraft:net/minecraft/commands/BrigadierExceptions.java	216	A		mc.commands	rivet-server	rivet-server	crates/rivet-server/src/commands/brigadier_exceptions.rs		27	27	0	0	complete
 net.minecraft.commands.CacheableFunction	minecraft:net/minecraft/commands/CacheableFunction.java	42	A		mc.commands	rivet-server	rivet-server	-		4	0	0	0	absent
 net.minecraft.commands.CommandBuildContext	minecraft:net/minecraft/commands/CommandBuildContext.java	31	A		mc.commands	rivet-server	rivet-server	-		2	0	0	0	absent
 net.minecraft.commands.CommandResultCallback	minecraft:net/minecraft/commands/CommandResultCallback.java	36	A		mc.commands	rivet-server	rivet-server	-		4	0	0	0	absent
