@@ -17,6 +17,9 @@
 //!   so this is a fully-populated real-server dump.
 //! - `blocks.json` — per-block ordered state properties, all state ids, the
 //!   default marker, and the `BlockTypes.CODEC` definition.
+//! - `minecraft/components/item/*.json` — `RegistryComponentsReport` writes
+//!   each item's prototype separately. `item_components` packs the reports
+//!   into a single fixture with its own source and digest.
 //!
 //! We run the vanilla entrypoint directly (no custom extraction logic), copy
 //! the three JSON artifacts byte-for-byte into `data/reports/`, and record the
@@ -181,6 +184,7 @@ fn capture(
         });
     }
 
+    crate::item_components::capture(&reports_dir, output, &source)?;
     let manifest = ProvenanceManifest {
         format: 1,
         generator: "net.minecraft.data.Main --reports".to_string(),
@@ -247,6 +251,7 @@ fn verify_no_drift(
             ));
         }
     }
+    crate::item_components::verify(&dir_a, &dir_b, output)?;
     if !drift.is_empty() {
         bail!("REPORT DRIFT DETECTED:\n  {}", drift.join("\n  "));
     }

@@ -28,6 +28,7 @@ mod extract_worldgen;
 mod feature_data;
 mod feature_tables;
 mod generate;
+mod item_components;
 mod model;
 mod mth_gen;
 mod packets;

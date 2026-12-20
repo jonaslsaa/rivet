@@ -148,10 +148,23 @@ pub fn run(input_flag: Option<&Path>, output_flag: Option<&Path>) -> Result<()> 
     // its own, before the provenance link pulls in the sibling manifest.
     let surfaces = validate(root)?;
     let provenance = load_provenance(&input, "registries.json")?;
+    let items = surfaces
+        .iter()
+        .find(|surface| surface.key == "minecraft:item")
+        .expect("validated item surface");
+    let prototypes = crate::item_components::render(
+        input
+            .parent()
+            .context("registries.json has no parent directory")?,
+        items.entries.iter().map(|entry| entry.name.as_str()),
+    )?;
 
     fs::create_dir_all(&output).with_context(|| format!("create {}", output.display()))?;
-    fs::write(output.join("registries.rs"), render(&surfaces, &provenance))
-        .context("write generated/registries.rs")?;
+    fs::write(
+        output.join("registries.rs"),
+        render(&surfaces, &provenance) + &prototypes,
+    )
+    .context("write generated/registries.rs")?;
     let block_entity_types = surfaces
         .iter()
         .find(|surface| surface.key == "minecraft:block_entity_type")

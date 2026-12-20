@@ -36,6 +36,51 @@ fn arrow() -> ItemId {
 }
 
 #[test]
+fn every_generated_item_prototype_reloads_and_sanitizes_patches() {
+    use rivet_registry::generated::registries::ITEM_COMPONENTS_BY_ID;
+    let ops = JsonOps::INSTANCE;
+    let patch_codec = data_component_patch_codec();
+    for item in ItemId::iter() {
+        let prototype = item.default_components();
+        let (translation_key, set) = ITEM_COMPONENTS_BY_ID[usize::from(item.id())];
+        let mut input: serde_json::Value = serde_json::from_str(set).unwrap();
+        input["minecraft:item_name"] = serde_json::json!({"translate": translation_key});
+        input["minecraft:item_model"] = serde_json::json!(item.name());
+        let patch = patch_codec.parse(&ops, &input);
+        let patch = patch.get_or_throw(item.to_string());
+        assert_eq!(patch.len(), prototype.len(), "{item}");
+        assert!(
+            PatchedDataComponentMap::from_patch(prototype, patch)
+                .as_patch()
+                .is_empty(),
+            "{item}"
+        );
+    }
+}
+
+#[test]
+fn stack_codec_preserves_overrides_until_strict_validation() {
+    let ops = JsonOps::INSTANCE;
+    let codec = item_stack_codec();
+    // Paper 0a99345, ItemStack.CODEC via codec.reencode: the input is
+    // already canonical. The inherited durability affects validateStrict.
+    let input = serde_json::json!({
+        "id": "minecraft:diamond_sword",
+        "count": 1,
+        "components": {"minecraft:max_stack_size":64}
+    });
+    let parsed = codec.parse(&ops, &input);
+    let stack = parsed.get_or_throw("stack override");
+    assert_eq!(
+        codec
+            .encode_start(&ops, stack)
+            .get_or_throw("encode override"),
+        &input
+    );
+    assert!(stack.validate_strict().is_error());
+}
+
+#[test]
 fn registry_seam_item_and_component_identity() {
     assert_eq!(ItemId::AIR.id(), 0);
     assert!(ItemId::AIR.is_air());

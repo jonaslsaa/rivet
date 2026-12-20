@@ -6,14 +6,18 @@
 //! No hand-maintained item list is duplicated here.
 
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use rivet_registry::Identifier;
-use rivet_registry::generated::registries::{ITEM_BY_ID, ITEM_BY_NAME, ITEM_DEFAULT};
+use rivet_registry::generated::registries::{
+    ITEM_BY_ID, ITEM_BY_NAME, ITEM_COMPONENTS_BY_ID, ITEM_DEFAULT,
+};
 use rivet_registry::identifier::identifier_codec;
-use rivet_serialization::{Codec, DataResult, DynamicOps, codec};
+use rivet_serialization::{Codec, DataResult, DynamicOps, JsonOps, codec};
 
-use crate::item::component_map::{DataComponentGetter, DataComponentMap, DataComponentMapBuilder};
+use crate::item::component_map::{
+    DataComponentGetter, DataComponentMap, DataComponentMapBuilder, data_component_map_codec,
+};
 use crate::item::component_type::{DataComponentTypeId, DataComponentValue, Rarity};
 
 /// `Item.DEFAULT_MAX_STACK_SIZE` (64).
@@ -343,18 +347,26 @@ pub fn common_item_components() -> DataComponentMap {
 
 /// Returns the default prototype `DataComponentMap` for a generated item.
 ///
-/// Mirrors `Item.components()`: every item starts from `COMMON_ITEM_COMPONENTS`
-/// plus its `ITEM_MODEL` (`item.identifier()`). `minecraft:air` keeps the
-/// standard common prototype (and `ItemStack::is_empty()` returns
-/// `DataComponentMap::EMPTY` for air stacks, matching Paper).
+/// Mirrors `Item.components()` (`builtInRegistryHolder.components()`). Decode
+/// RegistryComponentsReport's persistent values through the same component
+/// codecs as patches so equality and patch sanitization use typed values.
 pub fn default_components_for(item: ItemId) -> DataComponentMap {
-    let mut b = DataComponentMapBuilder::new();
-    b.add_all(&common_item_components());
-    b.set(
-        DataComponentTypeId::ITEM_MODEL,
-        DataComponentValue::Identifier(item.identifier()),
-    );
-    b.build().expect("default item components are valid")
+    static PROTOTYPES: [OnceLock<DataComponentMap>; ItemId::COUNT] =
+        [const { OnceLock::new() }; ItemId::COUNT];
+    let index = usize::from(ItemId::from_id(item.id()).unwrap_or(ItemId::AIR).id());
+    PROTOTYPES[index]
+        .get_or_init(|| {
+            let (key, set) = ITEM_COMPONENTS_BY_ID[index];
+            let mut values: serde_json::Value =
+                serde_json::from_str(set).expect("generated item component JSON");
+            values["minecraft:item_model"] = serde_json::json!(item.name());
+            values["minecraft:item_name"] = serde_json::json!({"translate": key});
+            crate::item::data_result_into(
+                data_component_map_codec().parse(&JsonOps::INSTANCE, &values),
+            )
+            .unwrap_or_else(|err| panic!("Invalid generated prototype for {item}: {err}"))
+        })
+        .clone()
 }
 
 /// `BuiltInRegistries.ITEM.byNameCodec()` includes air, unlike `Item.CODEC`.
