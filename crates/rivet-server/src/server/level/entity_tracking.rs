@@ -3,6 +3,7 @@
 //! actual players, visibility policy, transport and events remain required
 //! world authorities, not default-success callbacks. This does not tick AI.
 use super::entity_lookup::{EntityLifecycle, EntityLifecycleEvent, EntityLookupError};
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use bytes::BytesMut;
 use rivet_protocol::{
     codec::StreamEncoder,
@@ -14,10 +15,7 @@ use rivet_protocol::{
 };
 use rivet_registry::{RegistryAccess, world::phys::Vec3};
 use rivet_util::mth::Uuid;
-use rivet_world::entity::{
-    loaded_entity::NativeLoadedEntity,
-    tracking::{EntityTrackingSnapshot, MetadataItem, MetadataValue},
-};
+use rivet_world::entity::tracking::{EntityTrackingSnapshot, MetadataItem, MetadataValue};
 use std::collections::{HashMap, HashSet};
 
 #[cfg(test)]

@@ -15,6 +15,7 @@ pub mod entity_record;
 pub mod equipment_slot;
 pub mod humanoid_arm;
 pub mod living_entity;
+pub mod loaded_entity;
 pub mod mob;
 pub mod player;
 pub mod pose;

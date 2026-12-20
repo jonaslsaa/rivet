@@ -285,6 +285,39 @@ fn actual_paper_lookup_admission_visibility_sections_and_callback_failure() {
 }
 
 #[test]
+fn spatial_queries_use_intersecting_bounds_and_visible_sections_in_moonrise_order() {
+    let access = rivet_world::data::worldgen::worldgen_bootstraps::build_worldgen_registries();
+    let registries = FarmVariantRegistries::builtin(&access).unwrap();
+    let mut lookup = EntityLookup::new(-4, 19, EntityIdOccupancy::default());
+    let mut events = Events::default();
+    for (id, x, y) in [(1, 0.0, 64), (2, -0.1, 64), (3, 0.0, 63), (4, 1.0, 64)] {
+        let data = json!({
+            "family":"sheep", "id":id, "uuid":format!("00000000-0000-0000-0000-{id:012}"),
+            "pos":[x,y,0], "dead":false, "removed":false
+        });
+        lookup
+            .add_entity(entity(&data, &registries), false, &mut events)
+            .unwrap();
+    }
+    let bounds = AABB::new(0.0, 64.0, 0.0, 0.5, 65.0, 1.0);
+    assert!(lookup.get_entities(None, &bounds).is_empty());
+    for x in [-1, 0] {
+        lookup
+            .set_chunk_status(ChunkPos::new(x, 0), FullChunkStatus::Full, &mut events)
+            .unwrap();
+    }
+    let ids = |except| {
+        lookup
+            .get_entities(except, &bounds)
+            .into_iter()
+            .map(NativeLoadedEntity::entity_id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(None), [2, 3, 1]);
+    assert_eq!(ids(Some(3)), [2, 1]);
+}
+
+#[test]
 fn panic_resets_entity_and_chunk_status_guards_without_rolling_back_effects() {
     let access = rivet_world::data::worldgen::worldgen_bootstraps::build_worldgen_registries();
     let registries = FarmVariantRegistries::builtin(&access).unwrap();

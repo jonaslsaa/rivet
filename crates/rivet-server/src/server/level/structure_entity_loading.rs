@@ -2,6 +2,7 @@
 //! chest-minecart family. Other valid families/real passenger graphs refuse;
 //! unknown IDs and genuine load failures are logged skips, as in Paper.
 use super::structure_placement_adapter::StructureEntityCreation;
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_nbt::{compound_tag::CompoundTag, nbt_ops::NbtOps};
 use rivet_world::{
     entity::{
@@ -69,7 +70,7 @@ pub fn load_native_world_entity(
     cart_factory: &dyn StructureEntityCreation,
     creature_factory: &dyn super::generation_creature_runtime::GenerationCreatureFactory,
     registries: &rivet_registry::RegistryAccess,
-) -> Result<Option<rivet_world::entity::loaded_entity::NativeLoadedEntity>, StructureError> {
+) -> Result<Option<NativeLoadedEntity>, StructureError> {
     let entity = load_native_world_entity_root(input, cart_factory, creature_factory, registries)?;
     if entity.is_some() {
         require_supported_passengers(input)?;
@@ -83,10 +84,8 @@ pub fn load_native_world_entity_root(
     cart_factory: &dyn StructureEntityCreation,
     creature_factory: &dyn super::generation_creature_runtime::GenerationCreatureFactory,
     registries: &rivet_registry::RegistryAccess,
-) -> Result<Option<rivet_world::entity::loaded_entity::NativeLoadedEntity>, StructureError> {
-    use rivet_world::entity::{
-        generation_creature::CreatureLoadError, loaded_entity::NativeLoadedEntity,
-    };
+) -> Result<Option<NativeLoadedEntity>, StructureError> {
+    use rivet_world::entity::generation_creature::CreatureLoadError;
     let entity_type = input.get("id").and_then(|id| {
         EntityType::codec::<NbtOps>()
             .parse(&NbtOps, id)

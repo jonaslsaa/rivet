@@ -2,13 +2,13 @@
 //! Region IO retains the real dimension/root lock; native values remain owned
 //! by EntityLookup. A failed write cannot evict them or acknowledge a deletion.
 use super::{entity_lookup::EntityLookup, level_storage_access::LevelStorageAccess};
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_nbt::{
     compound_tag::CompoundTag, list_tag::ListTag, nbt_utils::CURRENT_DATA_VERSION, tag::Tag,
 };
 use rivet_registry::{ResourceKey, core::ChunkPos, registries::Level};
 use rivet_world::{
     chunk::storage::{RegionFileStorage, RegionFileVersion, RegionStorageInfo},
-    entity::loaded_entity::NativeLoadedEntity,
     levelgen::structure::StructureError,
 };
 use std::{collections::HashMap, io, sync::Arc};

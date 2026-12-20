@@ -1884,10 +1884,10 @@ mod tests {
             generation_creature_runtime::WorldGenerationCreatureFactory,
             server_level::{ServerLevel, ServerLevelConfig},
         };
+        use crate::world::entity::loaded_entity::NativeLoadedEntity;
         use rivet_util::{RandomSource, mth::Uuid, random_source::LegacyRandomSource};
         use rivet_world::{
-            data::worldgen::worldgen_bootstraps::build_worldgen_registries,
-            entity::loaded_entity::NativeLoadedEntity, flag::feature_flags,
+            data::worldgen::worldgen_bootstraps::build_worldgen_registries, flag::feature_flags,
         };
         use std::sync::Arc;
         struct Lifecycle(Vec<EntityLifecycleEvent>);

@@ -1,9 +1,14 @@
 //! Real native loaded values retained by world registration. This is not a
 //! tag-backed substitute for an entity and does not imply AI ticking support.
-use super::{chest_minecart::NativeChestMinecart, generation_creature::NativeGenerationCreature};
 use rivet_nbt::compound_tag::CompoundTag;
-use rivet_registry::world::phys::Vec3;
+use rivet_registry::world::phys::{AABB, Vec3};
 use rivet_util::mth::Uuid;
+use rivet_world::entity::{
+    chest_minecart::NativeChestMinecart,
+    farm_variants::FarmFamily,
+    generation_creature::NativeGenerationCreature,
+    tracking::{EntityTrackingSnapshot, NativeLifecycleState},
+};
 
 #[derive(Debug)]
 pub enum NativeLoadedEntity {
@@ -11,13 +16,20 @@ pub enum NativeLoadedEntity {
     Creature(NativeGenerationCreature),
 }
 impl NativeLoadedEntity {
-    pub fn tracking_snapshot(&self) -> super::tracking::EntityTrackingSnapshot {
+    pub fn bounding_box(&self) -> AABB {
+        let [x0, y0, z0, x1, y1, z1] = match self {
+            Self::ChestMinecart(e) => e.bounding_box(),
+            Self::Creature(e) => e.bounding_box(),
+        };
+        AABB::new(x0, y0, z0, x1, y1, z1)
+    }
+    pub fn tracking_snapshot(&self) -> EntityTrackingSnapshot {
         match self {
             Self::ChestMinecart(e) => e.tracking_snapshot(),
             Self::Creature(e) => e.tracking_snapshot(),
         }
     }
-    pub fn lifecycle(&self) -> &super::tracking::NativeLifecycleState {
+    pub fn lifecycle(&self) -> &NativeLifecycleState {
         match self {
             Self::ChestMinecart(e) => e.lifecycle(),
             Self::Creature(e) => e.entity().lifecycle(),
@@ -52,9 +64,9 @@ impl NativeLoadedEntity {
             Self::ChestMinecart(_) => "minecraft:chest_minecart",
             Self::Creature(NativeGenerationCreature::Sheep(_)) => "minecraft:sheep",
             Self::Creature(NativeGenerationCreature::Farm(value)) => match value.family() {
-                super::farm_variants::FarmFamily::Cow => "minecraft:cow",
-                super::farm_variants::FarmFamily::Pig => "minecraft:pig",
-                super::farm_variants::FarmFamily::Chicken => "minecraft:chicken",
+                FarmFamily::Cow => "minecraft:cow",
+                FarmFamily::Pig => "minecraft:pig",
+                FarmFamily::Chicken => "minecraft:chicken",
             },
         }
     }

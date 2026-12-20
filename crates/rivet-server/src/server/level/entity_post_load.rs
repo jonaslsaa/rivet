@@ -6,10 +6,11 @@ use super::{
     structure_entity_loading::{load_native_world_entity_root, require_supported_passengers},
     structure_placement_adapter::StructureEntityCreation,
 };
+use crate::world::entity::loaded_entity::NativeLoadedEntity;
 use rivet_nbt::compound_tag::CompoundTag;
 use rivet_registry::{Identifier, RegistryAccess, world::phys::Vec3};
 use rivet_util::mth::Uuid;
-use rivet_world::{entity::loaded_entity::NativeLoadedEntity, levelgen::structure::StructureError};
+use rivet_world::levelgen::structure::StructureError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DuplicateUuidMode {

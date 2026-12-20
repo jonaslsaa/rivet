@@ -2410,10 +2410,10 @@ mod tests {
         use crate::server::level::entity_lookup::{
             Admission, EntityLifecycle, EntityLifecycleEvent, EntityLookupError,
         };
+        use crate::world::entity::loaded_entity::NativeLoadedEntity;
         use rivet_util::{mth::Uuid, random_source::LegacyRandomSource};
-        use rivet_world::entity::{
-            generation_creature::{NativeEntityIdentity, NativeGenerationCreature, NativeSheep},
-            loaded_entity::NativeLoadedEntity,
+        use rivet_world::entity::generation_creature::{
+            NativeEntityIdentity, NativeGenerationCreature, NativeSheep,
         };
         #[derive(Default)]
         struct Lifecycle(Vec<EntityLifecycleEvent>);
