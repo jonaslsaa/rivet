@@ -1,36 +1,6 @@
 op	count	reason
 carver.carve	8	carver minecraft:nether_cave is not ported (Rivet ports the overworld cave, cave_extra_underground and canyon carvers)
 feature.place	8	SculkPatchFeature.place is not implemented (RivetTodo #232: the SculkSpreader addCursors/updateCursors growth loop and isCollisionShapeFullBlock are not ported)
-feature.place	7	WorldGenRegion.canSurvive is not implemented for minecraft:azalea (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:blue_orchid (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:brown_mushroom (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:bush (RivetTodo #232)
-feature.place	16	WorldGenRegion.canSurvive is not implemented for minecraft:closed_eyeblossom (RivetTodo #232)
-feature.place	17	WorldGenRegion.canSurvive is not implemented for minecraft:dandelion (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:dead_bush (RivetTodo #232)
-feature.place	2	WorldGenRegion.canSurvive is not implemented for minecraft:flowering_azalea (RivetTodo #232)
-feature.place	1	WorldGenRegion.canSurvive is not implemented for minecraft:lilac (RivetTodo #232)
-feature.place	3	WorldGenRegion.canSurvive is not implemented for minecraft:lily_of_the_valley (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:lily_pad (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:melon (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:orange_tulip (RivetTodo #232)
-feature.place	1	WorldGenRegion.canSurvive is not implemented for minecraft:oxeye_daisy (RivetTodo #232)
-feature.place	2	WorldGenRegion.canSurvive is not implemented for minecraft:peony (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:pink_petals (RivetTodo #232)
-feature.place	6	WorldGenRegion.canSurvive is not implemented for minecraft:poppy (RivetTodo #232)
-feature.place	6	WorldGenRegion.canSurvive is not implemented for minecraft:potent_sulfur (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:pumpkin (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:red_mushroom (RivetTodo #232)
-feature.place	2	WorldGenRegion.canSurvive is not implemented for minecraft:rose_bush (RivetTodo #232)
-feature.place	15	WorldGenRegion.canSurvive is not implemented for minecraft:seagrass (RivetTodo #232)
-feature.place	3	WorldGenRegion.canSurvive is not implemented for minecraft:short_dry_grass (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:spore_blossom (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:sunflower (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:sweet_berry_bush (RivetTodo #232)
-feature.place	5	WorldGenRegion.canSurvive is not implemented for minecraft:tall_dry_grass (RivetTodo #232)
-feature.place	17	WorldGenRegion.canSurvive is not implemented for minecraft:tall_seagrass (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:tuff (RivetTodo #232)
-feature.place	8	WorldGenRegion.canSurvive is not implemented for minecraft:wildflowers (RivetTodo #232)
 feature.place	8	generated feature minecraft:desert_well is not implemented
 feature.place	8	generated feature minecraft:dripstone_cluster is not implemented
 feature.place	8	generated feature minecraft:fossil_coal is not implemented
@@ -41,6 +11,9 @@ feature.place	8	generated feature minecraft:rooted_azalea_tree is not implemente
 feature.place	8	generated feature minecraft:rooted_sulfur_spring is not implemented
 feature.place	3	generated feature minecraft:sulfur_spike features[0] is not implemented
 feature.place	8	generated feature minecraft:sulfur_spike_cluster is not implemented
+feature.place	3	generated feature minecraft:sulfur_spring features[0] features[1] is not implemented
+feature.place	3	generated feature minecraft:sulfur_spring features[1] features[1] is not implemented
+feature.place	2	generated feature minecraft:sulfur_spring features[2] features[1] is not implemented
 feature.place	8	minecraft:basalt_blobs is outside Rivet's generated 170-entry configured-feature closure (a data-scope gap; its feature type may be ported)
 feature.place	8	minecraft:basalt_pillar is outside Rivet's generated 170-entry configured-feature closure (a data-scope gap; its feature type may be ported)
 feature.place	8	minecraft:birch is outside Rivet's generated 170-entry configured-feature closure (a data-scope gap; its feature type may be ported)
